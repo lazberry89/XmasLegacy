@@ -51,7 +51,6 @@ public class StockConfig implements Initiator {
 				.setDefault("settings.certificate-item", "FLOW_BANNER_PATTERN")
 				.setDefault("settings.target-world", "port")
 				.setDefault("settings.total-spread", 0.45)
-				.setDefault("settings.negative-offset", 0.20)
 				.setDefault("settings.fee-rate", 0.03)
 				.setDefault("settings.scheduler-interval", 20)
 				.setDefault("settings.start-time.min", 0)
@@ -95,7 +94,6 @@ public class StockConfig implements Initiator {
 		sm.setIcon(ColorUtils.chat(getIcon()));
 		sm.setCertificateItem(getCertificateMaterial());
 		sm.setTotalSpread(getTotalSpread());
-		sm.setNegativeOffset(getNegativeOffset());
 		sm.setWorld(getTargetWorldName());
 	}
 
@@ -197,10 +195,6 @@ public class StockConfig implements Initiator {
 
 	public double getTotalSpread() {
 		return config.getDouble("settings.total-spread", 0.45);
-	}
-
-	public double getNegativeOffset() {
-		return config.getDouble("settings.negative-offset", 0.20);
 	}
 
 	public @NotNull Material getCertificateMaterial() {

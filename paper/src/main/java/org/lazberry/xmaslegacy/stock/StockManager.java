@@ -47,7 +47,6 @@ public class StockManager {
 	private Material certificateItem;
 	private World world = Bukkit.getWorld("port");
 	private double totalSpread = 0.45;
-	private double negativeOffset = 0.20;
 	private boolean open = false;
 
 	@Inject
@@ -190,6 +189,6 @@ public class StockManager {
 	}
 
 	public void updateAllPrices() {
-		updater.tickPrices(stocks.values(), totalSpread, negativeOffset);
+		updater.tickPrices(stocks.values(), totalSpread);
 	}
 }
