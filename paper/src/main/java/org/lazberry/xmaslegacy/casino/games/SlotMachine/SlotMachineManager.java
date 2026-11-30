@@ -71,7 +71,8 @@ public class SlotMachineManager {
 	}
 
 	public boolean removeSlotMachine(String id) {
-		controllers.remove(id);
+		var controller = controllers.remove(id);
+		if (controller != null) controller.removeDisplays();
 		return machines.remove(id) != null;
 	}
 

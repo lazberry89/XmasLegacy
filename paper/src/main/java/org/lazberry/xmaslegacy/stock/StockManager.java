@@ -14,6 +14,7 @@ import org.intellij.lang.annotations.Flow;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.lazberry.xmaslegacy.stock.news.StockNewsQueue;
 import org.lazberry.xmaslegacy.utils.ColorUtils;
 import org.lazberry.xmaslegacy.user.UserManager;
 import org.lazberry.xmaslegacy.utils.InventoryHelper;
@@ -38,6 +39,7 @@ public class StockManager {
 
 	private final Map<String, Stock> stocks = new ConcurrentHashMap<>();
 	private final StockUpdater updater = new StockUpdater();
+	private final StockNewsQueue news = new StockNewsQueue();
 	private final UserManager um;
 	private final XmasLegacy plugin;
 
@@ -46,7 +48,7 @@ public class StockManager {
 	private Component icon = ColorUtils.chat("&#FF4545[&#F86E31주&#F1971D식&#EAC009]");
 	private Material certificateItem;
 	private World world = Bukkit.getWorld("port");
-	private double totalSpread = 0.45;
+	private double fluctuation = 0.02;
 	private boolean open = false;
 
 	@Inject
@@ -189,6 +191,11 @@ public class StockManager {
 	}
 
 	public void updateAllPrices() {
-		updater.tickPrices(stocks.values(), totalSpread);
+		updater.tickPrices(stocks.values(), fluctuation);
+	}
+
+	/** @see StockNewsQueue#apply */
+	public boolean applyNews(double chance) {
+		return news.apply(chance, this::getStock);
 	}
 }

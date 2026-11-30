@@ -7,29 +7,20 @@ import java.util.concurrent.ThreadLocalRandom;
 
 @NoArgsConstructor
 public class StockUpdater {
-	// Per update and per stock. A 12000-tick day at the default interval is 600 updates.
-	private static final double CRASH_CHANCE = 1.0 / 900;
-	private static final double SPIKE_CHANCE = 1.0 / 6000;
-	/** Share of the gap to the listing price closed per update. Higher makes buying the floor pay more. */
-	private static final double PULL = 0.003;
+	/** Share of the gap to the base price closed per update: keeps the price close to it. */
+	private static final double PULL = 0.05;
+	/** The same from the base to the listing price. Higher makes buying after bad news pay more. */
+	private static final double RETURN = 0.0003;
 
-	public void tickPrices(Collection<Stock> stocks, double totalSpread) {
-		var random = ThreadLocalRandom.current();
+	/** @param fluctuation most a price moves at random in one update, e.g. 0.02 for 2% */
+	public void tickPrices(Collection<Stock> stocks, double fluctuation) {
 		for (Stock stock : stocks) {
-			double event = random.nextDouble();
-			// Both happen in a single update, so nobody can trade on one already under way.
-			if (event < CRASH_CHANCE) {
-				stock.applyFluctuation(-1.0); // clamped to the floor
-				continue;
-			}
-			if (event < CRASH_CHANCE + SPIKE_CHANCE) {
-				stock.applyFluctuation(random.nextDouble(1.5, 5.0));
-				continue;
-			}
+			double base = stock.getBasePrice();
+			base *= 1 + RETURN * (1 - base / stock.getInitPrice());
+			stock.setBasePrice(base);
 
-			double noise = Math.pow(random.nextDouble(-1.0, 1.0), 3) * totalSpread / 8;
-			double pull = PULL * (1 - stock.getCurrentPrice() / stock.getInitPrice());
-			stock.applyFluctuation(noise + pull);
+			double noise = Math.pow(ThreadLocalRandom.current().nextDouble(-1.0, 1.0), 3) * fluctuation;
+			stock.applyFluctuation(noise + PULL * (base / stock.getCurrentPrice() - 1));
 		}
 	}
 }

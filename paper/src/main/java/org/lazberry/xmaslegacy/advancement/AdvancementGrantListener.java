@@ -1,6 +1,7 @@
 package org.lazberry.xmaslegacy.advancement;
 
 import com.fren_gor.ultimateAdvancementAPI.events.PlayerLoadingCompletedEvent;
+import lombok.extern.slf4j.Slf4j;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
@@ -11,6 +12,7 @@ import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.server.PluginDisableEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.lazberry.xmaslegacy.LazberryRegistryFramework.annotation.Listeners;
@@ -24,6 +26,7 @@ import org.lazberry.xmaslegacy.region.event.RegionGenerateEvent;
 import org.lazberry.xmaslegacy.utils.KeyUtils;
 
 /** Advancements that an existing event already announces. The rest call {@link Advancements#grant} in place. */
+@Slf4j
 @Listeners
 @Components.Exclude(type = ServerType.LOBBY)
 public class AdvancementGrantListener implements Listener {
@@ -40,6 +43,13 @@ public class AdvancementGrantListener implements Listener {
 	@EventHandler
 	public void grantEarnedWhileLoading(PlayerLoadingCompletedEvent e) {
 		advancements.grantPending(e.getPlayer());
+	}
+
+	@EventHandler
+	public void stopWithTheApi(PluginDisableEvent e) {
+		if (!e.getPlugin().getName().equals("UltimateAdvancementAPI")) return;
+		advancements.stop();
+		log.warn("UltimateAdvancementAPI was unloaded. Advancements stay off until XmasLegacy is reloaded too.");
 	}
 
 	@EventHandler

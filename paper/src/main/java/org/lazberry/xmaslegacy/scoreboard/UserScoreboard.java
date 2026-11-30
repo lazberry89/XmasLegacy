@@ -83,8 +83,8 @@ public class UserScoreboard implements Tasks {
 				b.setLine(7, ColorUtils.chat(""));
 				b.setLine(8, ColorUtils.chat("&6&l마스터리&f " + user.getRoleExp() + " &6Rxp"));
 				b.setLine(9, ColorUtils.chat(""));
-				b.setLine(10, IceLogo().appendSpace().append(ColorUtils.chat("&b&l한기수치")));
-				b.setLine(11, IceLogo().appendSpace().append(iceStateBar(user)));
+				b.setLine(10, IceLogo().appendSpace().append(iceStateBar(user)));
+				b.setLine(11, SinLogo().appendSpace().append(sinStateBar(user)));
 
 				for (int i = 12; i < 15; i++) {
 					b.removeLine(i);
@@ -132,8 +132,31 @@ public class UserScoreboard implements Tasks {
 	private @NotNull Component IceLogo() {
 		return ColorUtils.chat("&7&l[&b❄&7&l]");
 	}
-	private @NotNull Component HealthLogo() {
-		return ColorUtils.chat("&7&l[&c♥&7&l]");
+	private @NotNull Component SinLogo() {
+		return ColorUtils.chat("&7&l[&c⚠&7&l]");
+	}
+
+	private @NotNull Component sinStateBar(User user) {
+		int point = user.getSinPoints();
+		int max = 100;
+
+		int filledCount = Math.clamp(point * 10 / max, 0, 10);
+		int emptyCount = 10 - filledCount;
+
+		StringBuilder bar = new StringBuilder("&7&l[&r");
+		String color = "&c";
+
+		if (filledCount > 0) {
+			bar.append(color);
+			bar.repeat("■", filledCount);
+		}
+
+		if (emptyCount > 0) {
+			bar.append("&7");
+			bar.repeat("■", emptyCount);
+		}
+		bar.append("&7&l]");
+		return ColorUtils.chat(bar.toString());
 	}
 
 	private @NotNull Component healthBar(@NotNull Player player) {

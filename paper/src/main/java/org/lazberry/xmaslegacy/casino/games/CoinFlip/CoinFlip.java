@@ -44,6 +44,7 @@ public class CoinFlip {
 
     public ItemDisplay spawnDisplay(Location loc) {
         return loc.getWorld().spawn(loc, ItemDisplay.class, i -> {
+            i.setPersistent(false);
             i.setItemStack(displayItem);
             KeyUtils.set(i, key, "key");
             GlowUtils.glow(i, NamedTextColor.RED);

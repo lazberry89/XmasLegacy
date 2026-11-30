@@ -16,6 +16,7 @@ import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.lazberry.xmaslegacy.XmasLegacy;
 import org.lazberry.xmaslegacy.casino.Casino;
 import org.lazberry.xmaslegacy.currency.CurrencyManager;
@@ -43,29 +44,64 @@ public class XmasLegacyAdvancements implements Initiator {
 
 	private final Map<UUID, Set<String>> pending = new HashMap<>();
 	private final XmasLegacy plugin;
-	private final UltimateAdvancementAPI api;
 	private final AdvancementBuilder builder;
 
-	private AdvancementTab globalTab;
+	private @Nullable UltimateAdvancementAPI api;
+	private @Nullable AdvancementTab globalTab;
 	private AdvancementTab wildTab;
 
 	@Inject
 	public XmasLegacyAdvancements(XmasLegacy plugin, AdvancementBuilder builder) {
 		this.plugin = plugin;
-		this.api = UltimateAdvancementAPI.getInstance(plugin);
 		this.builder = builder;
 	}
 
 	@Override
 	public void init() {
-		setupGlobalAdvancement();
+		// Not in the constructor: if UltimateAdvancementAPI is off, only this tab is missing, not the beans using it.
+		try {
+			api = UltimateAdvancementAPI.getInstance(plugin);
+			removeTab(); // left over if the last unload went wrong; creating it again would fail
+			setupGlobalAdvancement();
+		} catch (RuntimeException e) {
+			log.error("Advancement tab is unavailable.", e);
+			removeTab();
+			return;
+		}
 		Advancements.setGranter(this::grant);
+		Bukkit.getOnlinePlayers().forEach(this::showToLoaded);
+	}
+
+	/** UltimateAdvancementAPI only shows tabs when a player joins, so after a plugin reload nobody online had it. */
+	private void showToLoaded(Player player) {
+		try {
+			if (!api.isLoaded(player)) return; // joining right now: shown when the data arrives
+			globalTab.showTab(player);
+			if (!globalTab.getRootAdvancement().isGranted(player)) globalTab.grantRootAdvancement(player);
+		} catch (RuntimeException e) {
+			log.error("Failed to show the advancement tab to {}", player.getName(), e);
+		}
+	}
+
+	private void removeTab() {
+		try {
+			if (api != null && api.isAdvancementTabRegistered(NAMESPACE)) api.unregisterAdvancementTab(NAMESPACE);
+		} catch (RuntimeException e) {
+			log.warn("Failed to remove the advancement tab cleanly: {}", e.toString());
+		}
+		globalTab = null;
+	}
+
+	/** Also when UltimateAdvancementAPI itself is unloaded: its old classes stay linked here and must not be used. */
+	public void stop() {
+		Advancements.setGranter(null);
+		removeTab();
+		pending.clear();
 	}
 
 	@Override
 	public void close() {
-		Advancements.setGranter(null);
-		pending.clear();
+		stop();
 	}
 
 	public void setupGlobalAdvancement() {
@@ -208,7 +244,8 @@ public class XmasLegacyAdvancements implements Initiator {
 			if (plugin.isEnabled()) Bukkit.getScheduler().runTask(plugin, () -> grant(player, id));
 			return;
 		}
-		if (!player.isOnline()) return;
+		// UltimateAdvancementAPI disposes the tab before our own onDisable runs.
+		if (!player.isOnline() || globalTab == null || !globalTab.isActive()) return;
 
 		var advancement = globalTab.getAdvancement(new AdvancementKey(NAMESPACE, id));
 		if (advancement == null) {

@@ -52,9 +52,14 @@ public class StockMarketTask implements Tasks {
 
 			if (currentTime >= sc.getMinimumStartTime() && currentTime < sc.getMaximumStartTime()) {
 				sm.updateAllPrices();
+				// Opening applies everything announced while closed. After that each news gets a random moment
+				// before closing: this chance per update makes all of them equally likely.
+				long updatesLeft = Math.max(1, (sc.getMaximumStartTime() - currentTime) / Math.max(1, sc.getSchedulerInterval()));
+				boolean newsApplied = sm.applyNews(isOpen ? 1.0 / updatesLeft : 1.0);
 				sdm.updateAll();
 				ssm.updateShop();
 				ssm.updateSelectionInv();
+				if (newsApplied && isOpen) sc.saveStocks();
 				if (!isOpen) {
 					isOpen = true;
 					sm.setOpen(true);
@@ -68,6 +73,11 @@ public class StockMarketTask implements Tasks {
 				}
 			} else {
 				if (isOpen) {
+					sm.applyNews(1.0); // the time was skipped past the last update
+					sdm.updateAll();
+					ssm.updateShop();
+					ssm.updateSelectionInv();
+					sc.saveStocks();
 					isOpen = false;
 					sm.setOpen(false);
 					Bukkit.broadcast(sm.icon().append(ColorUtils.chat(" 주식 시장이 &c마감&f되었습니다. 다음 날 아침에 개장됩니다.")));

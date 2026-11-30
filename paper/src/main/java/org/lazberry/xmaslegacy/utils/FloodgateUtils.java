@@ -4,7 +4,10 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.geysermc.floodgate.api.FloodgateApi;
 import org.geysermc.floodgate.api.player.FloodgatePlayer;
-import org.jetbrains.annotations.*;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Contract;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
 
@@ -47,7 +50,6 @@ public final class FloodgateUtils {
      * @see Player
      * @see FloodgateUtils#isFloodgate(UUID)
      */
-    @CheckReturnValue
     @Contract(pure = true)
     public static boolean isFloodgate(@NotNull Player player) {
         return isFloodgate(player.getUniqueId());
@@ -61,7 +63,6 @@ public final class FloodgateUtils {
      * @see FloodgateUtils#isFloodgate(Player)
      * @see UUID
      */
-    @CheckReturnValue
     @Contract(pure = true)
     public static boolean isFloodgate(@NotNull UUID uuid) {
         return Bukkit.getPluginManager().isPluginEnabled("floodgate")
@@ -78,7 +79,6 @@ public final class FloodgateUtils {
      * @see FloodgatePlayer
      * @see Player
      */
-    @CheckReturnValue
     @Contract("_ -> null")
     public static @Nullable FloodgatePlayer getFloodgatePlayer(@NotNull UUID uuid) {
         if (!isFloodgate(uuid)) return null;

@@ -4,8 +4,10 @@ import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.jetbrains.annotations.NotNull;
+import org.lazberry.xmaslegacy.stock.news.StockNews;
 import org.lazberry.xmaslegacy.utils.ColorUtils;
 import org.lazberry.xmaslegacy.utils.ParseEnum;
 import org.lazberry.xmaslegacy.utils.ConfigBuilder;
@@ -21,14 +23,16 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ThreadLocalRandom;
 
 @Slf4j
 @Components.Include(type = ServerType.MAIN)
 public class StockConfig implements Initiator {
 	private final StockManager sm;
 	private final File dataFolder;
-	private @Getter YamlConfiguration config;
+	private volatile @Getter YamlConfiguration config;
 	private File file;
 
 	@Inject
@@ -50,16 +54,24 @@ public class StockConfig implements Initiator {
 				.setDefault("settings.icon", "&#FF4545[&#F86E31주&#F1971D식&#EAC009]")
 				.setDefault("settings.certificate-item", "FLOW_BANNER_PATTERN")
 				.setDefault("settings.target-world", "port")
-				.setDefault("settings.total-spread", 0.45)
+				.setDefault("settings.fluctuation", 0.02)
 				.setDefault("settings.fee-rate", 0.03)
 				.setDefault("settings.scheduler-interval", 20)
 				.setDefault("settings.start-time.min", 0)
 				.setDefault("settings.start-time.max", 12_000)
+				.setDefault("news.api-key", "")
+				.setDefault("news.model", "claude-opus-5-5")
+				.setDefault("news.interval-minutes.min", 30)
+				.setDefault("news.interval-minutes.max", 60)
 				.save(file)
 				.build();
 
 		applySettingsToManager();
 		loadStocks().join();
+		for (Map<?, ?> n : config.getMapList("pending-news")) {
+			if (n.get("stock") instanceof String stock && n.get("rate") instanceof Number rate)
+				sm.getNews().add(new StockNews(stock, rate.doubleValue(), String.valueOf(n.get("headline"))));
+		}
 		log.info("Successfully loaded all stock settings.");
 	}
 
@@ -73,8 +85,18 @@ public class StockConfig implements Initiator {
 
 	/** Cleared first, so a removed stock does not come back. */
 	private void writeStocks() {
+	    // Settings edited in the file (API key...) must survive the next save.
+	    YamlConfiguration onDisk = new YamlConfiguration();
+	    try {
+	        onDisk.load(file);
+	        config = onDisk;
+	    } catch (IOException | InvalidConfigurationException e) {
+	        log.warn("Could not reread {} before saving.", file, e);
+	    }
 	    config.set("stocks", null);
 	    sm.getStocks().forEach(this::setInfo);
+	    config.set("pending-news", sm.getNews().getPending().stream()
+	            .map(n -> Map.of("stock", n.stock(), "rate", n.rate(), "headline", n.headline())).toList());
 	    saveConfig();
 	}
 
@@ -93,7 +115,7 @@ public class StockConfig implements Initiator {
 		sm.setFeeRate(getFeeRate());
 		sm.setIcon(ColorUtils.chat(getIcon()));
 		sm.setCertificateItem(getCertificateMaterial());
-		sm.setTotalSpread(getTotalSpread());
+		sm.setFluctuation(getFluctuation());
 		sm.setWorld(getTargetWorldName());
 	}
 
@@ -126,6 +148,7 @@ public class StockConfig implements Initiator {
 					Stock stock = new Stock(stockName, initPrice, maxPrice, minPrice);
 					stock.setCurrentPrice(currentPrice);
 					stock.setPreviousPrice(previousPrice);
+					stock.setBasePrice(config.getDouble(path + "base-price", currentPrice));
 					stocks.add(stock);
 					log.info("Loaded stock: {} (Current: {})", stockName, currentPrice);
 				}
@@ -162,6 +185,7 @@ public class StockConfig implements Initiator {
 				.set(path + "min-price", stock.getMinPrice())
 				.set(path + "init-price", stock.getInitPrice())
 				.set(path + "current-price", stock.getCurrentPrice())
+				.set(path + "base-price", stock.getBasePrice())
 				.set(path + "previous-price", stock.getPreviousPrice());
 	}
 
@@ -193,8 +217,23 @@ public class StockConfig implements Initiator {
 		return config.getDouble("settings.fee-rate", 0.03);
 	}
 
-	public double getTotalSpread() {
-		return config.getDouble("settings.total-spread", 0.45);
+	public double getFluctuation() {
+		return config.getDouble("settings.fluctuation", 0.02);
+	}
+
+	public @NotNull String getNewsApiKey() {
+		return config.getString("news.api-key", "");
+	}
+
+	public @NotNull String getNewsModel() {
+		return config.getString("news.model", "claude-opus-5-5");
+	}
+
+	/** Random wait until the next news. */
+	public int nextNewsMinutes() {
+		int min = Math.max(1, config.getInt("news.interval-minutes.min", 30));
+		int max = Math.max(min, config.getInt("news.interval-minutes.max", 60));
+		return ThreadLocalRandom.current().nextInt(min, max + 1);
 	}
 
 	public @NotNull Material getCertificateMaterial() {

@@ -11,6 +11,7 @@ import org.jetbrains.annotations.Nullable;
 import org.lazberry.xmaslegacy.XmasLegacy;
 import org.lazberry.xmaslegacy.casino.Casino;
 import org.lazberry.xmaslegacy.casino.games.CoinFlip.CoinFlipManager;
+import org.lazberry.xmaslegacy.casino.games.SlotMachine.SlotAnimationController;
 import org.lazberry.xmaslegacy.casino.games.SlotMachine.SlotMachine;
 import org.lazberry.xmaslegacy.casino.games.SlotMachine.SlotMachineManager;
 import org.lazberry.xmaslegacy.casino.games.SlotMachine.Symbol;
@@ -57,6 +58,12 @@ public class CasinoConfig implements Initiator {
 		applyVersusField();
 		log.info("Casino loaded: {} slot machine(s), {} coin flip machine(s), versus arena {}.",
 				slots.getMachines().size(), coinFlips.getMachines().size(), versus.getField().isPresent() ? "ready" : "not set");
+	}
+
+	/** A plugin reload would leave the old reels standing in the machines. */
+	@Override
+	public void close() {
+		slots.getControllers().values().forEach(SlotAnimationController::removeDisplays);
 	}
 
 	/* ---------- slot machines ---------- */

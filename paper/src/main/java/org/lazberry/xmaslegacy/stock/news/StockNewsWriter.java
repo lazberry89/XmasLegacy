@@ -1,0 +1,121 @@
+package org.lazberry.xmaslegacy.stock.news;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import org.lazberry.xmaslegacy.framework.annotation.ConsumableClass;
+import org.lazberry.xmaslegacy.stock.Stock;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
+
+/** Claude API (POST /v1/messages) request and response for one line of stock news. */
+@ConsumableClass
+public final class StockNewsWriter {
+	private static final int MAX_LENGTH = 120;
+	private static final String SYSTEM = """
+			너는 마인크래프트 서버 '크리아' 마을의 신문 기자다. 빙하기로 문명이 무너진 뒤 살아남은 사람들이 세운 마을이다.
+			종목 하나를 골라 주가가 오를지(up) 내릴지(down), 얼마나 크게(small, medium, large) 움직일지 정하고,
+			그 원인을 암시하는 뉴스 한 줄을 써라.
+
+			- 한국어 한 문장, 60자 이내. 어느 종목 이야기인지 알아볼 수 있게 이름이나 업종을 드러낸다.
+			- 의미심장하게 쓴다. 주가, 상승, 하락, 급등, 폭락, 매수, 매도, 숫자 퍼센트는 쓰지 않는다.
+			- 실존 인물, 실제 회사, 정치, 종교, 혐오, 성적인 내용은 쓰지 않는다.
+			- large는 드물게 쓴다. 최근 뉴스와 종목, 방향, 소재가 겹치지 않게 하고 up과 down을 고르게 쓴다.
+			""";
+
+	private StockNewsWriter() {}
+
+	public static String request(String model, Collection<Stock> stocks, List<String> recent) {
+		StringBuilder prompt = new StringBuilder("종목 (상장가 대비 현재가):\n");
+		JsonArray names = new JsonArray();
+		for (Stock stock : stocks) {
+			names.add(stock.getName());
+			prompt.append("- %s: %.0f%%%n".formatted(stock.getName(), stock.getCurrentPrice() / stock.getInitPrice() * 100));
+		}
+		prompt.append("\n최근 뉴스:\n").append(recent.isEmpty() ? "없음" : String.join("\n", recent));
+
+		JsonObject properties = new JsonObject();
+		properties.add("stock", enumOf(names));
+		properties.add("direction", enumOf(array("up", "down")));
+		properties.add("strength", enumOf(array("small", "medium", "large")));
+		properties.add("news", object("type", "string"));
+
+		JsonObject schema = object("type", "object");
+		schema.add("properties", properties);
+		schema.add("required", array("stock", "direction", "strength", "news"));
+		schema.addProperty("additionalProperties", false);
+
+		JsonObject format = object("type", "json_schema");
+		format.add("schema", schema);
+		JsonObject output = object("effort", "low");
+		output.add("format", format);
+
+		JsonObject message = object("role", "user");
+		message.addProperty("content", prompt.toString());
+		JsonArray messages = new JsonArray();
+		messages.add(message);
+
+		JsonObject body = object("model", model);
+		body.addProperty("max_tokens", 8000); // thinking counts too
+		body.addProperty("system", SYSTEM);
+		body.add("output_config", output);
+		body.add("messages", messages);
+		return body.toString();
+	}
+
+	/** @throws RuntimeException if the response holds no usable news (refused, cut off, unexpected shape) */
+	public static StockNews parse(String response) {
+		JsonObject root = JsonParser.parseString(response).getAsJsonObject();
+		String stop = root.get("stop_reason").getAsString();
+		if (!stop.equals("end_turn")) throw new IllegalStateException("stop_reason: " + stop);
+
+		for (JsonElement block : root.getAsJsonArray("content")) {
+			JsonObject content = block.getAsJsonObject();
+			if (!content.get("type").getAsString().equals("text")) continue;
+
+			JsonObject news = JsonParser.parseString(content.get("text").getAsString()).getAsJsonObject();
+			String headline = news.get("news").getAsString().replaceAll("[§\\s]+", " ").strip();
+			if (headline.isEmpty()) throw new IllegalStateException("empty news");
+			if (headline.length() > MAX_LENGTH) headline = headline.substring(0, MAX_LENGTH);
+			return new StockNews(news.get("stock").getAsString(),
+					rate(news.get("direction").getAsString(), news.get("strength").getAsString()), headline);
+		}
+		throw new IllegalStateException("no text in the response");
+	}
+
+	private static double rate(String direction, String strength) {
+		var random = ThreadLocalRandom.current();
+		double up = switch (strength) {
+			case "small" -> random.nextDouble(0.10, 0.20);
+			case "medium" -> random.nextDouble(0.20, 0.40);
+			case "large" -> random.nextDouble(0.40, 0.80);
+			default -> throw new IllegalStateException("strength: " + strength);
+		};
+		return switch (direction) {
+			case "up" -> up;
+			case "down" -> 1 / (1 + up) - 1; // cancels an equally strong rise
+			default -> throw new IllegalStateException("direction: " + direction);
+		};
+	}
+
+	private static JsonObject enumOf(JsonArray values) {
+		JsonObject type = object("type", "string");
+		type.add("enum", values);
+		return type;
+	}
+
+	private static JsonArray array(String... values) {
+		JsonArray array = new JsonArray();
+		for (String value : values) array.add(value);
+		return array;
+	}
+
+	private static JsonObject object(String key, String value) {
+		JsonObject object = new JsonObject();
+		object.addProperty(key, value);
+		return object;
+	}
+}

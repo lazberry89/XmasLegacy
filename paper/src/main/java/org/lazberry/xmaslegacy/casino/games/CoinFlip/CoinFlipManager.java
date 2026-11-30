@@ -95,7 +95,7 @@ public class CoinFlipManager {
     }
 
     private void startCoinFlipAnimation(Player player, CoinFlip machine, CoinFlip.State selection, CoinFlip.State finalResult, int injectedCoin) {
-        Location spawnLoc = machine.getLocation().clone().add(0, 1.2, 0);
+        Location spawnLoc = machine.getLocation().clone().add(0.5, 1.2, 0.5);
         ItemDisplay display = machine.spawnDisplay(spawnLoc);
 
         new BukkitRunnable() {
@@ -111,7 +111,7 @@ public class CoinFlipManager {
                     boolean isWin = (selection == finalResult);
                     if (isWin) {
                         int amount = injectedCoin * 2;
-                        player.playSound(player.getLocation(), org.bukkit.Sound.UI_TOAST_CHALLENGE_COMPLETE, 1.0f, 1.2f);
+                        player.playSound(player.getLocation(), org.bukkit.Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0f, 1.2f);
                         Casino.sendIconAlert(player, "동전 던지기 승리! 코인&6 " + amount + "&f개를 획득하셨습니다.");
                         Casino.giveCoin(player, amount);
                         Advancements.grant(player, "casino_coinflip");
