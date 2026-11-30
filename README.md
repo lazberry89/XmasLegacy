@@ -25,6 +25,7 @@ Developed by **Lazberry89**
 - [LazberryRegistryFramework](#lazberryregistryframework)
 - [빌드와 실행](#빌드와-실행)
 - [주요 명령어](#주요-명령어)
+- [라이선스](#라이선스)
 
 ---
 
@@ -269,6 +270,13 @@ Velocity는 첫 실행 때 `plugins/xmaslegacy-velocity/config.yml`이 생성됩
 | `/rank` · `/log` · `/filter` | 랭킹, 로그 검색, 욕설 필터 |
 | `/vanish` | 관리자 은신 |
 | `donation` (프록시 콘솔) | 웹 상점의 후원 상품 지급 |
+
+---
+
+## 라이선스
+
+소스 코드는 [MIT](LICENSE-MIT) 또는 [GPL-3.0](LICENSE-GPL-3.0) 중 원하는 쪽을 골라 사용할 수 있습니다 (`MIT OR GPL-3.0-only`).
+`XmasResourcePack`과 `design`의 이미지, 서버 이름과 로고는 포함되지 않습니다.
 
 ---
 
