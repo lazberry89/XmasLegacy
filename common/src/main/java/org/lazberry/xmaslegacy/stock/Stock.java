@@ -19,6 +19,8 @@ public class Stock {
 	private final double initPrice;
 	private double currentPrice;
 	private double previousPrice;
+	/** What the price hovers around. News moves it, and it slowly returns to the listing price. */
+	private double basePrice;
 
 	public Stock(String name, double initPrice) {
 		this(name, initPrice, initPrice * 6.0, Math.max(1.0, initPrice * 0.05));
@@ -29,6 +31,7 @@ public class Stock {
 		this.initPrice = initPrice;
 		this.currentPrice = initPrice;
 		this.previousPrice = initPrice;
+		this.basePrice = initPrice;
 		this.maxPrice = maxPrice;
 		this.minPrice = minPrice;
 	}
@@ -37,6 +40,11 @@ public class Stock {
 		previousPrice = currentPrice;
 		double nextPrice = currentPrice * (1 + rate);
 		currentPrice = Math.clamp(nextPrice, minPrice, maxPrice);
+	}
+
+	public void applyNews(double rate) {
+		basePrice = Math.clamp(basePrice * (1 + rate), minPrice, maxPrice);
+		applyFluctuation(rate);
 	}
 
 	public Fluctuation defineChange() {
