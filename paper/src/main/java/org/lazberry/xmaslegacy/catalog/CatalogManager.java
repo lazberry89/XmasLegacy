@@ -97,7 +97,8 @@ public class CatalogManager implements Initiator {
 	public static ItemStack[] cloneContents(@Nullable ItemStack[] contents) {
 		ItemStack[] copy = new ItemStack[SIZE];
 		for (int i = 0; contents != null && i < Math.min(SIZE, contents.length); i++) {
-			if (contents[i] != null && !contents[i].isEmpty()) copy[i] = contents[i].clone();
+			var item = contents[i];
+			if (item != null && !item.isEmpty()) copy[i] = item.clone();
 		}
 		return copy;
 	}

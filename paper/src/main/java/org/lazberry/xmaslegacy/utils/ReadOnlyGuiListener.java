@@ -17,18 +17,21 @@ import org.lazberry.xmaslegacy.framework.annotation.Components;
 @Listeners
 @Components.Include(type = ServerType.GLOBAL)
 public class ReadOnlyGuiListener implements Listener {
+
 	@EventHandler(priority = EventPriority.LOWEST)
 	public void click(InventoryClickEvent e) {
-		if (!(e.getView().getTopInventory().getHolder() instanceof ReadOnlyGui)) return;
-		if (e.getClickedInventory() == e.getView().getTopInventory()
+		var top = e.getView().getTopInventory();
+		if (!(top.getHolder() instanceof ReadOnlyGui)) return;
+		if (e.getClickedInventory() == top
 				|| e.getAction() == InventoryAction.MOVE_TO_OTHER_INVENTORY
 				|| e.getAction() == InventoryAction.COLLECT_TO_CURSOR) e.setCancelled(true);
 	}
 
 	@EventHandler(priority = EventPriority.LOWEST)
 	public void drag(InventoryDragEvent e) {
-		if (!(e.getView().getTopInventory().getHolder() instanceof ReadOnlyGui)) return;
-		int topSize = e.getView().getTopInventory().getSize();
+		var top = e.getView().getTopInventory();
+		if (!(top.getHolder() instanceof ReadOnlyGui)) return;
+		int topSize = top.getSize();
 		if (e.getRawSlots().stream().anyMatch(slot -> slot < topSize)) e.setCancelled(true);
 	}
 }

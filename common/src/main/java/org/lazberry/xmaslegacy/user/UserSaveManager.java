@@ -8,6 +8,7 @@ import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NonBlocking;
 import org.jetbrains.annotations.NotNull;
 import org.lazberry.xmaslegacy.JedisService;
+import org.lazberry.xmaslegacy.framework.Initiator;
 import org.lazberry.xmaslegacy.roles.ServerRoles;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
@@ -17,9 +18,11 @@ import org.slf4j.LoggerFactory;
 
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 @Components.Exclude(type = ServerType.LOBBY)
-public class UserSaveManager {
+public class UserSaveManager implements Initiator {
     private static final Logger log = LoggerFactory.getLogger(UserSaveManager.class);
 
     private final UserManager userManager;
@@ -27,6 +30,8 @@ public class UserSaveManager {
     private final UserEmergencyDump dump;
     /** Server name each loaded player joined with. */
     private final Map<UUID, String> joinedServer = new ConcurrentHashMap<>();
+	private final ExecutorService joinExecutor = Executors.newFixedThreadPool(
+			16, Thread.ofPlatform().name("xmas-join-", 0).daemon(true).factory());
 
 	@Inject
     public UserSaveManager(UserManager userManager, SqlUserRepository repository, UserEmergencyDump dump) {
@@ -116,22 +121,26 @@ public class UserSaveManager {
     }
 
     public CompletableFuture<Void> saveAsyncAll() {
-        return CompletableFuture.runAsync(this::saveAll);
-    }
+		return CompletableFuture.runAsync(this::saveAll);
+	}
 
-	@NonBlocking
 	@Contract("_, _, _, _ -> new")
 	public CompletableFuture<User> onJoinAsync(UUID uuid, String name, String server, boolean isFloodgate) {
-		return CompletableFuture.supplyAsync(() -> {
-			awaitPreviousServer(uuid, server);
-			User loaded = loadOrCreateUser(uuid, name, isFloodgate);
-			userManager.addUser(loaded);
-			joinedServer.put(uuid, server);
+		return CompletableFuture.supplyAsync(() ->
+				join(uuid, name, server, isFloodgate), joinExecutor);
+		// dedicated pool: waiting here must not block the shared commonPool
+	}
 
-			JedisService.setUserServer(uuid, server);
-			JedisService.addOnlineUser(uuid);
-			return loaded;
-			}, Thread::startVirtualThread); // may sleep: keep the shared pool free
+	@Blocking
+	private User join(UUID uuid, String name, String server, boolean isFloodgate) {
+		awaitPreviousServer(uuid, server);
+		User loaded = loadOrCreateUser(uuid, name, isFloodgate);
+		userManager.addUser(loaded);
+		joinedServer.put(uuid, server);
+
+		JedisService.setUserServer(uuid, server);
+		JedisService.addOnlineUser(uuid);
+		return loaded;
 	}
 
 	@Blocking
@@ -219,4 +228,13 @@ public class UserSaveManager {
                 }
         });
     }
+
+	@Override
+	public void init() {}
+
+	@Override
+	public void close() {
+		saveAll();
+		joinExecutor.shutdown();
+	}
 }

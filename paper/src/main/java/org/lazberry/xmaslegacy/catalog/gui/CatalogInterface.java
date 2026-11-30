@@ -4,6 +4,7 @@ import lombok.Getter;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
@@ -32,7 +33,7 @@ public class CatalogInterface implements InventoryHolder {
 		this.inventory = Bukkit.createInventory(this, CatalogManager.SIZE, mobile ? Component.text(type.getDisplayName()) : type.title());
 	}
 
-	public void render(@NotNull ItemStack[] samples, @NotNull CatalogProgress progress) {
+	public void render(ItemStack[] samples, @NotNull CatalogProgress progress) {
 		for (int slot = 0; slot < CatalogManager.SIZE; slot++) {
 			ItemStack sample = samples[slot];
 			if (sample == null) inventory.setItem(slot, null);
@@ -42,13 +43,15 @@ public class CatalogInterface implements InventoryHolder {
 	}
 
 	private static ItemStack locked(ItemStack sample) {
-		return ItemBuilder.of(XmasLegacy.getInstance(), Material.GRAY_STAINED_GLASS_PANE)
+		var plugin = XmasLegacy.getInstance();
+		return ItemBuilder.of(plugin, Material.GRAY_STAINED_GLASS_PANE)
 				.name(sample.effectiveName())
 				.lore(
 						ColorUtils.chat("&8아직 등록하지 않았습니다."),
 						ColorUtils.chat("&7아래에서 아이템을 클릭해 등록하세요."),
 						ColorUtils.chat("&7Shift+클릭: 가진 아이템 모두 등록")
 				)
+				.setItemModel(NamespacedKey.minecraft("air"))
 				.build();
 	}
 }

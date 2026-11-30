@@ -350,6 +350,13 @@ public final class ItemBuilder {
 		return this;
 	}
 
+	public ItemBuilder setItemModel(@NotNull NamespacedKey modelKey) {
+		if (meta != null) {
+			meta.setItemModel(modelKey);
+		}
+		return this;
+	}
+
 	/**
 	 * Configures legacy custom model data ID.
 	 * @param data integer ID

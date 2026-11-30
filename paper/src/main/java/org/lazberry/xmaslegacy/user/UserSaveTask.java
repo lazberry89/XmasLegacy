@@ -17,6 +17,7 @@ import org.lazberry.xmaslegacy.utils.FloodgateUtils;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Future;
 import java.util.stream.Collectors;
 
 @Task
@@ -41,9 +42,9 @@ public class UserSaveTask implements Tasks {
 
 			this.task = Bukkit.getScheduler()
 					.runTaskTimer(plugin, () -> {
-								saveManager.saveAsyncAll();
+								Future.State state = saveManager.saveAsyncAll().state();
 								loadInvalidUsers();
-								log.warn("User info automatically saved for {} tick duration.", Constants.USER_SAVE_TASK_DURATION);
+								log.warn("User info automatically saved for {} tick duration. (State: {})", Constants.USER_SAVE_TASK_DURATION, state.name());
 							},
 							0L, Constants.USER_SAVE_TASK_DURATION);
 			log.info("User save task started! ({} tick duration)", Constants.USER_SAVE_TASK_DURATION);
