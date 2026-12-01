@@ -37,7 +37,8 @@ public class RankBoardManager implements Initiator {
 		var old = rankBoards.remove(type);
 		if (old != null) old.removeDisplay();
 
-		var board = new RankBoard(type, loc.getWorld().getName(), loc.getX(), loc.getY(), loc.getZ(), limit);
+		var board = new RankBoard(type, loc.getWorld().getName(), loc.getX(), loc.getY(), loc.getZ(),
+				loc.getYaw(), loc.getPitch(), limit);
 		rankBoards.put(type, board);
 		update(board);
 		return boardConfig.save(rankBoards);

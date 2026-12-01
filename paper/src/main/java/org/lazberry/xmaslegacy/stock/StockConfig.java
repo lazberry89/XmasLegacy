@@ -59,8 +59,6 @@ public class StockConfig implements Initiator {
 				.setDefault("settings.scheduler-interval", 20)
 				.setDefault("settings.start-time.min", 0)
 				.setDefault("settings.start-time.max", 12_000)
-				.setDefault("news.api-key", "")
-				.setDefault("news.model", "claude-opus-5-5")
 				.setDefault("news.interval-minutes.min", 30)
 				.setDefault("news.interval-minutes.max", 60)
 				.save(file)
@@ -85,7 +83,7 @@ public class StockConfig implements Initiator {
 
 	/** Cleared first, so a removed stock does not come back. */
 	private void writeStocks() {
-	    // Settings edited in the file (API key...) must survive the next save.
+	    // Settings edited in the file must survive the next save.
 	    YamlConfiguration onDisk = new YamlConfiguration();
 	    try {
 	        onDisk.load(file);
@@ -219,14 +217,6 @@ public class StockConfig implements Initiator {
 
 	public double getFluctuation() {
 		return config.getDouble("settings.fluctuation", 0.02);
-	}
-
-	public @NotNull String getNewsApiKey() {
-		return config.getString("news.api-key", "");
-	}
-
-	public @NotNull String getNewsModel() {
-		return config.getString("news.model", "claude-opus-5-5");
 	}
 
 	/** Random wait until the next news. */

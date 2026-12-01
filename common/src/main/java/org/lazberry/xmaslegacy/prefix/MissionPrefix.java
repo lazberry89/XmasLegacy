@@ -1,10 +1,8 @@
 package org.lazberry.xmaslegacy.prefix;
 
 import lombok.Getter;
-import lombok.Setter;
 import net.kyori.adventure.text.Component;
 import org.jetbrains.annotations.NotNull;
-import org.lazberry.xmaslegacy.settings.ServerPrefix;
 import org.lazberry.xmaslegacy.utils.ColorUtils;
 
 @Getter

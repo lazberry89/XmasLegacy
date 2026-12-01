@@ -1,4 +1,4 @@
-package org.lazberry.xmaslegacy.settings;
+package org.lazberry.xmaslegacy.prefix;
 
 import net.kyori.adventure.text.Component;
 import org.jetbrains.annotations.NotNull;

@@ -10,9 +10,9 @@ import org.lazberry.xmaslegacy.framework.annotation.ConfigValue;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
 import org.lazberry.xmaslegacy.roles.Role;
 import org.lazberry.xmaslegacy.roles.ServerRoles;
-import org.lazberry.xmaslegacy.settings.RoleMastery;
-import org.lazberry.xmaslegacy.settings.ServerPrefix;
-import org.lazberry.xmaslegacy.settings.Tier;
+import org.lazberry.xmaslegacy.prefix.RoleMastery;
+import org.lazberry.xmaslegacy.prefix.ServerPrefix;
+import org.lazberry.xmaslegacy.prefix.Tier;
 
 import java.sql.*;
 import java.util.*;

@@ -11,7 +11,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
-/** Claude API (POST /v1/messages) request and response for one line of stock news. */
+/** Request and response for one line of stock news: Claude (/v1/messages) or any OpenAI-compatible /chat/completions. */
 @ConsumableClass
 public final class StockNewsWriter {
 	private static final int MAX_LENGTH = 120;
@@ -28,7 +28,11 @@ public final class StockNewsWriter {
 
 	private StockNewsWriter() {}
 
-	public static String request(String model, Collection<Stock> stocks, List<String> recent) {
+	public static boolean isClaude(String url) {
+		return url.endsWith("/messages");
+	}
+
+	public static String request(String url, String model, Collection<Stock> stocks, List<String> recent) {
 		StringBuilder prompt = new StringBuilder("종목 (상장가 대비 현재가):\n");
 		JsonArray names = new JsonArray();
 		for (Stock stock : stocks) {
@@ -59,6 +63,16 @@ public final class StockNewsWriter {
 		messages.add(message);
 
 		JsonObject body = object("model", model);
+		if (!isClaude(url)) {
+			// Only fields every compatible service knows, so the schema goes in as text.
+			JsonObject system = object("role", "system");
+			system.addProperty("content", SYSTEM + "\n설명 없이 이 JSON 스키마에 맞는 JSON 하나만 답하라:\n" + schema);
+			messages = new JsonArray();
+			messages.add(system);
+			messages.add(message);
+			body.add("messages", messages);
+			return body.toString();
+		}
 		body.addProperty("max_tokens", 8000); // thinking counts too
 		body.addProperty("system", SYSTEM);
 		body.add("output_config", output);
@@ -69,21 +83,34 @@ public final class StockNewsWriter {
 	/** @throws RuntimeException if the response holds no usable news (refused, cut off, unexpected shape) */
 	public static StockNews parse(String response) {
 		JsonObject root = JsonParser.parseString(response).getAsJsonObject();
+		if (root.has("choices")) {
+			JsonObject choice = root.getAsJsonArray("choices").get(0).getAsJsonObject();
+			String finish = choice.get("finish_reason").getAsString();
+			if (!finish.equals("stop")) throw new IllegalStateException("finish_reason: " + finish);
+			return news(choice.getAsJsonObject("message").get("content").getAsString());
+		}
+
 		String stop = root.get("stop_reason").getAsString();
 		if (!stop.equals("end_turn")) throw new IllegalStateException("stop_reason: " + stop);
 
 		for (JsonElement block : root.getAsJsonArray("content")) {
 			JsonObject content = block.getAsJsonObject();
-			if (!content.get("type").getAsString().equals("text")) continue;
-
-			JsonObject news = JsonParser.parseString(content.get("text").getAsString()).getAsJsonObject();
-			String headline = news.get("news").getAsString().replaceAll("[§\\s]+", " ").strip();
-			if (headline.isEmpty()) throw new IllegalStateException("empty news");
-			if (headline.length() > MAX_LENGTH) headline = headline.substring(0, MAX_LENGTH);
-			return new StockNews(news.get("stock").getAsString(),
-					rate(news.get("direction").getAsString(), news.get("strength").getAsString()), headline);
+			if (content.get("type").getAsString().equals("text")) return news(content.get("text").getAsString());
 		}
 		throw new IllegalStateException("no text in the response");
+	}
+
+	private static StockNews news(String text) {
+		// Without an enforced schema, models like to wrap the JSON in ``` fences.
+		int start = text.indexOf('{'), end = text.lastIndexOf('}');
+		if (start < 0 || end < start) throw new IllegalStateException("no JSON in the response");
+
+		JsonObject news = JsonParser.parseString(text.substring(start, end + 1)).getAsJsonObject();
+		String headline = news.get("news").getAsString().replaceAll("[§\\s]+", " ").strip();
+		if (headline.isEmpty()) throw new IllegalStateException("empty news");
+		if (headline.length() > MAX_LENGTH) headline = headline.substring(0, MAX_LENGTH);
+		return new StockNews(news.get("stock").getAsString(),
+				rate(news.get("direction").getAsString(), news.get("strength").getAsString()), headline);
 	}
 
 	private static double rate(String direction, String strength) {

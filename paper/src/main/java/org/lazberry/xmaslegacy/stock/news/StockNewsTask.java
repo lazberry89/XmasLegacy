@@ -9,6 +9,7 @@ import org.lazberry.xmaslegacy.LazberryRegistryFramework.annotation.Task;
 import org.lazberry.xmaslegacy.XmasLegacy;
 import org.lazberry.xmaslegacy.framework.ServerType;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
+import org.lazberry.xmaslegacy.framework.annotation.ConfigValue;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
 import org.lazberry.xmaslegacy.plugin.Tasks;
 import org.lazberry.xmaslegacy.stock.Stock;
@@ -25,35 +26,46 @@ import java.util.Deque;
 import java.util.List;
 
 /**
- * Now and then, open or closed, lets Claude pick a stock and announces its news. The price only moves later,
+ * Now and then, open or closed, lets an AI pick a stock and announces its news. The price only moves later,
  * see {@link org.lazberry.xmaslegacy.stock.StockMarketTask}.
  */
 @Task
 @Slf4j
 @Components.Include(type = ServerType.MAIN)
 public class StockNewsTask implements Tasks {
-	private static final URI API = URI.create("https://api.anthropic.com/v1/messages");
+	private static final String CLAUDE = "https://api.anthropic.com/v1/messages";
+	private static final String CLAUDE_MODEL = "claude-opus-5-5";
 	private static final int RECENT = 6;
 	/** Nothing is applied while the market stays closed, so a world without day and night would pile up news. */
 	private static final int MAX_PENDING = 10;
 
 	private final StockManager sm;
 	private final StockConfig sc;
+	private final String apiKey;
+	private final String url;
+	private final String model;
 	private final Deque<String> recent = new ArrayDeque<>();
 
 	private @Nullable BukkitTask task;
 	private @Nullable HttpClient client;
 	private int minutesLeft;
-	private boolean noKeyLogged = false;
 
 	@Inject
-	public StockNewsTask(StockManager sm, StockConfig sc) {
+	public StockNewsTask(StockManager sm, StockConfig sc, @ConfigValue(path = "ai.api_key") String apiKey,
+			@ConfigValue(path = "ai.url") String url, @ConfigValue(path = "ai.model") String model) {
 		this.sm = sm;
 		this.sc = sc;
+		this.apiKey = apiKey == null ? "" : apiKey.strip();
+		this.url = url == null || url.isBlank() ? CLAUDE : url.strip();
+		this.model = model == null || model.isBlank() ? CLAUDE_MODEL : model.strip();
 	}
 
 	@Override
 	public void startTask(@NotNull XmasLegacy plugin) {
+		if (apiKey.isEmpty()) {
+			log.info("Stock news is off: ai.api_key in config.yml is empty.");
+			return;
+		}
 		client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 		minutesLeft = sc.nextNewsMinutes();
 		task = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
@@ -72,12 +84,6 @@ public class StockNewsTask implements Tasks {
 	}
 
 	private void write(XmasLegacy plugin) {
-		String key = sc.getNewsApiKey();
-		if (key.isBlank()) {
-			if (!noKeyLogged) log.warn("Stock news is off: set news.api-key in stock_settings.yml.");
-			noKeyLogged = true;
-			return;
-		}
 		List<Stock> stocks = List.copyOf(sm.getStocks());
 		// Every request costs money, so none is made for an empty server.
 		if (stocks.isEmpty() || Bukkit.getOnlinePlayers().isEmpty()
@@ -85,15 +91,15 @@ public class StockNewsTask implements Tasks {
 
 		HttpRequest request;
 		try {
-			request = HttpRequest.newBuilder(API)
+			var builder = HttpRequest.newBuilder(URI.create(url))
 					.header("content-type", "application/json")
-					.header("x-api-key", key.strip())
-					.header("anthropic-version", "2026-10-21")
 					.timeout(Duration.ofSeconds(120))
-					.POST(HttpRequest.BodyPublishers.ofString(StockNewsWriter.request(sc.getNewsModel(), stocks, List.copyOf(recent))))
-					.build();
+					.POST(HttpRequest.BodyPublishers.ofString(StockNewsWriter.request(url, model, stocks, List.copyOf(recent))));
+			if (StockNewsWriter.isClaude(url)) builder.header("x-api-key", apiKey).header("anthropic-version", "2026-10-21");
+			else builder.header("Authorization", "Bearer " + apiKey);
+			request = builder.build();
 		} catch (IllegalArgumentException e) {
-			log.error("Stock news: news.api-key holds characters a key cannot have."); // not logged itself: it names the key
+			log.error("Stock news: ai.url or ai.api_key in config.yml is malformed."); // not logged itself: it names the key
 			return;
 		}
 

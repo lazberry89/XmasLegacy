@@ -1,4 +1,4 @@
-package org.lazberry.xmaslegacy.chat.prefix;
+package org.lazberry.xmaslegacy.prefix;
 
 import io.papermc.paper.event.player.AsyncChatEvent;
 import net.kyori.adventure.text.Component;
@@ -15,7 +15,6 @@ import org.lazberry.xmaslegacy.chat.ChatPacket;
 import org.lazberry.xmaslegacy.framework.ServerType;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
-import org.lazberry.xmaslegacy.settings.ServerPrefix;
 import org.lazberry.xmaslegacy.user.User;
 import org.lazberry.xmaslegacy.user.UserManager;
 import org.lazberry.xmaslegacy.utils.ColorUtils;

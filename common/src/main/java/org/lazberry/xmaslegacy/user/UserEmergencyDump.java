@@ -6,10 +6,10 @@ import org.lazberry.xmaslegacy.roles.ServerRoles;
 import org.lazberry.xmaslegacy.roles.Role;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
-import org.lazberry.xmaslegacy.settings.RoleMastery;
+import org.lazberry.xmaslegacy.prefix.RoleMastery;
 import org.lazberry.xmaslegacy.framework.ServerType;
-import org.lazberry.xmaslegacy.settings.ServerPrefix;
-import org.lazberry.xmaslegacy.settings.Tier;
+import org.lazberry.xmaslegacy.prefix.ServerPrefix;
+import org.lazberry.xmaslegacy.prefix.Tier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

@@ -2,7 +2,7 @@ package org.lazberry.xmaslegacy.utils;
 
 import org.lazberry.xmaslegacy.framework.LrfInitializer;
 import org.lazberry.xmaslegacy.party.PartyManager;
-import org.lazberry.xmaslegacy.chat.prefix.PrefixManager;
+import org.lazberry.xmaslegacy.prefix.PrefixManager;
 import org.lazberry.xmaslegacy.bags.BagMailbox;
 import org.lazberry.xmaslegacy.bags.BagManager;
 import org.lazberry.xmaslegacy.user.UserManager;

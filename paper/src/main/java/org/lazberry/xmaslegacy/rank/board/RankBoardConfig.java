@@ -37,6 +37,8 @@ public class RankBoardConfig {
 			config.set(path + "x", board.getX());
 			config.set(path + "y", board.getY());
 			config.set(path + "z", board.getZ());
+			config.set(path + "yaw", board.getYaw());
+			config.set(path + "pitch", board.getPitch());
 			config.set(path + "print-limit", board.getPrintLimit());
 		});
 		try {
@@ -61,7 +63,8 @@ public class RankBoardConfig {
 				continue;
 			}
 			result.put(type, new RankBoard(type, world, config.getDouble(key + ".x"), config.getDouble(key + ".y"),
-					config.getDouble(key + ".z"), config.getInt(key + ".print-limit", 10)));
+					config.getDouble(key + ".z"), (float) config.getDouble(key + ".yaw"),
+					(float) config.getDouble(key + ".pitch"), config.getInt(key + ".print-limit", 10)));
 		}
 		return result;
 	}

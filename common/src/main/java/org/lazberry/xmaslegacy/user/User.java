@@ -9,9 +9,9 @@ import org.lazberry.xmaslegacy.roles.ServerRoles;
 import org.lazberry.xmaslegacy.roles.Role;
 import org.lazberry.xmaslegacy.framework.annotation.ConsumableClass;
 import org.lazberry.xmaslegacy.framework.annotation.Document;
-import org.lazberry.xmaslegacy.settings.RoleMastery;
-import org.lazberry.xmaslegacy.settings.ServerPrefix;
-import org.lazberry.xmaslegacy.settings.Tier;
+import org.lazberry.xmaslegacy.prefix.RoleMastery;
+import org.lazberry.xmaslegacy.prefix.ServerPrefix;
+import org.lazberry.xmaslegacy.prefix.Tier;
 
 import java.util.ArrayList;
 import java.util.List;

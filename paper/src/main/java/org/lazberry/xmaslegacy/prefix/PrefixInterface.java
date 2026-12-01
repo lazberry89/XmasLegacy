@@ -1,4 +1,4 @@
-package org.lazberry.xmaslegacy.chat.prefix;
+package org.lazberry.xmaslegacy.prefix;
 
 import org.lazberry.xmaslegacy.utils.ReadOnlyGui;
 import org.bukkit.Bukkit;
@@ -16,7 +16,6 @@ import org.lazberry.xmaslegacy.user.UserManager;
 import org.lazberry.xmaslegacy.utils.ItemBuilder;
 import org.lazberry.xmaslegacy.XmasLegacy;
 import org.lazberry.xmaslegacy.framework.annotation.ConsumableClass;
-import org.lazberry.xmaslegacy.settings.ServerPrefix;
 
 import java.util.HashMap;
 import java.util.Map;

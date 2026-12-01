@@ -29,7 +29,7 @@ class StockNewsTest {
 
 	@Test
 	void requestListsTheStocksAsTheOnlyChoices() {
-		JsonObject body = JsonParser.parseString(StockNewsWriter.request("some-model",
+		JsonObject body = JsonParser.parseString(StockNewsWriter.request("https://api.anthropic.com/v1/messages", "some-model",
 				List.of(new Stock("광산", 1000), new Stock("어시장", 500)), List.of())).getAsJsonObject();
 
 		assertEquals("some-model", body.get("model").getAsString());
@@ -37,6 +37,32 @@ class StockNewsTest {
 		assertEquals("[\"광산\",\"어시장\"]", schema.getAsJsonObject("properties").getAsJsonObject("stock").get("enum").toString());
 		assertFalse(schema.get("additionalProperties").getAsBoolean());
 		assertTrue(body.getAsJsonArray("messages").get(0).getAsJsonObject().get("content").getAsString().contains("광산: 100%"));
+	}
+
+	@Test
+	void otherServicesUseChatCompletions() {
+		JsonObject body = JsonParser.parseString(StockNewsWriter.request("https://api.openai.com/v1/chat/completions", "other",
+				List.of(new Stock("광산", 1000)), List.of())).getAsJsonObject();
+		assertEquals(java.util.Set.of("model", "messages"), body.keySet());
+		var messages = body.getAsJsonArray("messages");
+		assertEquals("system", messages.get(0).getAsJsonObject().get("role").getAsString());
+		assertTrue(messages.get(0).getAsJsonObject().get("content").getAsString().contains("\"enum\":[\"광산\"]"));
+		assertTrue(messages.get(1).getAsJsonObject().get("content").getAsString().contains("광산: 100%"));
+
+		StockNews news = StockNewsWriter.parse(chat("stop",
+				"```json\n{\"stock\":\"광산\",\"direction\":\"up\",\"strength\":\"small\",\"news\":\"소식\"}\n```"));
+		assertEquals("광산", news.stock());
+		assertEquals("소식", news.headline());
+		assertThrows(RuntimeException.class, () -> StockNewsWriter.parse(chat("length", "{}")));
+		assertThrows(RuntimeException.class, () -> StockNewsWriter.parse(chat("stop", "죄송합니다")));
+		assertThrows(RuntimeException.class, () -> StockNewsWriter.parse("{\"choices\":[]}"));
+	}
+
+	private static String chat(String finish, String content) {
+		JsonObject message = new JsonObject();
+		message.addProperty("role", "assistant");
+		message.addProperty("content", content);
+		return "{\"choices\":[{\"finish_reason\":\"" + finish + "\",\"message\":" + message + "}]}";
 	}
 
 	@Test

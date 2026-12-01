@@ -3,7 +3,6 @@ package org.lazberry.xmaslegacy.prefix;
 import org.lazberry.xmaslegacy.framework.ServerType;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
-import org.lazberry.xmaslegacy.settings.ServerPrefix;
 import org.lazberry.xmaslegacy.user.User;
 import org.lazberry.xmaslegacy.user.UserManager;
 
@@ -21,14 +20,13 @@ public class CommonPrefixManager {
 		this.userManager = userManager;
 	}
 
-	public CompletableFuture<Boolean> grantUniquePrefix(UUID uuid, ServerPrefix prefix, Runnable action) {
+	public CompletableFuture<Boolean> grantUniquePrefix(UUID uuid, ServerPrefix prefix) {
 		User user = userManager.getUser(uuid);
 		if (user == null) return CompletableFuture.completedFuture(false);
 
 		return prefixRepository.grantPrefix(uuid, prefix).handle((value, ex) -> {
 			if (Boolean.TRUE.equals(value)) { // null when the query failed
 				user.addPrefix(prefix);
-				action.run();
 				return true;
 			}
 			return false;

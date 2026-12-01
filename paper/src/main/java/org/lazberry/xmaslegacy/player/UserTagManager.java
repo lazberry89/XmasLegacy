@@ -18,8 +18,8 @@ import org.lazberry.xmaslegacy.roles.Role;
 import org.lazberry.xmaslegacy.user.User;
 import org.lazberry.xmaslegacy.user.UserManager;
 import org.lazberry.xmaslegacy.XmasLegacy;
-import org.lazberry.xmaslegacy.settings.ServerPrefix;
-import org.lazberry.xmaslegacy.settings.Tier;
+import org.lazberry.xmaslegacy.prefix.ServerPrefix;
+import org.lazberry.xmaslegacy.prefix.Tier;
 
 import java.util.HashMap;
 import java.util.Map;

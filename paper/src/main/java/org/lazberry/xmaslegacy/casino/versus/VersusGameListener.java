@@ -70,10 +70,11 @@ public class VersusGameListener implements Listener {
             if (!f.isRunning() || !f.isFighter(uuid)) return;
 
             // An arena death must not spill the fighter's inventory and levels onto the floor.
-            e.setKeepInventory(true);
-            e.getDrops().clear();
-            e.setKeepLevel(true);
-            e.setDroppedExp(0);
+//            e.setKeepInventory(true);
+//            e.getDrops().clear();
+//            e.setKeepLevel(true);
+//            e.setDroppedExp(0);
+	        e.setCancelled(true);
 
             vm.reset(uuid.equals(f.getBlueFighter()) ? GameResult.RED : GameResult.BLUE);
         });
