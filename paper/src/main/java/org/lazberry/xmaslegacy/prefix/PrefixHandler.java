@@ -12,15 +12,22 @@ import org.lazberry.xmaslegacy.utils.ColorUtils;
 import java.util.concurrent.CompletableFuture;
 
 @Components.Exclude(type = ServerType.LOBBY)
-public class ServerPrefixManager {
-    private final CommonPrefixManager prefixManager;
+public class PrefixHandler {
+    private static CommonPrefixManager prefixManager;
 
     @Inject
-    public ServerPrefixManager(CommonPrefixManager prefixManager) {
-        this.prefixManager = prefixManager;
+    public PrefixHandler(CommonPrefixManager injected) {
+        prefixManager = injected;
     }
 
-	public CompletableFuture<Boolean> grantPrefix(Player target, ServerPrefix prefix) {
+	private static void throwsException() {
+		if (prefixManager == null)
+			throw new IllegalStateException("Manager is not injected to class. Wait for the Initiation");
+	}
+
+	public static CompletableFuture<Boolean> grant(Player target, ServerPrefix prefix) {
+		throwsException();
+
 		var uuid = target.getUniqueId();
 		return prefixManager.grantUniquePrefix(uuid, prefix).handle((value, ex) -> {
 			if (value == null || ex != null) return false;
@@ -29,7 +36,7 @@ public class ServerPrefixManager {
 		});
 	}
 
-	private void sendAlertEffect(Player target, ServerPrefix prefix) {
+	private static void sendAlertEffect(Player target, ServerPrefix prefix) {
 		Component msg = ColorUtils.chat(Alert.XmasLegacy + " &f칭호 ")
 				.append(prefix.prefix())
 				.append(ColorUtils.chat(" &f가 지급되었습니다. &6'/prefix inv'&f로 확인하세요."));
