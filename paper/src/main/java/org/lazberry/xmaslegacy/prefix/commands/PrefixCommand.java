@@ -38,7 +38,7 @@ public class PrefixCommand implements CommandExecutor, TabCompleter {
     @Override
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String @NotNull... args) {
         if (!(sender instanceof Player p)) return true;
-        // /prefix <grant | deprive | equip | unequip | list | inv | inventory> <Player> <ServerPrefixType> <Prefix>
+        // /prefix <grant | deprive | equip | unequip | inv | inventory> <Player> <ServerPrefixType> <Prefix>
         if (Perms.admin(p, "chat")) {
             if (args.length < 3) {
                 InfoUtils.error(p, "명령어의 인자가 부족합니다.");

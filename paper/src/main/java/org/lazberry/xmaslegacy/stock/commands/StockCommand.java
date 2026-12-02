@@ -17,6 +17,7 @@ import org.lazberry.xmaslegacy.framework.ServerType;
 import org.lazberry.xmaslegacy.stock.Stock;
 import org.lazberry.xmaslegacy.stock.StockConfig;
 import org.lazberry.xmaslegacy.stock.StockManager;
+import org.lazberry.xmaslegacy.stock.news.StockNewsTask;
 import org.lazberry.xmaslegacy.stock.commands.admin.StockCommandAdmin;
 
 import java.util.*;
@@ -28,13 +29,13 @@ public class StockCommand implements CommandExecutor, TabCompleter {
 	private final StockManager sm;
 
 	@Inject
-	public StockCommand(StockManager sm, StockShopManager ssm, StockConfig sc) {
+	public StockCommand(StockManager sm, StockShopManager ssm, StockConfig sc, StockNewsTask news) {
 		this.sm = sm;
 		var sell = new StockCommandSell(sm);
 		var list = new StockCommandList(sm);
 		var buy = new StockCommandBuy(sm);
 		var info = new StockCommandInfo(sm);
-		var admin = new StockCommandAdmin(sm, sc);
+		var admin = new StockCommandAdmin(sm, sc, news);
 		var shop = new StockCommandShop(ssm, sm);
 		commands.put("sell", sell);
 		commands.put("판매", sell);
@@ -78,8 +79,8 @@ public class StockCommand implements CommandExecutor, TabCompleter {
 			if (str.equalsIgnoreCase("buy") || str.equals("구매"))
 				result.addAll(sm.getStocks().stream().map(Stock::getName).toList());
 			if (str.equalsIgnoreCase("admin") || str.equals("관리"))
-				if (en) result.addAll(List.of("add", "remove", "update", "reload"));
-				else result.addAll(List.of("추가", "제거", "업데이트", "새로고침"));
+				if (en) result.addAll(List.of("add", "remove", "update", "reload", "news"));
+				else result.addAll(List.of("추가", "제거", "업데이트", "새로고침", "뉴스"));
 		}
 		if (args.length == 3) {
 			var str = args[1].toLowerCase();

@@ -70,7 +70,7 @@ class StockNewsTest {
 		for (int i = 0; i < 200; i++) {
 			StockNews up = StockNewsWriter.parse(response("end_turn", "up", "large"));
 			assertEquals("광산", up.stock());
-			assertEquals("갱도 깊은 곳에서 c낯선 소리가 들린다", up.headline());
+			assertEquals("갱도 깊은 곳에서 c낯선 소리가\n들린다", up.headline());
 			assertTrue(up.rate() >= 0.4 && up.rate() < 0.8);
 			double down = StockNewsWriter.parse(response("end_turn", "down", "small")).rate();
 			assertTrue(down > -0.17 && down < -0.09, "down " + down);
@@ -97,5 +97,24 @@ class StockNewsTest {
 			assertEquals(1440, stock.getCurrentPrice(), 1e-6);
 			assertEquals(1440, stock.getBasePrice(), 1e-6);
 		}
+	}
+
+	@Test
+	void urgentNewsMovesAtTheNextUpdate() {
+		Stock mine = new Stock("광산", 1000);
+		StockNewsQueue queue = new StockNewsQueue();
+		queue.add(new StockNews("광산", 0.5, "느긋한 소식"));
+		queue.addUrgent(new StockNews("광산", 0.2, "급한 소식"));
+
+		assertTrue(queue.apply(0, name -> Optional.of(mine)));
+		assertEquals(1200, mine.getCurrentPrice(), 0.001);
+		assertEquals(List.of(new StockNews("광산", 0.5, "느긋한 소식")), queue.getPending());
+	}
+
+	@Test
+	void newsKeepsAtMostThreeLines() {
+		StockNews news = StockNewsWriter.parse(chat("stop",
+				"{\"stock\":\"광산\",\"direction\":\"up\",\"strength\":\"small\",\"news\":\"하나\\n\\n  둘  셋\\n넷\\n다섯\"}"));
+		assertEquals("하나\n둘 셋\n넷", news.headline());
 	}
 }

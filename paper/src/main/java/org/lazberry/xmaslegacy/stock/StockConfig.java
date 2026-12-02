@@ -54,7 +54,7 @@ public class StockConfig implements Initiator {
 				.setDefault("settings.icon", "&#FF4545[&#F86E31주&#F1971D식&#EAC009]")
 				.setDefault("settings.certificate-item", "FLOW_BANNER_PATTERN")
 				.setDefault("settings.target-world", "port")
-				.setDefault("settings.fluctuation", 0.02)
+				.setDefault("settings.fluctuation", 0.05)
 				.setDefault("settings.fee-rate", 0.03)
 				.setDefault("settings.scheduler-interval", 20)
 				.setDefault("settings.start-time.min", 0)
@@ -216,7 +216,7 @@ public class StockConfig implements Initiator {
 	}
 
 	public double getFluctuation() {
-		return config.getDouble("settings.fluctuation", 0.02);
+		return config.getDouble("settings.fluctuation", 0.05);
 	}
 
 	/** Random wait until the next news. */

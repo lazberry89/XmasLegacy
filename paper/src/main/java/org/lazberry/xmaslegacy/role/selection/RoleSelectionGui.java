@@ -24,7 +24,8 @@ public class RoleSelectionGui implements ReadOnlyGui {
 
 	/** Marks which role an icon stands for, so the click listener reads it instead of the slot number. */
 	public static final NamespacedKey ROLE_KEY = KeyUtils.get("role_select");
-	private static final ServerRoles[] SELECTABLE = {
+	/** Also the page order of {@link RolePanelGui}, matching the dots drawn on the panels. */
+	static final ServerRoles[] SELECTABLE = {
 			ServerRoles.FARMER, ServerRoles.MINER, ServerRoles.FISHERMAN, ServerRoles.HUNTER, ServerRoles.BLACKSMITH
 	};
 

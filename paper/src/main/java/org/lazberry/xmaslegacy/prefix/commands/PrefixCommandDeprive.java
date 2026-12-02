@@ -1,6 +1,5 @@
 package org.lazberry.xmaslegacy.prefix.commands;
 
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.lazberry.xmaslegacy.prefix.PrefixManager;
@@ -22,11 +21,10 @@ public class PrefixCommandDeprive implements SubCommand {
     @Override
     public void execute(@NotNull Player player, @NotNull String @NotNull ... args) {
         if (args.length >= 3) {
-            if (targetPlayer == null) {
-                InfoUtils.error(player, "현재 해당 유저를 찾을 수 없습니다.");
-                return;
-            }
             boolean result = prefixManager.remove(targetPlayer, targetPrefix);
-        }
+			if (result) InfoUtils.info(player, "유저 &6{}&f에게서 칭호 &6{}&f를 제거했습니다.",
+					targetPlayer.getName(), targetPrefix.name());
+			else InfoUtils.error(player, "칭호를 제거할 수 없습니다.");
+        } else InfoUtils.error(player, "올바르지 않는 명령어입니다.");
     }
 }

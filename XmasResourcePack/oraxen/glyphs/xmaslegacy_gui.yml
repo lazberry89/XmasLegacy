@@ -37,3 +37,47 @@ catalog_farm:
   texture: xmaslegacy/catalog_farm
   ascent: 13 # 강화창과 같은 위치(창 맨 위)
   height: 84 # 도감 칸(71) + 연결부(13). 그 아래 플레이어 인벤토리는 바닐라 그대로
+
+# 직업 선택창(6줄 상자 위쪽 전체) 패널. 원본: design/role_gui/role_panel.py
+# 텍스처: plugins/Oraxen/pack/textures/xmaslegacy/role_<직업>_l.png, _r.png (각 176x250, 글리프 한 장은 256px까지라 좌우로 나눔)
+# 2배 해상도: height 125(GUI px)에 250px을 넣어 GUI 1px = 텍스처 2px. 너비는 88씩
+role_farmer_l:
+  texture: xmaslegacy/role_farmer_l
+  ascent: 13 # 강화창과 같은 창 맨 위 기준
+  height: 125 # 제목 17 + 6줄 x 18
+role_farmer_r:
+  texture: xmaslegacy/role_farmer_r
+  ascent: 13 # 강화창과 같은 창 맨 위 기준
+  height: 125 # 제목 17 + 6줄 x 18
+role_miner_l:
+  texture: xmaslegacy/role_miner_l
+  ascent: 13 # 강화창과 같은 창 맨 위 기준
+  height: 125 # 제목 17 + 6줄 x 18
+role_miner_r:
+  texture: xmaslegacy/role_miner_r
+  ascent: 13 # 강화창과 같은 창 맨 위 기준
+  height: 125 # 제목 17 + 6줄 x 18
+role_fisherman_l:
+  texture: xmaslegacy/role_fisherman_l
+  ascent: 13 # 강화창과 같은 창 맨 위 기준
+  height: 125 # 제목 17 + 6줄 x 18
+role_fisherman_r:
+  texture: xmaslegacy/role_fisherman_r
+  ascent: 13 # 강화창과 같은 창 맨 위 기준
+  height: 125 # 제목 17 + 6줄 x 18
+role_hunter_l:
+  texture: xmaslegacy/role_hunter_l
+  ascent: 13 # 강화창과 같은 창 맨 위 기준
+  height: 125 # 제목 17 + 6줄 x 18
+role_hunter_r:
+  texture: xmaslegacy/role_hunter_r
+  ascent: 13 # 강화창과 같은 창 맨 위 기준
+  height: 125 # 제목 17 + 6줄 x 18
+role_blacksmith_l:
+  texture: xmaslegacy/role_blacksmith_l
+  ascent: 13 # 강화창과 같은 창 맨 위 기준
+  height: 125 # 제목 17 + 6줄 x 18
+role_blacksmith_r:
+  texture: xmaslegacy/role_blacksmith_r
+  ascent: 13 # 강화창과 같은 창 맨 위 기준
+  height: 125 # 제목 17 + 6줄 x 18

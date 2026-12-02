@@ -11,13 +11,16 @@ import org.lazberry.xmaslegacy.framework.annotation.Inject;
 import org.lazberry.xmaslegacy.framework.annotation.Priority;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import redis.clients.jedis.ConnectionPoolConfig;
 import redis.clients.jedis.DefaultJedisClientConfig;
 import redis.clients.jedis.JedisPubSub;
 import redis.clients.jedis.RedisClient;
 import redis.clients.jedis.params.SetParams;
 import redis.clients.jedis.resps.Tuple;
 
+import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -28,7 +31,8 @@ import java.util.stream.Collectors;
 public class JedisService implements Initiator {
 	private static final Logger log = LoggerFactory.getLogger(JedisService.class);
 	private static RedisClient redisClient = null;
-	private static final Set<JedisPubSub> activeSubscribers = ConcurrentHashMap.newKeySet();
+	/** Each subscriber and its channels, for {@link #subscriberChannels()}. */
+	private static final Map<JedisPubSub, String> activeSubscribers = new ConcurrentHashMap<>();
 	/** Redis AUTH password from config.yml (redis.password); empty means Redis has no requirepass. */
 	private static volatile String password = "";
 
@@ -185,19 +189,19 @@ public class JedisService implements Initiator {
 
 	public static void subscribe(JedisPubSub jedisPubSub, String... channels) {
 		if (redisClient == null) throw new IllegalStateException("Redis client is not connected! Check host or port.");
-		activeSubscribers.add(jedisPubSub);
+		activeSubscribers.put(jedisPubSub, String.join(", ", channels));
 
 		Thread.ofVirtual()
 				.name("Redis-Subscriber-" + String.join("-", channels))
 				.start(() -> {
 					// A dropped connection or a throwing onMessage ends subscribe(); without this loop chat, donations
 					// and TPA would stay dead until the server restarts.
-					while (activeSubscribers.contains(jedisPubSub) && redisClient != null) {
+					while (activeSubscribers.containsKey(jedisPubSub) && redisClient != null) {
 						try {
 							redisClient.subscribe(jedisPubSub, channels);
 							break; // unsubscribed on purpose
 						} catch (Exception e) {
-							if (!activeSubscribers.contains(jedisPubSub) || redisClient == null) break;
+							if (!activeSubscribers.containsKey(jedisPubSub) || redisClient == null) break;
 							log.error("Redis subscription to {} stopped; reconnecting in 3s.", String.join(", ", channels), e);
 							try {
 								Thread.sleep(3000);
@@ -230,7 +234,7 @@ public class JedisService implements Initiator {
 				closeJedis();
 			}
 
-			var builder = RedisClient.builder().hostAndPort("localhost", 6379);
+			var builder = RedisClient.builder().hostAndPort("localhost", 6379).poolConfig(poolConfig());
 			if (!password.isEmpty()) builder.clientConfig(DefaultJedisClientConfig.builder().password(password).build());
 			redisClient = builder.build();
 
@@ -240,9 +244,44 @@ public class JedisService implements Initiator {
 		}
 	}
 
+	/**
+	 * Every subscriber keeps one pooled connection for good (main has 8), and the default pool holds only 8:
+	 * with all of them taken, a call from the server thread waited forever and froze the server.
+	 */
+	static @NotNull ConnectionPoolConfig poolConfig() {
+		var config = new ConnectionPoolConfig();
+		config.setMaxTotal(MAX_CONNECTIONS);
+		config.setMaxIdle(MAX_CONNECTIONS);
+		config.setMaxWait(Duration.ofSeconds(2)); // fail the call instead of freezing the server thread
+		return config;
+	}
+
+	/** Subscribers (8 on main today) plus room for commands from the server thread and async tasks. */
+	static final int MAX_CONNECTIONS = 32;
+
+	/** Connections in use, idle, callers waiting for one, and the pool size; null while not connected. */
+	public record PoolUsage(int active, int idle, int waiting, int max) {
+		/** Waiting callers block their thread (the server thread too) for up to 2 s. */
+		public boolean tight() {
+			return waiting > 0 || active >= max - 2;
+		}
+	}
+
+	public static @Nullable PoolUsage poolUsage() {
+		var client = redisClient;
+		if (client == null) return null;
+		var pool = client.getPool();
+		return new PoolUsage(pool.getNumActive(), pool.getNumIdle(), pool.getNumWaiters(), pool.getMaxTotal());
+	}
+
+	/** Each subscriber holds one connection for good. */
+	public static @NotNull List<String> subscriberChannels() {
+		return activeSubscribers.values().stream().sorted().toList();
+	}
+
 	public static void closeJedis() {
 		log.info("Closing Redis service and active subscribers (count: {})...", activeSubscribers.size());
-		for (JedisPubSub sub : Set.copyOf(activeSubscribers)) {
+		for (JedisPubSub sub : Set.copyOf(activeSubscribers.keySet())) {
 			activeSubscribers.remove(sub);
 			try {
 				if (sub.isSubscribed()) {

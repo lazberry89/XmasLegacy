@@ -48,7 +48,7 @@ public class StockManager {
 	private Component icon = ColorUtils.chat("&#FF4545[&#F86E31주&#F1971D식&#EAC009]");
 	private Material certificateItem;
 	private World world = Bukkit.getWorld("port");
-	private double fluctuation = 0.02;
+	private double fluctuation = 0.05;
 	private boolean open = false;
 
 	@Inject
