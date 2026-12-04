@@ -74,18 +74,25 @@ public class Stock {
 		};
 	}
 
-	public Component getInfoMessage() {
-		String changeSymbol = switch (defineChange()) {
+	private String getSymbolByState(Fluctuation state) {
+		return switch (state) {
 			case RISE -> "&c▲";
 			case DESCENT -> "&9▼";
 			case STABLE -> "&7-";
 		};
+	}
 
-		String changeColor = switch (defineChange()) {
+	private String getColorByState(Fluctuation state) {
+		return switch (defineChange()) {
 			case RISE -> "&c";
 			case DESCENT -> "&9";
 			case STABLE -> "&7";
 		};
+	}
+
+	public Component getInfoMessage() {
+		String changeSymbol = getSymbolByState(defineChange());
+		String changeColor = getColorByState(defineChange());
 
 		return ColorUtils.chat(String.format(
 				"""
@@ -112,17 +119,8 @@ public class Stock {
 	}
 
 	public List<Component> getLoreComponents() {
-		String changeSymbol = switch (defineChange()) {
-			case RISE -> "&c▲";
-			case DESCENT -> "&9▼";
-			case STABLE -> "&7-";
-		};
-
-		String changeColor = switch (defineChange()) {
-			case RISE -> "&c";
-			case DESCENT -> "&9";
-			case STABLE -> "&7";
-		};
+		String changeSymbol = getSymbolByState(defineChange());
+		String changeColor = getColorByState(defineChange());
 
 		return List.of(
 				ColorUtils.chat("&7&m--------------------------------"),

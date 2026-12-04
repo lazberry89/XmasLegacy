@@ -15,7 +15,7 @@ import org.lazberry.xmaslegacy.catalog.gui.CatalogSelectInterface;
 import org.lazberry.xmaslegacy.framework.ServerType;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
-import org.lazberry.xmaslegacy.joinListeners.PlayerDataReadyEvent;
+import org.lazberry.xmaslegacy.join.PlayerDataReadyEvent;
 
 @Listeners
 @Components.Exclude(type = ServerType.LOBBY)

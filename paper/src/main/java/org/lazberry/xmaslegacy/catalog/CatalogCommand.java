@@ -41,7 +41,8 @@ public class CatalogCommand implements CommandExecutor, TabCompleter {
 			return true;
 		}
 		CatalogType type = args.length >= 2 ? ParseEnum.of(CatalogType.class).parse(args[1].toUpperCase()) : null;
-		if (type == null) InfoUtils.error(p, "사용법: /도감 샘플 <{}>", String.join(" | ", typeNames().toList()));
+		if (type == null) InfoUtils.error(p, "사용법: /도감 샘플 <{}> [기본]", String.join(" | ", typeNames().toList()));
+		else if (args.length >= 3 && args[2].equals("기본")) manager.fillDefault(p, type);
 		else manager.openSampleEditor(p, type);
 		return true;
 	}
@@ -56,6 +57,7 @@ public class CatalogCommand implements CommandExecutor, TabCompleter {
 		return switch (args.length) {
 			case 1 -> List.of("샘플");
 			case 2 -> typeNames().filter(n -> n.startsWith(args[1].toUpperCase())).toList();
+			case 3 -> List.of("기본");
 			default -> List.of();
 		};
 	}

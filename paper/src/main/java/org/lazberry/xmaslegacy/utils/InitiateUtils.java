@@ -6,7 +6,7 @@ import org.lazberry.xmaslegacy.prefix.PrefixManager;
 import org.lazberry.xmaslegacy.bags.BagMailbox;
 import org.lazberry.xmaslegacy.bags.BagManager;
 import org.lazberry.xmaslegacy.user.UserManager;
-import org.lazberry.xmaslegacy.user.UserSaveManager;
+import org.lazberry.xmaslegacy.user.database.UserSaveManager;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.exception.NotValidInitializeTimingException;

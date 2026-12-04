@@ -1,4 +1,4 @@
-package org.lazberry.xmaslegacy.user;
+package org.lazberry.xmaslegacy.user.database;
 
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -13,6 +13,9 @@ import org.lazberry.xmaslegacy.roles.ServerRoles;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.ServerType;
+import org.lazberry.xmaslegacy.user.User;
+import org.lazberry.xmaslegacy.user.UserEmergencyDump;
+import org.lazberry.xmaslegacy.user.UserManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -107,17 +110,34 @@ public class UserSaveManager implements Initiator {
     public void saveAll() {
 		userManager.getUsers().forEach(user -> {
             synchronized (user.getLock()) {
-                try {
-                    repository.saveUser(user);
-                    JedisService.setToJedis("user:" + user.getUniqueId(), user.toJson());
-                    // An older dump would win over this save on the next join and roll the user back.
-                    dump.deleteLocalEmergencyFile(user.getUniqueId());
-                    } catch (Exception e) {
-                    log.error("Failed to save user {}", user.getUniqueId(), e);
-                    dump.threadDump(user);
-                }
+                persist(user);
             }
         });
+    }
+
+    /**
+     * Redis first: it is what the next server loads, so a database failure must not lose a server switch.
+     * The local dump is only for when both fail; with Redis written it would roll the user back on their next join here.
+     * Returns true when both were written.
+     */
+    private boolean persist(@NotNull User user) {
+    	UUID uuid = user.getUniqueId();
+    	boolean cached = false, stored = false;
+    	try {
+    		JedisService.setToJedis("user:" + uuid, user.toJson());
+    		cached = true;
+    	} catch (Exception e) {
+    		log.error("CRITICAL | Redis save failed for user {}", uuid, e);
+    	}
+    	try {
+    		repository.saveUser(user);
+    		stored = true;
+    	} catch (Exception e) {
+    		log.error("CRITICAL | Database save failed for user {}{}", uuid, cached ? " (Redis still has it)" : "", e);
+    	}
+    	if (cached) dump.deleteLocalEmergencyFile(uuid); // an older dump would win over Redis on the next join here
+    	else dump.threadDump(user);
+    	return cached && stored;
     }
 
     public CompletableFuture<Void> saveAsyncAll() {
@@ -215,15 +235,9 @@ public class UserSaveManager implements Initiator {
         return CompletableFuture.runAsync(() -> {
             try {
                 synchronized (u.getLock()) {
-                    repository.saveUser(u);
-					JedisService.setToJedis("user:" + u.getUniqueId(), u.toJson());
-					dump.deleteLocalEmergencyFile(uuid);
-					log.info("User {} saved.", uuid);
+					if (persist(u)) log.info("User {} saved.", uuid);
                 }
-            } catch (Exception e) {
-                	log.error("CRITICAL | User {} failed saving.", uuid, e);
-                	dump.threadDump(u);
-                } finally {
+            } finally {
                 	signOff(uuid); // even after a failed save, or the next server would wait for nothing
                 }
         });

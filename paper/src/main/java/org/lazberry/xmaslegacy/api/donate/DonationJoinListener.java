@@ -3,7 +3,7 @@ package org.lazberry.xmaslegacy.api.donate;
 import lombok.extern.slf4j.Slf4j;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.lazberry.xmaslegacy.joinListeners.PlayerDataReadyEvent;
+import org.lazberry.xmaslegacy.join.PlayerDataReadyEvent;
 import org.lazberry.xmaslegacy.LazberryRegistryFramework.annotation.Listeners;
 import org.lazberry.xmaslegacy.api.ProductRecordManager;
 import org.lazberry.xmaslegacy.framework.ServerType;

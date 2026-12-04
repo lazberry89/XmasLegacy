@@ -2,6 +2,7 @@ package org.lazberry.xmaslegacy.bags;
 
 import java.util.UUID;
 import org.lazberry.xmaslegacy.utils.Perms;
+import org.lazberry.xmaslegacy.quest.Quests;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
@@ -69,6 +70,7 @@ public class BagCommand implements CommandExecutor, TabCompleter {
 			return false;
 		}
 		viewer.openInventory(bag.getInventory());
+		if (viewer.getUniqueId().equals(owner)) Quests.progress(viewer, "bag", "", 1);
 		return true;
 	}
 

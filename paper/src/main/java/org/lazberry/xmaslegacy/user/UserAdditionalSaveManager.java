@@ -1,5 +1,6 @@
 package org.lazberry.xmaslegacy.user;
 
+import org.lazberry.xmaslegacy.user.database.UserSaveManager;
 import org.lazberry.xmaslegacy.utils.ServerUtils;
 import org.lazberry.xmaslegacy.XmasLegacy;
 import lombok.extern.slf4j.Slf4j;

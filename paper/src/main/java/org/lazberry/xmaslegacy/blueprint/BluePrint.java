@@ -46,21 +46,25 @@ public class BluePrint {
 
     @Setter
     private String builder = "Unknown";
+    /** Set by /bp detail price:; null means the price comes from the materials. */
+    private Integer price;
+    /** Set by /bp detail grade:; null means the grade follows the price. */
+    private BlueprintGrade fixedGrade;
 
     public BluePrint(String structureName) {
         this.structureName = structureName;
     }
 
     public ItemStack getItem() {
-        var builder = OraxenItems.getItemById("blueprint");
-        var item = builder == null ? new ItemStack(Material.PAPER) : builder.build();
+        var oraxen = OraxenItems.getItemById("blueprint");
+        var item = oraxen == null ? new ItemStack(Material.PAPER) : oraxen.build();
 		int price = getPrice();
 
-	    Component grade = Component.space().append(BlueprintGrade.fromPrice(price).getDisplayName());
+	    Component grade = Component.space().append(getGrade().getDisplayName());
 		List<Component> lore = new ArrayList<>();
 		lore.add(ColorUtils.chat("&7건축물: &6" + structureName));
 		lore.add(ColorUtils.chat("&7가격: &6" + price + "$"));
-        lore.add(ColorUtils.chat("&7제작자: " + builder));
+        lore.add(ColorUtils.chat("&7제작자: &f" + builder));
 		lore.addAll(getChunkMapLore());
 
         return ItemBuilder.of(XmasLegacy.getInstance(), item)
@@ -219,7 +223,17 @@ public class BluePrint {
 		return Math.max(calculated, 1);
 	}
 
+	public void setPrice(int price) {
+		this.price = price;
+		this.grade = null;
+	}
+
+	public void setFixedGrade(BlueprintGrade grade) {
+		this.fixedGrade = grade;
+	}
+
 	public int getPrice() {
+		if (price != null) return price;
 		int printPrice = 50000;
 		int materialPrice = (int) neededMaterial.entrySet().stream()
 				.mapToDouble(entry -> getBlockPrice(entry.getKey()) * entry.getValue())
@@ -228,6 +242,7 @@ public class BluePrint {
 	}
 
 	public BlueprintGrade getGrade() {
+		if (fixedGrade != null) return fixedGrade;
 		if (grade == null) grade = BlueprintGrade.fromPrice(getPrice());
 		return grade;
 	}

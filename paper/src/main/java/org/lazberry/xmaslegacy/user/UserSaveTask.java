@@ -12,6 +12,7 @@ import org.lazberry.xmaslegacy.plugin.Tasks;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.ServerType;
+import org.lazberry.xmaslegacy.user.database.UserSaveManager;
 import org.lazberry.xmaslegacy.utils.FloodgateUtils;
 
 import java.util.Map;

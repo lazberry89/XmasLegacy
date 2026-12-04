@@ -3,7 +3,7 @@ package org.lazberry.xmaslegacy.plugin.Initializer;
 import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.NotNull;
 import org.lazberry.xmaslegacy.bags.BagManager;
-import org.lazberry.xmaslegacy.user.SqlUserRepository;
+import org.lazberry.xmaslegacy.user.database.SqlUserRepository;
 import org.lazberry.xmaslegacy.user.UserManager;
 import org.lazberry.xmaslegacy.XmasLegacy;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;

@@ -108,6 +108,10 @@ public class BluePrintManager implements Initiator {
         return bluePrint;
     }
 
+    public CompletableFuture<Boolean> save(BluePrint bluePrint) {
+        return config.saveAsync(bluePrint);
+    }
+
     public boolean register(BluePrint bluePrint) {
         var name = bluePrint.getStructureName();
         if (exists(name)) return false;

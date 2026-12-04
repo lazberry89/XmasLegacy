@@ -8,6 +8,10 @@ import org.lazberry.xmaslegacy.framework.annotation.ConfigValue;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
 
 import java.sql.*;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
@@ -71,6 +75,46 @@ public class SqlPrefixRepository extends DatabaseProcessor {
 				log.error("Failed to grant prefix '{}' to '{}'", prefix.name(), uuid, e);
 				return false;
 			}
+		});
+	}
+
+	/** Frees a one-owner prefix taken from {@code uuid}, so it can be won or granted again. */
+	public CompletableFuture<Void> releasePrefix(UUID uuid, ServerPrefix prefix) {
+		return CompletableFuture.runAsync(() -> {
+			String query = "DELETE FROM unique_prefix WHERE prefix = ? AND uuid = ?";
+			try (Connection conn = getConnection();
+			     PreparedStatement statement = conn.prepareStatement(query)) {
+				statement.setString(1, prefix.name());
+				statement.setString(2, uuid.toString());
+				statement.executeUpdate();
+			} catch (SQLException e) {
+				throw new IllegalStateException("Failed to release prefix " + prefix.name(), e);
+			}
+		});
+	}
+
+	/**
+	 * Names of the players owning each mission prefix, from the saved users (availablePrefix is a JSON list of names,
+	 * like ["VIP","FIRST_JOINER"]). Online players' newest grants show after their next save.
+	 * shortcut: reads every user row; give prefixes their own table when the user count makes this slow.
+	 */
+	public CompletableFuture<Map<MissionPrefix, List<String>>> missionHolders() {
+		return CompletableFuture.supplyAsync(() -> {
+			Map<MissionPrefix, List<String>> holders = new EnumMap<>(MissionPrefix.class);
+			for (MissionPrefix prefix : MissionPrefix.values()) holders.put(prefix, new ArrayList<>());
+			String query = "SELECT name, availablePrefix FROM users WHERE availablePrefix IS NOT NULL";
+			try (Connection conn = getConnection();
+			     PreparedStatement statement = conn.prepareStatement(query);
+			     ResultSet rs = statement.executeQuery()) {
+				while (rs.next()) {
+					String owned = rs.getString("availablePrefix"), name = rs.getString("name");
+					for (MissionPrefix prefix : MissionPrefix.values())
+						if (owned.contains("\"" + prefix.name() + "\"")) holders.get(prefix).add(name == null ? "?" : name);
+				}
+			} catch (SQLException e) {
+				throw new IllegalStateException("Failed to read prefix holders", e);
+			}
+			return holders;
 		});
 	}
 

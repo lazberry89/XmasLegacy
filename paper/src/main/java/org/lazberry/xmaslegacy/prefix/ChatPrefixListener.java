@@ -2,6 +2,7 @@ package org.lazberry.xmaslegacy.prefix;
 
 import io.papermc.paper.event.player.AsyncChatEvent;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.HoverEvent;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -11,6 +12,7 @@ import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.lazberry.xmaslegacy.JedisService;
 import org.lazberry.xmaslegacy.LazberryRegistryFramework.annotation.Listeners;
 import org.lazberry.xmaslegacy.RuleManager;
+import org.lazberry.xmaslegacy.alias.AliasManager;
 import org.lazberry.xmaslegacy.chat.ChatPacket;
 import org.lazberry.xmaslegacy.framework.ServerType;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
@@ -29,12 +31,14 @@ public class ChatPrefixListener implements Listener {
 	private final PrefixManager pfm;
 	private final RuleManager rm;
 	private final UserManager um;
+	private final AliasManager aliases;
 
 	@Inject
-	public ChatPrefixListener(PrefixManager pm, RuleManager rm, UserManager um) {
+	public ChatPrefixListener(PrefixManager pm, RuleManager rm, UserManager um, AliasManager aliases) {
 		this.pfm = pm;
 		this.rm = rm;
 		this.um = um;
+		this.aliases = aliases;
 	}
 
 	@EventHandler
@@ -52,6 +56,12 @@ public class ChatPrefixListener implements Listener {
 			return;
 		}
 
+		User user = um.getUser(uuid);
+		if (!aliases.canChat(p, user)) {
+			InfoUtils.error(p, "별칭을 정해야 채팅할 수 있습니다. &6/별칭설정 <별칭> &7(한글·영어·숫자 2~8자)");
+			return;
+		}
+
 		String rawMsg = ColorUtils.toLegacy(e.message());
 		String msg;
 		if (rm.checkBadWords(rawMsg)) {
@@ -59,7 +69,6 @@ public class ChatPrefixListener implements Listener {
 			InfoUtils.error(p, "욕설이 포함된 메시지는 제재를 받을 수 있습니다.");
 		} else msg = rawMsg;
 
-		User user = um.getUser(uuid);
 		Component publishMessage;
 		if (user == null) publishMessage = Component.text()
 				.append(p.name())
@@ -69,9 +78,13 @@ public class ChatPrefixListener implements Listener {
 		else {
 			ServerPrefix prefix = user.getEquipPrefix();
 			Component equipP = prefix == null ? Component.text("") : prefix.prefix().appendSpace();
+			// the alias hides the Minecraft name; hovering shows it, for reports and admin commands
+			Component name = user.isAliasSet()
+					? Component.text(user.getAlias()).hoverEvent(HoverEvent.showText(Component.text("닉네임: " + p.getName())))
+					: p.name();
 			publishMessage = Component.text()
 					.append(equipP)
-					.append(p.name())
+					.append(name)
 					.append(Component.text(" : "))
 					.append(ColorUtils.chat(msg))
 					.build();

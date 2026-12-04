@@ -19,7 +19,7 @@ import org.lazberry.xmaslegacy.prefix.PrefixManager;
 import org.lazberry.xmaslegacy.XmasLegacy;
 import org.lazberry.xmaslegacy.settings.Alert;
 import org.lazberry.xmaslegacy.user.User;
-import org.lazberry.xmaslegacy.user.UserSaveManager;
+import org.lazberry.xmaslegacy.user.database.UserSaveManager;
 
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;

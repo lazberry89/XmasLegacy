@@ -1,4 +1,4 @@
-package org.lazberry.xmaslegacy.joinListeners;
+package org.lazberry.xmaslegacy.join;
 
 import lombok.extern.slf4j.Slf4j;
 import org.bukkit.entity.Player;
@@ -17,7 +17,7 @@ import org.lazberry.xmaslegacy.XmasLegacy;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.ServerType;
-import org.lazberry.xmaslegacy.user.UserSaveManager;
+import org.lazberry.xmaslegacy.user.database.UserSaveManager;
 import org.lazberry.xmaslegacy.utils.ServerTransfer;
 import org.lazberry.xmaslegacy.utils.ServerUtils;
 import org.lazberry.xmaslegacy.utils.UserHandler;

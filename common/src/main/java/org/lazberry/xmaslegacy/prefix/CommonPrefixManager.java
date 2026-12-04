@@ -20,6 +20,10 @@ public class CommonPrefixManager {
 		this.userManager = userManager;
 	}
 
+	public CompletableFuture<Void> releaseUniquePrefix(UUID uuid, ServerPrefix prefix) {
+		return prefixRepository.releasePrefix(uuid, prefix);
+	}
+
 	public CompletableFuture<Boolean> grantUniquePrefix(UUID uuid, ServerPrefix prefix) {
 		User user = userManager.getUser(uuid);
 		if (user == null) return CompletableFuture.completedFuture(false);

@@ -13,6 +13,8 @@ import org.lazberry.xmaslegacy.prefix.RoleMastery;
 import org.lazberry.xmaslegacy.prefix.ServerPrefix;
 import org.lazberry.xmaslegacy.prefix.Tier;
 
+import org.lazberry.xmaslegacy.quest.QuestData;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -43,6 +45,7 @@ public class User {
     private final UUID uniqueId;
 	private final String lock;
 	private String name;
+	private String alias = "";
     private Role role;
 	private long dollars = 0;
 	private int inquireCount = 0;
@@ -61,6 +64,7 @@ public class User {
     private boolean isImmuneToIcing = false;
 	private int icingState = 100;
 	private boolean showBoard = true;
+	private QuestData quests = QuestData.create();
 
     public User(UUID uuid, Role role, String name) {
         this.uniqueId = uuid;
@@ -68,6 +72,26 @@ public class User {
 		this.role = role;
 		this.name = name;
     }
+
+	/** Never null: JSON saved before aliases existed has none. Empty when no alias was approved yet. */
+	public @NotNull String getAlias() {
+		return alias == null ? "" : alias;
+	}
+
+	public boolean isAliasSet() {
+		return !getAlias().isBlank();
+	}
+
+	/** What other players see as this user's name: the approved alias, else the Minecraft name. */
+	public @NotNull String getDisplayName() {
+		return isAliasSet() ? getAlias() : name;
+	}
+
+	/** Never null: JSON saved before quests existed has none. */
+	public QuestData getQuests() {
+		if (quests == null) quests = QuestData.create();
+		return quests;
+	}
 
 	public String toJson() {
 		return GSON.toJson(this);

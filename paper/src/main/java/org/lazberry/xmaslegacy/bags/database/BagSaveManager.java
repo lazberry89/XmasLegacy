@@ -1,7 +1,7 @@
 package org.lazberry.xmaslegacy.bags.database;
 
 import org.lazberry.xmaslegacy.utils.ServerUtils;
-import org.lazberry.xmaslegacy.user.UserSaveManager;
+import org.lazberry.xmaslegacy.user.database.UserSaveManager;
 import org.lazberry.xmaslegacy.XmasLegacy;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;

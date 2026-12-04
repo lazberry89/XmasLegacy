@@ -1,4 +1,4 @@
-package org.lazberry.xmaslegacy.joinListeners;
+package org.lazberry.xmaslegacy.join;
 
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -17,10 +17,10 @@ import org.lazberry.xmaslegacy.framework.ServerType;
 @Listeners
 @Components.Include(type = ServerType.LOBBY)
 public class LobbyJoinListener implements Listener {
-	private final @NotNull SpawnRepository spawnRepo;
+	private final SpawnRepository spawnRepo;
 
 	@Inject
-	public LobbyJoinListener(@NotNull SpawnRepository spawnRepo) {
+	public LobbyJoinListener(SpawnRepository spawnRepo) {
 		this.spawnRepo = spawnRepo;
 	}
 

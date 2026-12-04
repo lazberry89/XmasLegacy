@@ -7,6 +7,8 @@ import org.lazberry.xmaslegacy.api.ProductRecordManager;
 import org.lazberry.xmaslegacy.api.ProductType;
 import org.lazberry.xmaslegacy.api.donate.action.ProvideAction;
 import org.lazberry.xmaslegacy.api.donate.action.StarterPackAction;
+import org.lazberry.xmaslegacy.api.donate.action.SupporterAction;
+import org.lazberry.xmaslegacy.prefix.PrefixManager;
 import org.lazberry.xmaslegacy.framework.Initiator;
 import org.lazberry.xmaslegacy.framework.ServerType;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
@@ -23,10 +25,11 @@ public class ProductActionManager implements Initiator {
 	private final ProductRecordManager recordManager;
 
 	@Inject
-	public ProductActionManager(XmasLegacy plugin, ProductRecordManager recordManager) {
+	public ProductActionManager(XmasLegacy plugin, ProductRecordManager recordManager, PrefixManager prefixes) {
 		this.plugin = plugin;
 		this.recordManager = recordManager;
 		typeActions.put(ProductType.STARTER_PACK, new StarterPackAction(plugin));
+		typeActions.put(ProductType.SUPPORTER, new SupporterAction(prefixes));
 	}
 
 	@Override

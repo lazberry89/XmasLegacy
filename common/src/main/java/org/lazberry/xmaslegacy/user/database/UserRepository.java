@@ -1,7 +1,8 @@
-package org.lazberry.xmaslegacy.user;
+package org.lazberry.xmaslegacy.user.database;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.lazberry.xmaslegacy.user.User;
 
 import java.util.UUID;
 

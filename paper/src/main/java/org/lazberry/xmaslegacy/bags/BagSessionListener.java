@@ -12,7 +12,7 @@ import org.lazberry.xmaslegacy.bags.database.BagSaveManager;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.ServerType;
-import org.lazberry.xmaslegacy.joinListeners.PlayerDataReadyEvent;
+import org.lazberry.xmaslegacy.join.PlayerDataReadyEvent;
 import org.lazberry.xmaslegacy.utils.InfoUtils;
 import org.lazberry.xmaslegacy.utils.StunUtils;
 

@@ -34,7 +34,7 @@ public class FlameWeaver extends Ability {
 		getEnchantManager().applyLevelChange(item, 10);
 		var result = ItemBuilder.of(getPlugin(), item)
 				.name(ColorUtils.chat("&#F63302&lI&#F74402&lg&#F85602&ln&#F96701&li" +
-						"&#FA7801&ls&#FB8A01&lB&#FC9B01&ll&#FDAC00&la&#FEBE00&ld&#FFCF00&le"))
+						"&#FA7801&ls&#FB8A01&lB&#FC9B01&ll&#FDAC00&la&#FFBE00&ld&#FFCF00&le"))
 				.lore(
 						EnchantManager.PRISM,
 						ColorUtils.chat("&7초월: FlameWeaver")

@@ -44,7 +44,7 @@ public class BookCommand implements CommandExecutor {
         }
         Location loc = targetLoc.getLocation();
         if (!mb.exists()) {
-            mb.spawn(loc);
+            mb.spawn(loc, p.getYaw());
             InfoUtils.info(p, "직업책이 생성되었어요.");
         } else {
             InfoUtils.error(p, "이미 생성되어 있어요! 제거 후 사용해주세요.");

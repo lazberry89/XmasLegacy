@@ -6,6 +6,9 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.lazberry.xmaslegacy.utils.KeyUtils;
 import org.jetbrains.annotations.NotNull;
 import org.lazberry.xmaslegacy.LazberryRegistryFramework.annotation.Listeners;
 import org.lazberry.xmaslegacy.XmasLegacy;
@@ -17,6 +20,7 @@ import org.lazberry.xmaslegacy.user.UserManager;
 import org.lazberry.xmaslegacy.utils.FloodgateUtils;
 import org.lazberry.xmaslegacy.utils.InfoUtils;
 import org.lazberry.xmaslegacy.utils.UserHandler;
+import org.lazberry.xmaslegacy.quest.Quests;
 
 @Listeners
 @Components.Include(type = ServerType.MAIN)
@@ -34,6 +38,23 @@ public class RoleSelectionListener implements Listener {
 	public void open(@NotNull Player p) {
 		boolean art = !FloodgateUtils.isFloodgate(p) && Bukkit.getPluginManager().isPluginEnabled("Oraxen");
 		p.openInventory(art ? new RolePanelGui(0).getInventory() : new RoleSelectionGui(plugin).getInventory());
+	}
+
+	/** The job book from /직업책. */
+	@EventHandler
+	public void onBookClick(PlayerInteractEntityEvent e) {
+		if (e.getHand() != EquipmentSlot.HAND || !KeyUtils.hasKey(e.getRightClicked(), RoleBookCommand.KEY)) return;
+		Player p = e.getPlayer();
+		var user = um.getUser(p.getUniqueId());
+		if (user == null) {
+			UserHandler.sendReloadNotice(p);
+			return;
+		}
+		if (user.hasRole()) { // role USER means none yet
+			InfoUtils.error(p, "이미 &6{}&f 직업이 있어요.", user.getRole().getKor());
+			return;
+		}
+		open(p);
 	}
 
 	@EventHandler
@@ -67,7 +88,8 @@ public class RoleSelectionListener implements Listener {
 			return;
 		}
 		user.setRole(role);
-		InfoUtils.info(p, "&6{}&f(이)가 되었어요! 책을 다시 누르면 출발합니다.", role.getKor());
+		Quests.progress(p, "role", role.name(), 1);
+		InfoUtils.info(p, "&6{}&f(이)가 되었어요! 이제 마법책을 눌러 출발하세요.", role.getKor());
 		p.playSound(p, Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
 	}
 }

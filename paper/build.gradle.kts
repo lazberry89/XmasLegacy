@@ -19,6 +19,8 @@ dependencies {
     compileOnly("io.th0rgal:oraxen:1.213.0")
     compileOnly("com.frengor:ultimateadvancementapi:2.8.2")
     compileOnly("net.luckperms:api:5.5")
+    compileOnly("com.github.retrooper:packetevents-spigot:2.12.0")
+    compileOnly("me.clip:placeholderapi:2.11.6")
     testImplementation(platform("org.junit:junit-bom:5.10.0"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")

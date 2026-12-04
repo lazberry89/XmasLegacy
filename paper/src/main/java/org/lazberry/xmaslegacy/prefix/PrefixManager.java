@@ -25,10 +25,17 @@ public class PrefixManager implements Initiator {
 		return user.addPrefix(prefix);
 	}
 
+	public boolean has(@NotNull Player p, @NotNull ServerPrefix prefix) {
+		User user = um.getUser(p.getUniqueId());
+		return user != null && user.getAvailablePrefix().contains(prefix);
+	}
+
+	/** Also takes it off when it was worn. */
 	public boolean remove(@NotNull Player p, @NotNull ServerPrefix prefix) {
 		User user = um.getUser(p.getUniqueId());
-		if (user == null) return false;
-		return user.removePrefix(prefix);
+		if (user == null || !user.removePrefix(prefix)) return false;
+		if (prefix.equals(user.getEquipPrefix())) user.removeEquipped();
+		return true;
 	}
 
 	@CanIgnoreReturnValue

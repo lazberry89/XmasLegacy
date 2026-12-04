@@ -6,7 +6,7 @@ api-version: '1.21.11'
 load: POSTWORLD
 depend: [floodgate, WorldEdit]
 # Names are case-sensitive. Multiverse-Core first: saved positions in its worlds cannot be read before it loads them.
-softdepend: [Oraxen, UltimateAdvancementAPI, LuckPerms, HuskSync, Multiverse-Core]
+softdepend: [Oraxen, UltimateAdvancementAPI, LuckPerms, HuskSync, Multiverse-Core, packetevents, PlaceholderAPI, TAB]
 commands:
   문의: #0
     usage: /문의 <내용>
@@ -21,6 +21,10 @@ commands:
   가방: #0
     usage: /가방
     description: 유저별 개인 저장공간을 제공합니다.
+
+  퀘스트:
+    usage: /퀘스트
+    description: 필수 퀘스트와 데일리 퀘스트를 확인합니다.
 
   filter: #0
     usage: /filter <append | remove | list> <word>
@@ -86,10 +90,20 @@ commands:
     description: 손의 아이템을 머리에 씌운다.
 
   book:
-    description: 직업 선택 책 아이템 디스플레이를 생성한다.
+    description: 텔레포트(항구 이동) 책 디스플레이를 생성한다.
 
   delstand:
-    description: 스폰되어있는 책을 삭제한다.
+    description: 스폰되어있는 텔레포트 책을 삭제한다.
+
+  별칭설정:
+    usage: /별칭설정 <별칭>
+    description: 채팅에 닉네임 대신 표시될 별칭을 신청합니다. (관리자 승인 후 적용)
+
+  미션칭호:
+    description: 미션 칭호 목록과 획득 조건, 보유자를 본다.
+
+  직업책:
+    description: 직업 선택 책 디스플레이를 생성한다. /직업책 삭제 로 제거.
 
   0947345:
     description: 강제로 내 유저정보를 불러오는 오직 테스트용 명령어

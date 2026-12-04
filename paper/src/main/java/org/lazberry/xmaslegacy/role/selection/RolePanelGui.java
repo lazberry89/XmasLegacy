@@ -1,5 +1,6 @@
 package org.lazberry.xmaslegacy.role.selection;
 
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -34,10 +35,22 @@ public class RolePanelGui implements ReadOnlyGui {
 				ColorUtils.minimessage("<white><shift:-8><glyph:" + id + "_l><shift:-1><glyph:" + id + "_r>"));
 
 		var plugin = XmasLegacy.getInstance();
-		inventory.setItem(PREV, button(plugin, "&f◀ 이전 직업"));
-		inventory.setItem(NEXT, button(plugin, "&f다음 직업 ▶"));
-		ItemStack select = button(plugin, "&a&l" + role.getKor() + " &f직업 선택하기");
+		inventory.setItem(PREV, button(plugin, ColorUtils.chat("&f◀ 이전 직업")));
+		inventory.setItem(NEXT, button(plugin, ColorUtils.chat("&f다음 직업 ▶")));
+		ItemStack select = button(plugin, ColorUtils.minimessage("<b><color:" + accent(role) + ">" + role.getKor() + "</b> <white>직업 선택하기"));
 		for (int i = SELECT_FROM; i <= SELECT_TO; i++) inventory.setItem(i, select);
+	}
+
+	/** Each job's accent color in its panel art (design/role_gui/role_panel.py). */
+	private static @NotNull String accent(@NotNull ServerRoles role) {
+		return switch (role) {
+			case FARMER -> "#8FD05A";
+			case MINER -> "#C8D0DA";
+			case FISHERMAN -> "#6FC8F0";
+			case HUNTER -> "#EC7870";
+			case BLACKSMITH -> "#EFA646";
+			default -> "#FFFFFF";
+		};
 	}
 
 	public @NotNull ServerRoles role() {
@@ -48,9 +61,9 @@ public class RolePanelGui implements ReadOnlyGui {
 		return page;
 	}
 
-	private static @NotNull ItemStack button(@NotNull XmasLegacy plugin, @NotNull String name) {
+	private static @NotNull ItemStack button(@NotNull XmasLegacy plugin, @NotNull Component name) {
 		return ItemBuilder.of(plugin, Material.PAPER)
-				.name(ColorUtils.chat(name).decoration(TextDecoration.ITALIC, false))
+				.name(name.decoration(TextDecoration.ITALIC, false))
 				.setItemModel(NamespacedKey.minecraft("air")) // vanilla air renders nothing, the tooltip stays
 				.hideAllFlags()
 				.build();

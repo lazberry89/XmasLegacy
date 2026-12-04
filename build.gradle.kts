@@ -29,6 +29,7 @@ allprojects {
         maven("https://repo.codemc.org/repository/maven-public/")
 
         maven("https://nexus.frengor.com/repository/public/")
+        maven("https://repo.extendedclip.com/releases/")
     }
 }
 

@@ -33,51 +33,53 @@ public class MagicBook {
 	public MagicBook() {}
 
 	@Contract(pure = true)
-    private @NotNull ItemStack magicBook() {
-        if (OraxenItems.exists(Constants.SELECT_BOOK)) {
-            return OraxenItems.getItemById(Constants.SELECT_BOOK).build();
+    private static @NotNull ItemStack book(@NotNull String oraxenId) {
+        if (OraxenItems.exists(oraxenId)) {
+            return OraxenItems.getItemById(oraxenId).build();
         }
         return new ItemStack(Material.BARRIER);
     }
 
 	public boolean exists() {
-		return !entities().isEmpty();
+		return !entities(key).isEmpty();
 	}
 
-    public ItemDisplay BookStand(@NotNull Location loc) {
-        return loc.getWorld().spawn(loc.clone().add(0.5, 1.5, 0.5).setRotation(Rotation.rotation(90, 0)), ItemDisplay.class, i -> {
-            i.setItemStack(magicBook());
-            i.setBrightness(new Display.Brightness(8, 8));
-            Transformation tr = i.getTransformation();
-            tr.getScale().set(1.3f, 1.3f, 1.3f);
+	/** The teleport book, turned towards whoever spawns it ({@code yaw} is their facing). */
+	public void spawn(Location loc, float yaw) {
+		spawn(loc, yaw, key, Constants.SELECT_BOOK, Color.RED, "&c&k#####");
+	}
 
-            i.getPersistentDataContainer().set(key, PersistentDataType.STRING, "rpgbook");
-            i.customName(ColorUtils.chat("&c&k#####"));
-            i.setCustomNameVisible(true);
-	        i.setGlowColorOverride(Color.RED);
+	public void remove() {
+		entities(key).forEach(Entity::remove);
+	}
+
+	/** A floating Oraxen book with a click box under it, both tagged with {@code tag}. Also used by the job book. */
+	public static void spawn(@NotNull Location loc, float yaw, @NotNull NamespacedKey tag, @NotNull String oraxenId, @NotNull Color glow, @NotNull String name) {
+		loc.getWorld().spawn(loc.clone().add(0.5, 1.5, 0.5).setRotation(Rotation.rotation(yaw + 180, 0)), ItemDisplay.class, i -> {
+			i.setItemStack(book(oraxenId));
+			i.setBrightness(new Display.Brightness(8, 8));
+			Transformation tr = i.getTransformation();
+			tr.getScale().set(1.3f, 1.3f, 1.3f);
+
+			i.getPersistentDataContainer().set(tag, PersistentDataType.STRING, "rpgbook");
+			i.customName(ColorUtils.chat(name));
+			i.setCustomNameVisible(true);
+			i.setGlowColorOverride(glow);
 			i.setGlowing(true);
-        });
-    }
-
-	public void spawn(Location loc) {
-		BookStand(loc);
+		});
 		loc.getWorld().spawn(loc.clone().add(0.5, 0.5, 0.5), Interaction.class, i -> {
 			i.setResponsive(true);
 			i.setInteractionWidth(0.8f);
 			i.setInteractionHeight(1.2f);
-			KeyUtils.set(i, key, "rpgbook");
+			KeyUtils.set(i, tag, "rpgbook");
 		});
 	}
 
     /** By tag, so the book is still found after a restart. Only in loaded chunks. */
-    private List<Entity> entities() {
+    public static List<Entity> entities(@NotNull NamespacedKey tag) {
     	return Bukkit.getWorlds().stream()
     			.flatMap(w -> w.getEntities().stream())
-    			.filter(e -> KeyUtils.hasKey(e, key))
+    			.filter(e -> KeyUtils.hasKey(e, tag))
     			.toList();
-    }
-
-    public void remove() {
-		entities().forEach(Entity::remove);
     }
 }

@@ -1,6 +1,6 @@
 package org.lazberry.xmaslegacy.collectors.backup;
 
-import org.lazberry.xmaslegacy.joinListeners.PlayerDataReadyEvent;
+import org.lazberry.xmaslegacy.join.PlayerDataReadyEvent;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;

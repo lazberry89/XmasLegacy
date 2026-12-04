@@ -32,7 +32,7 @@ public class UserEmergencyDump {
 		this.rootDataFolder = rootDataFolder;
     }
 
-    void threadDump(@NotNull User user) {
+    public void threadDump(@NotNull User user) {
         File dumpDir = new File(rootDataFolder, "emergency_dumps");
         if (!dumpDir.exists())
             if (!dumpDir.mkdirs()) {
@@ -44,6 +44,7 @@ public class UserEmergencyDump {
         Properties props = new Properties();
         props.setProperty("uuid", user.getUniqueId().toString());
         props.setProperty("name", user.getName());
+		props.setProperty("alias", user.getAlias());
         props.setProperty("role", user.getRole().name());
         props.setProperty("dollars", String.valueOf(user.getDollars()));
         props.setProperty("inquireCount", String.valueOf(user.getInquireCount()));
@@ -62,6 +63,7 @@ public class UserEmergencyDump {
         props.setProperty("isMobile", String.valueOf(user.isMobile()));
         props.setProperty("availablePrefix", new com.google.gson.Gson().toJson(user.getAvailablePrefix()));
         props.setProperty("equipPrefix", user.getEquipPrefix() != null ? user.getEquipPrefix().name() : "");
+        props.setProperty("quests", GSON.toJson(user.getQuests()));
 
         try (FileOutputStream out = new FileOutputStream(dumpFile)) {
             props.store(out, "Emergency Backup for " + user.getName());
@@ -71,7 +73,7 @@ public class UserEmergencyDump {
         }
     }
 
-    @Nullable User checkLocalEmergencyFile(@NotNull UUID uuid) {
+    public @Nullable User checkLocalEmergencyFile(@NotNull UUID uuid) {
         File dumpFile = new File(new File(rootDataFolder, "emergency_dumps"), uuid + ".properties");
         if (!dumpFile.exists()) return null;
 
@@ -82,6 +84,7 @@ public class UserEmergencyDump {
 
 	        Role role = Role.parseRole(props.getProperty("role"), ServerRoles.USER);
             User recoveredUser = new User(uuid, role, name);
+            recoveredUser.setAlias(props.getProperty("alias", ""));
 
             recoveredUser.setDollars(Long.parseLong(props.getProperty("dollars", "0")));
             recoveredUser.setInquireCount(Integer.parseInt(props.getProperty("inquireCount", "0")));
@@ -129,6 +132,9 @@ public class UserEmergencyDump {
             } else {
                 recoveredUser.setEquipPrefix(null);
             }
+            String questsJson = props.getProperty("quests");
+            if (questsJson != null && !questsJson.isEmpty())
+                recoveredUser.setQuests(GSON.fromJson(questsJson, org.lazberry.xmaslegacy.quest.QuestData.class));
 
             return recoveredUser;
         } catch (Exception e) {
@@ -137,7 +143,7 @@ public class UserEmergencyDump {
         }
     }
 
-    void deleteLocalEmergencyFile(@NotNull UUID uuid) {
+    public void deleteLocalEmergencyFile(@NotNull UUID uuid) {
         File dumpFile = new File(new File(rootDataFolder, "emergency_dumps"), uuid + ".properties");
         if (dumpFile.exists() && dumpFile.delete()) {
             log.info("Cleaned up emergency dump for User {}", uuid);

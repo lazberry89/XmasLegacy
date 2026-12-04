@@ -1,4 +1,4 @@
-package org.lazberry.xmaslegacy.joinListeners;
+package org.lazberry.xmaslegacy.join;
 
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;

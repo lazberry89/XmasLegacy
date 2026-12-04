@@ -20,7 +20,7 @@ public final class StockNewsWriter {
 			먼저 종목 하나를 골라 주가가 오를지(up) 내릴지(down), 얼마나 크게(small, medium, large) 움직일지 정한다.
 			그다음 그 이유가 되는 짧은 기사를 지어 news에 쓴다. 독자는 기사를 읽고 어느 종목이 오를지 내릴지 추리하는 재미로 읽는다.
 
-			기사는 줄글 3줄이며, 줄 사이를 줄바꿈(\\n)으로 나눈다.
+			기사는 줄글 3줄 이상이며, 줄 사이를 줄바꿈(\\n)으로 나눈다.
 			1줄: 마을이나 바깥 설원에서 벌어진 사건 하나를 직접 지어낸다. (날씨, 발견, 사고, 소문, 행사, 낯선 방문객 등)
 			2줄: 그 사건 때문에 마을 사람들 사이에 무슨 일이 벌어졌는지 쓴다.
 			3줄: 그 일이 고른 종목의 일터나 상품에 어떤 그림자나 빛을 드리우는지 암시하며 끝낸다.
@@ -90,7 +90,7 @@ public final class StockNewsWriter {
 	}
 
 	/** @throws RuntimeException if the response holds no usable news (refused, cut off, unexpected shape) */
-	public static StockNews parse(String response) {
+	public static StockNews parse(String response) throws IllegalStateException {
 		JsonObject root = JsonParser.parseString(response).getAsJsonObject();
 		if (root.has("choices")) {
 			JsonObject choice = root.getAsJsonArray("choices").get(0).getAsJsonObject();
@@ -109,7 +109,7 @@ public final class StockNewsWriter {
 		throw new IllegalStateException("no text in the response");
 	}
 
-	private static StockNews news(String text) {
+	private static StockNews news(String text) throws IllegalStateException {
 		// Without an enforced schema, models like to wrap the JSON in ``` fences.
 		int start = text.indexOf('{'), end = text.lastIndexOf('}');
 		if (start < 0 || end < start) throw new IllegalStateException("no JSON in the response");
@@ -125,7 +125,7 @@ public final class StockNewsWriter {
 				rate(news.get("direction").getAsString(), news.get("strength").getAsString()), headline);
 	}
 
-	private static double rate(String direction, String strength) {
+	private static double rate(String direction, String strength) throws IllegalStateException {
 		var random = ThreadLocalRandom.current();
 		double up = switch (strength) {
 			case "small" -> random.nextDouble(0.10, 0.20);

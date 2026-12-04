@@ -1,4 +1,4 @@
-package org.lazberry.xmaslegacy.user;
+package org.lazberry.xmaslegacy.user.database;
 
 import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.NotNull;
@@ -11,8 +11,10 @@ import org.lazberry.xmaslegacy.framework.annotation.Inject;
 import org.lazberry.xmaslegacy.roles.Role;
 import org.lazberry.xmaslegacy.roles.ServerRoles;
 import org.lazberry.xmaslegacy.prefix.RoleMastery;
+import org.lazberry.xmaslegacy.quest.QuestData;
 import org.lazberry.xmaslegacy.prefix.ServerPrefix;
 import org.lazberry.xmaslegacy.prefix.Tier;
+import org.lazberry.xmaslegacy.user.User;
 
 import java.sql.*;
 import java.util.*;
@@ -34,7 +36,8 @@ public class SqlUserRepository extends DatabaseProcessor implements UserReposito
 	public void createTable() {
 		String sql = "CREATE TABLE IF NOT EXISTS users (" +
 				"uuid VARCHAR(36) PRIMARY KEY, " +
-				"name VARCHAR(16), " +
+				"name VARCHAR(16)," +
+				"alias VARCHAR(32), " +
 				"role VARCHAR(20), " +
 				"dollars BIGINT, " +
 				"inquireCount INT, " +
@@ -52,7 +55,8 @@ public class SqlUserRepository extends DatabaseProcessor implements UserReposito
 				"showBoard BOOLEAN, " +
 				"isMobile BOOLEAN, " +
 				"availablePrefix TEXT, " +
-				"equipPrefix VARCHAR(50)" +
+				"equipPrefix VARCHAR(50), " +
+				"quests TEXT" +
 				");";
 
 		try (Connection conn = getConnection()) {
@@ -112,6 +116,7 @@ public class SqlUserRepository extends DatabaseProcessor implements UserReposito
 	private static @NotNull Map<String, String> getStringStringMap() {
 		Map<String, String> requiredColumns = new LinkedHashMap<>();
 		requiredColumns.put("name", "VARCHAR(16)");
+		requiredColumns.put("alias", "VARCHAR(32)");
 		requiredColumns.put("role", "VARCHAR(20)");
 		requiredColumns.put("dollars", "BIGINT DEFAULT 0");
 		requiredColumns.put("inquireCount", "INT DEFAULT 0");
@@ -130,6 +135,7 @@ public class SqlUserRepository extends DatabaseProcessor implements UserReposito
 		requiredColumns.put("isMobile", "BOOLEAN DEFAULT FALSE");
 		requiredColumns.put("availablePrefix", "TEXT");
 		requiredColumns.put("equipPrefix", "VARCHAR(50)");
+		requiredColumns.put("quests", "TEXT");
 		return requiredColumns;
 	}
 
@@ -145,9 +151,11 @@ public class SqlUserRepository extends DatabaseProcessor implements UserReposito
 
 			if (rs.next()) { // 데이터가 존재한다면
 				String name = getStringSafe(rs, "name", "Unknown");
+				String alias = getStringSafe(rs, "alias", "");
 				Role role = Role.parseRole(getStringSafe(rs, "role", ServerRoles.USER.name()), ServerRoles.USER);
 
 				User loadedUser = new User(uuid, role, name);
+				loadedUser.setAlias(alias == null ? "" : alias);
 				loadedUser.setDollars(getLongSafe(rs, "dollars", 0L));
 				loadedUser.setInquireCount(getIntSafe(rs, "inquireCount", 0));
 				loadedUser.setPlayTime(getLongSafe(rs, "playTime", 0L));
@@ -197,6 +205,14 @@ public class SqlUserRepository extends DatabaseProcessor implements UserReposito
 				} else {
 					loadedUser.setEquipPrefix(null);
 				}
+				String questsJson = getStringSafe(rs, "quests", null);
+				if (questsJson != null && !questsJson.isEmpty()) {
+					try {
+						loadedUser.setQuests(GSON.fromJson(questsJson, QuestData.class));
+					} catch (Exception e) {
+						log.warn("Failed to parse quests for user {}: {}", uuid, e.getMessage());
+					}
+				}
 
 				return loadedUser;
 			}
@@ -209,38 +225,40 @@ public class SqlUserRepository extends DatabaseProcessor implements UserReposito
 
 	@Override
 	public void saveUser(@NotNull User user) {
-		String sql = "REPLACE INTO users (uuid, name, role, dollars, inquireCount, playTime, Exp, roleExp, sinPoints, level, isNewUser, wantsCookie, tier, mastery, isImmuneToIcing, icingState, showBoard, isMobile, availablePrefix, equipPrefix) " +
-				"VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+		String sql = "REPLACE INTO users (uuid, name, alias, role, dollars, inquireCount, playTime, Exp, roleExp, sinPoints, level, isNewUser, wantsCookie, tier, mastery, isImmuneToIcing, icingState, showBoard, isMobile, availablePrefix, equipPrefix, quests) " +
+				"VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
 		try (Connection conn = getConnection();
 		     PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
 			pstmt.setString(1, user.getUniqueId().toString());
 			pstmt.setString(2, user.getName());
-			pstmt.setString(3, user.getRole() != null ? user.getRole().name() : ServerRoles.USER.name());
-			pstmt.setLong(4, user.getDollars());
-			pstmt.setInt(5, user.getInquireCount());
-			pstmt.setLong(6, user.getPlayTime());
-			pstmt.setInt(7, user.getExp());
-			pstmt.setInt(8, user.getRoleExp());
-			pstmt.setInt(9, user.getSinPoints());
-			pstmt.setInt(10, user.getLevel());
-			pstmt.setBoolean(11, user.isNewUser());
-			pstmt.setBoolean(12, user.ifWantsCookie());
-			pstmt.setString(13, user.getTier() != null ? user.getTier().name() : Tier.VISITOR.name());
-			pstmt.setString(14, user.getMastery() != null ? user.getMastery().name() : RoleMastery.BEGINNER.name());
-			pstmt.setBoolean(15, user.isImmuneToIcing());
-			pstmt.setInt(16, user.getIcingState());
-			pstmt.setBoolean(17, user.isShowBoard());
-			pstmt.setBoolean(18, user.isMobile());
+			pstmt.setString(3, user.getAlias());
+			pstmt.setString(4, user.getRole() != null ? user.getRole().name() : ServerRoles.USER.name());
+			pstmt.setLong(5, user.getDollars());
+			pstmt.setInt(6, user.getInquireCount());
+			pstmt.setLong(7, user.getPlayTime());
+			pstmt.setInt(8, user.getExp());
+			pstmt.setInt(9, user.getRoleExp());
+			pstmt.setInt(10, user.getSinPoints());
+			pstmt.setInt(11, user.getLevel());
+			pstmt.setBoolean(12, user.isNewUser());
+			pstmt.setBoolean(13, user.ifWantsCookie());
+			pstmt.setString(14, user.getTier() != null ? user.getTier().name() : Tier.VISITOR.name());
+			pstmt.setString(15, user.getMastery() != null ? user.getMastery().name() : RoleMastery.BEGINNER.name());
+			pstmt.setBoolean(16, user.isImmuneToIcing());
+			pstmt.setInt(17, user.getIcingState());
+			pstmt.setBoolean(18, user.isShowBoard());
+			pstmt.setBoolean(19, user.isMobile());
 
 			String prefixJson = GSON.toJson(user.getAvailablePrefix());
-			pstmt.setString(19, prefixJson);
+			pstmt.setString(20, prefixJson);
 			if (user.getEquipPrefix() != null) {
-				pstmt.setString(20, user.getEquipPrefix().name());
+				pstmt.setString(21, user.getEquipPrefix().name());
 			} else {
-				pstmt.setNull(20, java.sql.Types.VARCHAR);
+				pstmt.setNull(21, java.sql.Types.VARCHAR);
 			}
+			pstmt.setString(22, GSON.toJson(user.getQuests()));
 
 			pstmt.executeUpdate();
 		} catch (SQLException e) {

@@ -40,6 +40,7 @@ public class BlueprintCommand implements CommandExecutor, TabCompleter {
 		commands.put("build", new BlueprintCommandBuild(manager));
 		commands.put("shop",  new BlueprintCommandShop(manager));
 		commands.put("remove",  new BlueprintCommandRemove(manager));
+		commands.put("detail", new BlueprintCommandDetail(manager));
 	}
 
 	@Override
@@ -62,10 +63,10 @@ public class BlueprintCommand implements CommandExecutor, TabCompleter {
 	@Override
 	public @Nullable List<String> onTabComplete(@NotNull CommandSender commandSender, @NotNull Command command, @NotNull String s, @NotNull String @NotNull [] args) {
 		return switch (args.length) {
-			case 1 -> List.of("create", "give", "build", "shop", "remove");
+			case 1 -> List.of("create", "give", "build", "shop", "remove", "detail");
 			case 2 -> {
 				String sub = args[0].toLowerCase();
-				if (sub.equals("give") || sub.equals("build") || sub.equals("remove")) {
+				if (sub.equals("give") || sub.equals("detail") || sub.equals("build") || sub.equals("remove")) {
 					var list = manager.getBluePrints();
 					if (list.isEmpty()) yield List.of();
 
@@ -77,7 +78,9 @@ public class BlueprintCommand implements CommandExecutor, TabCompleter {
 				}
 				yield List.of();
 			}
-			default -> null;
+			default -> args[0].equalsIgnoreCase("detail")
+					? BlueprintCommandDetail.TAGS.stream().filter(t -> t.startsWith(args[args.length - 1].toLowerCase())).toList()
+					: null;
 		};
 	}
 }

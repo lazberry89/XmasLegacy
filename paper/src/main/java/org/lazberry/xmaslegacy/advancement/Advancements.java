@@ -3,6 +3,7 @@ package org.lazberry.xmaslegacy.advancement;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.lazberry.xmaslegacy.quest.Quests;
 
 import java.util.function.BiConsumer;
 
@@ -21,6 +22,7 @@ public final class Advancements {
 
 	/** Grants once; ignored if the player already has it. Any thread. */
 	public static void grant(@Nullable Player player, @NotNull String id) {
+		Quests.progress(player, "adv", id, 1); // every time, also where the tab is off or it was granted before
 		var current = granter;
 		if (current != null && player != null) current.accept(player, id);
 	}

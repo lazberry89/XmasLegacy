@@ -17,6 +17,7 @@ import org.lazberry.xmaslegacy.catalog.database.SqlCatalogRepository;
 import org.lazberry.xmaslegacy.catalog.gui.CatalogInterface;
 import org.lazberry.xmaslegacy.catalog.gui.CatalogSampleEditor;
 import org.lazberry.xmaslegacy.catalog.gui.CatalogSelectInterface;
+import org.lazberry.xmaslegacy.food.AgeableCrops;
 import org.lazberry.xmaslegacy.framework.Initiator;
 import org.lazberry.xmaslegacy.framework.ServerType;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
@@ -136,11 +137,55 @@ public class CatalogManager implements Initiator {
 			editing.remove(type);
 			return;
 		}
-		ItemStack[] contents = editor.contents();
+		saveSample(player, type, editor.contents(), editor);
+	}
+
+	/**
+	 * Fills a catalog with its default items, slot for slot as its window art draws them
+	 * (design/catalog/catalog_farm.py). Replaces the stored sample.
+	 */
+	public void fillDefault(@NotNull Player player, @NotNull CatalogType type) {
+		List<String> ids = CatalogDefaults.of(type);
+		if (ids.isEmpty()) {
+			InfoUtils.error(player, "{}에는 정해진 기본 아이템이 없습니다.", type.getDisplayName());
+			return;
+		}
+		if (!Bukkit.getPluginManager().isPluginEnabled("Oraxen")) {
+			InfoUtils.error(player, "Oraxen이 켜져 있지 않아 아이템을 만들 수 없습니다.");
+			return;
+		}
+		if (!editing.add(type)) {
+			InfoUtils.error(player, "다른 관리자가 수정 중인 도감입니다.");
+			return;
+		}
+		ItemStack[] contents = new ItemStack[SIZE];
+		for (int slot = 0; slot < ids.size(); slot++) {
+			String id = ids.get(slot);
+			if (id == null) continue;
+			if (id.equals("sunflower_bread")) {
+				contents[slot] = AgeableCrops.SunFlowerBread();
+				continue;
+			}
+			var builder = OraxenItems.getItemById(id);
+			if (builder == null) {
+				editing.remove(type);
+				InfoUtils.error(player, "Oraxen 아이템 '{}'이(가) 없습니다. 아무것도 바꾸지 않았습니다.", id);
+				return;
+			}
+			contents[slot] = builder.build();
+		}
+		saveSample(player, type, contents, null);
+	}
+
+	/** Saves and spreads a sample; {@code editor} (if any) reopens with the same contents when saving fails. */
+	private void saveSample(Player player, CatalogType type, ItemStack[] contents, @Nullable CatalogSampleEditor editor) {
 		repository.saveSampleCatalog(Map.of(type, contents)).whenComplete((v, ex) -> runSync(() -> {
 			if (ex != null) {
 				log.error("Failed to save catalog sample '{}'", type, ex);
-				if (player.isOnline()) {
+				if (editor == null) {
+					editing.remove(type);
+					if (player.isOnline()) InfoUtils.error(player, "샘플 저장에 실패했습니다. 서버 로그를 확인하세요.");
+				} else if (player.isOnline()) {
 					// Keeps the edit: the window opens again with the same contents, still locked for others.
 					if (player.openInventory(editor.getInventory()) == null) editing.remove(type);
 					InfoUtils.error(player, "샘플 저장에 실패했습니다. 창을 다시 닫으면 재시도합니다.");
