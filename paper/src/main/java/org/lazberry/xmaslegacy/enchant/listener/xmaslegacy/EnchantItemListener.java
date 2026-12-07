@@ -1,4 +1,4 @@
-package org.lazberry.xmaslegacy.enchant.listener;
+package org.lazberry.xmaslegacy.enchant.listener.xmaslegacy;
 
 import org.bukkit.inventory.EquipmentSlot;
 import io.papermc.paper.datacomponent.DataComponentTypes;

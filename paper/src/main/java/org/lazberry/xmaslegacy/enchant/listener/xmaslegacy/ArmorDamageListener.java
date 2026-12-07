@@ -1,4 +1,4 @@
-package org.lazberry.xmaslegacy.enchant.listener;
+package org.lazberry.xmaslegacy.enchant.listener.xmaslegacy;
 
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;

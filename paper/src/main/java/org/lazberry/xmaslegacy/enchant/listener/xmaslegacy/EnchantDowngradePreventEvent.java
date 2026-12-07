@@ -1,4 +1,4 @@
-package org.lazberry.xmaslegacy.enchant.listener;
+package org.lazberry.xmaslegacy.enchant.listener.xmaslegacy;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -10,14 +10,14 @@ import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
 @Getter @Setter
-public class EnchantBrokenPreventedEvent extends Event implements Cancellable {
+public class EnchantDowngradePreventEvent extends Event implements Cancellable {
     private static final HandlerList handler = new HandlerList();
     private final Player player;
     private final ItemStack item;
     private final int currentLevel;
     private boolean cancelled = false;
 
-    public EnchantBrokenPreventedEvent(Player player, ItemStack item, int currentLevel) {
+    public EnchantDowngradePreventEvent(Player player, ItemStack item, int currentLevel) {
         this.player = player;
         this.item = item;
         this.currentLevel = currentLevel;

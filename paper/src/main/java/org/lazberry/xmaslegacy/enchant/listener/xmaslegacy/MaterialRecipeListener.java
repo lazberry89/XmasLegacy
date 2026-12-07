@@ -1,4 +1,4 @@
-package org.lazberry.xmaslegacy.enchant.listener;
+package org.lazberry.xmaslegacy.enchant.listener.xmaslegacy;
 
 import java.util.Arrays;
 import org.bukkit.Material;

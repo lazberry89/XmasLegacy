@@ -24,4 +24,5 @@ rootProject.name = "XmasLegacy"
 include("common")
 include("paper")
 include("velocity")
+include("enchants")
 

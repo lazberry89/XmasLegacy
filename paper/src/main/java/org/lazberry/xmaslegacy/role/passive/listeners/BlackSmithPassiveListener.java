@@ -8,7 +8,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
 import org.lazberry.xmaslegacy.LazberryRegistryFramework.annotation.Listeners;
 import org.lazberry.xmaslegacy.enchant.EnchantManager;
-import org.lazberry.xmaslegacy.enchant.listener.PlayerEnchantEvent;
+import org.lazberry.xmaslegacy.enchant.listener.xmaslegacy.PlayerEnchantEvent;
 import org.lazberry.xmaslegacy.enchant.material.EnchantMaterial;
 import org.lazberry.xmaslegacy.enchant.material.shop.EnchantShopManager;
 import org.lazberry.xmaslegacy.exp.ExpManager;
