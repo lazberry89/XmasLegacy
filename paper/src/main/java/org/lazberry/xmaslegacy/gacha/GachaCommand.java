@@ -28,10 +28,12 @@ import java.util.List;
 @Components.Exclude(type = ServerType.LOBBY)
 public class GachaCommand implements CommandExecutor, TabCompleter {
     private final @NotNull GachaManager gm;
+    private final @NotNull CosmeticTags cosmeticTags;
 
 	@Inject
-    public GachaCommand(@NotNull GachaManager gm) {
+    public GachaCommand(@NotNull GachaManager gm, @NotNull CosmeticTags cosmeticTags) {
 		this.gm = gm;
+		this.cosmeticTags = cosmeticTags;
     }
 
 	@Override
@@ -54,8 +56,9 @@ public class GachaCommand implements CommandExecutor, TabCompleter {
 					case "bundle" -> p.getInventory().addItem(gm.Bundle());
 					case "high_end" -> p.getInventory().addItem(gm.HighEndBundle());
 					case "chromatic_bundle" -> p.getInventory().addItem(gm.ChromaticBundle());
+					case "chromatic_chest" -> p.getInventory().addItem(gm.ChromaticChest());
 					case "chromatic_box" -> p.getInventory().addItem(gm.ChromaticBox());
-					default -> InfoUtils.error(p, "번들 종류는 bundle, high_end, chromatic_bundle, chromatic_box 중 하나여야 합니다! (예시: /gacha bundle bundle)");
+					default -> InfoUtils.error(p, "번들 종류는 bundle, high_end, chromatic_bundle, chromatic_chest, chromatic_box 중 하나여야 합니다! (예시: /gacha bundle bundle)");
  				}
  				return true;
  			}
@@ -63,20 +66,36 @@ public class GachaCommand implements CommandExecutor, TabCompleter {
 
 		String action = args[0].toLowerCase();
 
-		if (action.equalsIgnoreCase("add") && args.length >= 5) {
+		if (action.equals("cosmetictag")) {
+			if (args.length != 2) {
+				error(p, "사용법: /gacha cosmetictag <치장 ID> (손에 아이템을 들고)");
+				return true;
+			}
+			ItemStack hand = p.getInventory().getItemInMainHand();
+			if (hand.getType().isAir()) {
+				error(p, "손에 아이템을 들고 있어야 합니다!");
+				return true;
+			}
+			String oraxen = cosmeticTags.tag(hand, args[1]);
+			p.sendMessage(ColorUtils.chat(Alert.GREEN + " 치장 태그를 붙였어요: " + args[1] + " &7(권한 " + CosmeticTags.permission(args[1]) + ")"));
+			if (oraxen != null)
+				p.sendMessage(ColorUtils.chat(Alert.GREEN + " &7Oraxen 아이템 " + oraxen + " 은(는) 태그가 없어도 이 치장으로 인식돼요."));
+			p.playSound(p, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0f, 1.0f);
+			return true;
+		}
+
+		if (action.equalsIgnoreCase("add") && args.length >= 3) {
 			String key = args[1];
-			GachaGrade grade;
-			double chance;
-			List<BundleType> types = new ArrayList<>();
+			List<BundleType> types = new ArrayList<>(); // the bundle decides the grade
 
 			try {
-				grade = GachaGrade.valueOf(args[2].toUpperCase()); // args[2]는 등급
-				chance = Double.parseDouble(args[3]);             // args[3]은 확률
-				for (int i = 4; i < args.length; i++) {           // args[4]부터는 모두 타입
-					types.add(BundleType.valueOf(args[i].toUpperCase()));
-				}
+				for (int i = 2; i < args.length; i++) types.add(BundleType.valueOf(args[i].toUpperCase()));
 			} catch (IllegalArgumentException e) {
-				error(p, "인자 값이 올바르지 않습니다. (순서: 이름 등급 확률 타입)");
+				error(p, "인자 값이 올바르지 않습니다. (순서: 이름 타입)");
+				return true;
+			}
+			if (types.isEmpty()) {
+				error(p, "번들 타입을 하나 이상 적어주세요.");
 				return true;
 			}
 
@@ -87,7 +106,7 @@ public class GachaCommand implements CommandExecutor, TabCompleter {
 			}
 
 			for (BundleType type : types) {
-				gm.addGacha(key, item, grade, chance, type);
+				gm.addGacha(key, item, type);
 			}
 			p.sendMessage(ColorUtils.chat(Alert.GREEN + " 가챠 아이템 등록 완료: " + key));
 			p.playSound(p, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0f, 1.0f);
@@ -111,7 +130,7 @@ public class GachaCommand implements CommandExecutor, TabCompleter {
 			return true;
 		}
 
-		error(p, "사용법: \n&7/gacha add <이름> <등급> <확률> <타입...>\n&7/gacha remove <이름> <타입>");
+		error(p, "사용법: \n&7/gacha add <이름> <타입...> &8(/gacha inv 에서 아이템을 넣어도 돼요)\n&7/gacha remove <이름> <타입>");
 		return true;
 	}
 
@@ -126,20 +145,19 @@ public class GachaCommand implements CommandExecutor, TabCompleter {
 		List<String> result = new ArrayList<>();
 		String action = args[0].toLowerCase();
 
+
 		if (args.length == 1) {
-			result.addAll(List.of("add", "remove", "inv", "inventory", "bundle"));
+			result.addAll(List.of("add", "remove", "inv", "inventory", "bundle", "cosmetictag"));
 		} else if (action.equals("add")) {
 			switch (args.length) {
 				case 2 -> result.add("<이름>");
-				case 3 -> Arrays.stream(GachaGrade.values()).map(Enum::name).forEach(result::add); // 등급 먼저
-				case 4 -> result.add("0.0001"); // 확률 예시
-				default -> Arrays.stream(BundleType.values()).map(Enum::name).forEach(result::add); // 5번부터는 타입
+				default -> Arrays.stream(BundleType.values()).map(Enum::name).forEach(result::add); // 3번부터는 타입
 			}
 		} else if (action.equals("remove")) {
 			if (args.length == 2) gm.getAll().forEach(gacha -> result.add(gacha.getKey()));
 			if (args.length == 3) Arrays.stream(BundleType.values()).map(Enum::name).forEach(result::add);
 		} else if (action.equalsIgnoreCase("bundle") && args.length == 2) {
-			result.addAll(List.of("bundle", "high_end", "chromatic_bundle", "chromatic_box"));
+			result.addAll(List.of("bundle", "high_end", "chromatic_bundle", "chromatic_chest", "chromatic_box"));
 		}
 
 		// 현재 입력 중인 단어로 필터링하여 반환

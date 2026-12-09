@@ -25,13 +25,8 @@ public class GlobalInitializer implements ServerInitializer {
 		this.bm = bm;
 	}
 
-	/**
-	 * BungeeCord plugin messenger registered in this method.
-	 * @param plugin Plugin instance
-	 */
 	@Override
 	public void initiate(@NotNull XmasLegacy plugin) {
-		plugin.getServer().getMessenger().registerOutgoingPluginChannel(plugin, "bungeecord:main");
 		log.warn("This Christmas will be Perfect!");
 	}
 

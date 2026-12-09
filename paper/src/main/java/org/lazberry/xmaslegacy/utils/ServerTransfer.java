@@ -1,7 +1,5 @@
 package org.lazberry.xmaslegacy.utils;
 
-import com.google.common.io.ByteArrayDataOutput;
-import com.google.common.io.ByteStreams;
 import lombok.Setter;
 import lombok.experimental.UtilityClass;
 import lombok.extern.slf4j.Slf4j;
@@ -32,8 +30,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * This class handles Server to Server transfer. Use plugin messenger at "bungeecord:main", sends
- * packet-byte message to Velocity. Also handles Party logics like moving another members if target player
+ * This class handles Server to Server transfer through the proxy (see {@link org.lazberry.xmaslegacy.transfer.ServerTransfer}). Also handles Party logics like moving another members if target player
  * is party leader. Also have option to hide where to go, force or not player to move.
  * @see org.bukkit.plugin.messaging.Messenger
  * @see org.lazberry.xmaslegacy.party.Party
@@ -123,7 +120,7 @@ public final class ServerTransfer {
 	}
 
     public boolean transfer(@NotNull ServerType toServer, @NotNull Player... players) {
-        return Arrays.stream(players).allMatch(p -> sendBungeePacket(toServer, p));
+        return Arrays.stream(players).allMatch(p -> requestTransfer(toServer, p));
     }
 
     public boolean transfer(@NotNull ServerType toServer, @NotNull Player player, boolean force, boolean hide) {
@@ -136,9 +133,7 @@ public final class ServerTransfer {
     }
 
     /**
-     * Main transport logic. Transfers target player to intended server. The Channel on
-     * {@link org.bukkit.plugin.messaging.Messenger#registerOutgoingPluginChannel(Plugin, String)} at "bungeecord:main" should be
-     * opened in {@link org.lazberry.xmaslegacy.plugin.Initializer.GlobalInitializer}. Also, when player is in party, two cases.
+     * Main transport logic. Transfers target player to intended server. Also, when player is in party, two cases.
      * First, as general member, leaves {@link org.lazberry.xmaslegacy.party.Party} and transfers server. Second, as Leader of a party, brings all party member with him/her.
      * But fails when user info is not loaded, not sending any notice.(Should handle this case.)
      * <pre>{@code
@@ -159,18 +154,18 @@ public final class ServerTransfer {
     @CheckReturnValue
     public boolean transfer(@NotNull ServerType toServer, @NotNull Player player) {
         UUID uuid = player.getUniqueId();
-        if (!pm.isInParty(uuid)) return sendBungeePacket(toServer, player);
+        if (!pm.isInParty(uuid)) return requestTransfer(toServer, player);
 
         if (pm.isLeader(uuid)) {
             var party = pm.getParty(uuid);
-            if (party == null) return sendBungeePacket(toServer, player);
+            if (party == null) return requestTransfer(toServer, player);
 
             party.getMembers().stream()
                     .map(Bukkit::getPlayer)
                     .filter(p -> p != null && p.isOnline())
                     .forEach(p -> {
                         if (!p.equals(player)) p.sendMessage(ColorUtils.chat(Alert.GREEN + " 방장을 따라 서버를 이동합니다!"));
-                        sendBungeePacket(toServer, p);
+                        requestTransfer(toServer, p);
                     });
             return true;
         }
@@ -178,31 +173,21 @@ public final class ServerTransfer {
         pm.leaveParty(uuid);
         player.sendMessage(ColorUtils.chat(Alert.YELLOW + " 파티에서 탈퇴되어 단독으로 서버를 이동합니다."));
 
-        return sendBungeePacket(toServer, player);
+        return requestTransfer(toServer, player);
     }
 
     /**
-     * Actual logic that sends packet to move player. On opened
-     * {@link org.bukkit.plugin.messaging.Messenger#registerOutgoingPluginChannel(Plugin, String)} channel, this method
-     * sends plugin message to Velocity plugin to transfer player.
-     * @param toServer target server to move as destination
-     * @param player target player to move
-     * @return false when fails, true
-     * @see org.bukkit.plugin.messaging.Messenger#registerOutgoingPluginChannel(Plugin, String)
-     * @see Player#sendPluginMessage(Plugin, String, byte[])
+     * Asks the proxy to move the player through {@link org.lazberry.xmaslegacy.transfer.ServerTransfer}.
+     * The move itself finishes later; a failure is told to the player.
+     * @return false if the request could not be sent
      */
-    private boolean sendBungeePacket(@NotNull ServerType toServer, @NotNull Player player) {
-        ByteArrayDataOutput out = ByteStreams.newDataOutput();
-        out.writeUTF("Connect");
-        out.writeUTF(toServer.name());
-
-        try {
-            player.sendPluginMessage(plugin(), "bungeecord:main", out.toByteArray());
-            return true;
-        } catch (IllegalArgumentException e) {
-            plugin().getSLF4JLogger().error("Error occurred while transferring player {}", player, e);
-            return false;
-        }
+    private boolean requestTransfer(@NotNull ServerType toServer, @NotNull Player player) {
+        org.lazberry.xmaslegacy.transfer.ServerTransfer.transfer(player.getUniqueId(), toServer.getName()).thenAccept(result -> {
+            if (result == org.lazberry.xmaslegacy.transfer.TransferResult.SUCCESS) return;
+            log.error("Failed to transfer {} to {}: {}", player.getName(), toServer, result);
+            if (player.isOnline()) InfoUtils.error(player, "서버 이동에 실패하였습니다. ({})", result);
+        });
+        return true;
     }
 
     /**

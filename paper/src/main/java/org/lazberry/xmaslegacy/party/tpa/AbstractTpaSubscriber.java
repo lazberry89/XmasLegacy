@@ -28,12 +28,6 @@ public abstract class AbstractTpaSubscriber extends JedisPubSub {
                 UUID targetUuid = UUID.fromString(parts[3]);
                 onTpaRequested(senderUuid, senderName, targetUuid);
             }
-            else if ("CROSS_TP".equals(type) && parts.length >= 4) {
-                UUID senderUuid = UUID.fromString(parts[1]);
-                String targetServer = parts[2];
-                UUID targetUuid = UUID.fromString(parts[3]);
-                onCrossTpAccepted(senderUuid, targetServer, targetUuid);
-            }
         } catch (Exception e) {
             log.warn("Ignored invalid TPA message: {}", message, e);
         }
@@ -48,5 +42,4 @@ public abstract class AbstractTpaSubscriber extends JedisPubSub {
     }
 
     protected abstract void onTpaRequested(UUID senderUuid, String senderName, UUID targetUuid);
-    protected abstract void onCrossTpAccepted(UUID senderUuid, String targetServer, UUID targetUuid);
 }

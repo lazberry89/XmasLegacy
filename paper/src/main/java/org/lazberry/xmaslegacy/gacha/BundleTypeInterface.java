@@ -13,7 +13,7 @@ public class BundleTypeInterface implements ReadOnlyGui {
     private final @NotNull Inventory inv;
 
 	public BundleTypeInterface(@NotNull GachaManager gm) {
-        this.inv = Bukkit.createInventory(this, 9, ColorUtils.chat("&c&l확률형 번들 &f4&r&l / 9"));
+        this.inv = Bukkit.createInventory(this, 9, ColorUtils.chat("&c&l확률형 번들 &f5&r&l / 9"));
         for (ItemStack bundle : gm.getBundles()) {
             this.inv.addItem(bundle);
         }

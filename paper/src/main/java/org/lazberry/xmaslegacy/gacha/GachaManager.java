@@ -1,6 +1,7 @@
 package org.lazberry.xmaslegacy.gacha;
 
 import lombok.Setter;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Contract;
@@ -17,69 +18,133 @@ import org.lazberry.xmaslegacy.framework.ServerType;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.ToDoubleFunction;
 
 @Setter
 @Components.Exclude(type = ServerType.LOBBY)
 public class GachaManager {
 	private final @NotNull XmasLegacy plugin;
-	private final @NotNull Map<String, Gacha> normalGachas = new ConcurrentHashMap<>();
-	private final @NotNull Map<String, Gacha> highEndGachas = new ConcurrentHashMap<>();
-	private final @NotNull Map<String, Gacha> chromaticBundle = new ConcurrentHashMap<>();
-	private final @NotNull Map<String, Gacha> chromaticBox = new ConcurrentHashMap<>();
+	/** Each bundle's items; they all have the bundle's grade. */
+	private final @NotNull Map<BundleType, Map<String, Gacha>> gachas = new EnumMap<>(BundleType.class);
+	/** Grade weights; GachaConfig fills this from gacha-settings.yml, falling back to each grade's default. */
+	private final @NotNull Map<GachaGrade, Double> gradeChances = new EnumMap<>(GachaGrade.class);
+	/** How much more often a bundle lands on its own grade than the plain weights say. */
+	private double ownGradeBoost = 1.5;
 	private Material bundle = Material.BUNDLE;
 	private Material high_end = Material.CHEST;
 	private Material chromatic_bundle = Material.ENDER_CHEST;
+	private Material chromatic_chest = Material.SHULKER_BOX;
 	private Material chromatic_box = Material.DRAGON_EGG;
-
-
 
 	@Inject
 	public GachaManager(@NotNull XmasLegacy plugin) {
 		this.plugin = plugin;
+		for (BundleType type : BundleType.values()) gachas.put(type, new ConcurrentHashMap<>());
 	}
 
-
-
-	public void addGacha(@NotNull String key, @NotNull ItemStack item, @NotNull GachaGrade grade, double chance, @NotNull BundleType... types) {
+	/** Adds the item to each bundle, taking that bundle's grade. */
+	public void addGacha(@NotNull String key, @NotNull ItemStack item, @NotNull BundleType... types) {
 		BundleType[] targetTypes = (types.length == 0) ? new BundleType[]{BundleType.NORMAL} : types;
-
-		for (BundleType type : targetTypes) {
-			Map<String, Gacha> targetMap = getGachaMaps(type);
-			if (targetMap.containsKey(key)) {
-				targetMap.get(key).setChance(chance);
-			} else {
-				targetMap.put(key, new Gacha(item, key, grade, chance));
-			}
-		}
+		for (BundleType type : targetTypes) getGachaMaps(type).put(key, new Gacha(item, key, type.getGrade()));
 	}
 
 	public boolean removeGacha(@NotNull String key, @NotNull BundleType type) {
-		boolean value = getGachaMaps(type).containsKey(key);
-		getGachaMaps(type).remove(key);
-		return value;
+		return getGachaMaps(type).remove(key) != null;
 	}
 
+	public double getGradeChance(@NotNull GachaGrade grade) {
+		return gradeChances.getOrDefault(grade, grade.getDefaultChance());
+	}
+
+	public void setGradeChance(@NotNull GachaGrade grade, double chance) {
+		gradeChances.put(grade, chance);
+	}
+
+	/** Weight of a grade when opening this bundle: its own grade is boosted, higher grades never come out. */
+	public double weightIn(@NotNull BundleType opened, @NotNull GachaGrade grade) {
+		return bundleWeight(opened.getGrade(), grade, getGradeChance(grade), ownGradeBoost);
+	}
+
+	static double bundleWeight(@NotNull GachaGrade opened, @NotNull GachaGrade grade, double chance, double boost) {
+		if (grade.compareTo(opened) > 0) return 0;
+		return grade == opened ? chance * boost : chance;
+	}
+
+	/** Draws a grade at or below the bundle's by weight, among grades that have items, then any item of that grade. */
 	public @Nullable Gacha getRandomItem(@NotNull BundleType type) {
-		Map<String, Gacha> targetMap = getGachaMaps(type);
+		List<GachaGrade> stocked = new ArrayList<>();
+		for (BundleType t : BundleType.values())
+			if (!getGachaMaps(t).isEmpty()) stocked.add(t.getGrade());
 
-		if (targetMap.isEmpty()) return null;
+		var random = ThreadLocalRandom.current();
+		GachaGrade grade = pickGrade(stocked, g -> weightIn(type, g), random.nextDouble());
+		if (grade == null) return null;
+		List<Gacha> items = List.copyOf(getGachaMaps(BundleType.of(grade)).values());
+		return items.isEmpty() ? null : items.get(random.nextInt(items.size()));
+	}
 
-		double totalWeight = 0;
-		for (Gacha gacha : targetMap.values()) {
-			totalWeight += gacha.getChance();
+	/** Every item this bundle can give: its grade and below. */
+	public @NotNull List<Gacha> getPool(@NotNull BundleType type) {
+		List<Gacha> pool = new ArrayList<>();
+		for (BundleType t : BundleType.values())
+			if (weightIn(type, t.getGrade()) > 0) pool.addAll(getGachaMaps(t).values());
+		return pool;
+	}
+
+	/**
+	 * @param roll uniform in [0, 1)
+	 * @return the grade the roll lands on, weighting only the given grades; null when none has a positive weight
+	 */
+	static @Nullable GachaGrade pickGrade(@NotNull Collection<GachaGrade> grades, ToDoubleFunction<GachaGrade> weight, double roll) {
+		double total = 0;
+		for (GachaGrade g : grades) total += Math.max(0, weight.applyAsDouble(g));
+		if (total <= 0) return null;
+
+		double pivot = roll * total;
+		GachaGrade last = null;
+		for (GachaGrade g : GachaGrade.values()) { // fixed order, whatever the collection's
+			if (!grades.contains(g)) continue;
+			double w = Math.max(0, weight.applyAsDouble(g));
+			if (w <= 0) continue;
+			last = g;
+			if (pivot < w) return g;
+			pivot -= w;
 		}
+		return last; // rounding at the very top of the range
+	}
 
-		if (totalWeight <= 0) return null;
-		double pivot =  ThreadLocalRandom.current().nextDouble(0, totalWeight);
+	/**
+	 * Makes the bundle's items exactly the given stacks, as an admin left them in the bundle window.
+	 * A stack that matches an item already there keeps its name; new ones are named after the item.
+	 */
+	public void replaceBundle(@NotNull BundleType type, @NotNull List<ItemStack> stacks) {
+		Map<String, Gacha> map = getGachaMaps(type);
+		List<Gacha> old = new ArrayList<>(map.values());
+		map.clear();
 
-		double cumulativeWeight = 0;
-		for (Gacha gacha : targetMap.values()) {
-			cumulativeWeight += gacha.getChance();
-			if (pivot <= cumulativeWeight) {
-				return gacha;
+		for (ItemStack stack : stacks) {
+			Gacha same = old.stream().filter(g -> g.getItem().equals(stack)).findFirst().orElse(null);
+			String key;
+			if (same != null) {
+				old.remove(same);
+				key = same.getKey();
+			} else {
+				key = uniqueKey(map, nameOf(stack));
 			}
+			map.put(key, new Gacha(stack, key, type.getGrade()));
 		}
-		return null;
+	}
+
+	private static @NotNull String nameOf(@NotNull ItemStack stack) {
+		String name = PlainTextComponentSerializer.plainText().serialize(stack.effectiveName()).trim();
+		// Keys are YAML paths in gacha-contents.yml, where a dot would start a new section.
+		name = name.replace('.', '_').replace(' ', '_');
+		return name.isEmpty() ? stack.getType().name().toLowerCase(Locale.ROOT) : name;
+	}
+
+	private static @NotNull String uniqueKey(@NotNull Map<String, Gacha> map, @NotNull String base) {
+		if (!map.containsKey(base)) return base;
+		for (int i = 2; ; i++) if (!map.containsKey(base + "_" + i)) return base + "_" + i;
 	}
 
 	@Contract(value = "null, _ -> null", pure = true)
@@ -89,48 +154,20 @@ public class GachaManager {
 
 	@Contract(pure = true)
 	private @NotNull Map<String, Gacha> getGachaMaps(BundleType type) {
-		switch (type) {
-            case HIGH_END -> {return this.highEndGachas;}
-			case CHROMATIC_BUNDLE -> {return this.chromaticBundle;}
-			case CHROMATIC_BOX -> {return this.chromaticBox;}
-			default -> {return this.normalGachas;}
-		}
+		return gachas.get(type);
 	}
+
 	@Contract(pure = true)
 	public @NotNull Collection<Gacha> getAll() {
-		List<Gacha> gachas = new ArrayList<>();
-        gachas.addAll(this.normalGachas.values());
-		gachas.addAll(this.highEndGachas.values());
-		gachas.addAll(this.chromaticBundle.values());
-		gachas.addAll(this.chromaticBox.values());
-
-		return Collections.unmodifiableCollection(gachas);
+		List<Gacha> all = new ArrayList<>();
+		gachas.values().forEach(m -> all.addAll(m.values()));
+		return Collections.unmodifiableCollection(all);
 	}
 
+	/** The bundle's items by name. */
 	@Contract(pure = true)
-	public @NotNull List<Gacha> getAllSortedByChance(@NotNull BundleType type) {
-		switch (type) {
-			case HIGH_END -> {
-				return highEndGachas.values().stream()
-						.sorted((g1, g2) -> Double.compare(g2.getChance(), g1.getChance()))
-						.toList();
-			}
-			case CHROMATIC_BUNDLE -> {
-				return chromaticBundle.values().stream()
-						.sorted((g1, g2) -> Double.compare(g2.getChance(), g1.getChance()))
-						.toList();
-			}
-			case CHROMATIC_BOX -> {
-				return chromaticBox.values().stream()
-						.sorted((g1, g2) -> Double.compare(g2.getChance(), g1.getChance()))
-						.toList();
-			}
-			default -> {
-				return normalGachas.values().stream()
-						.sorted((g1, g2) -> Double.compare(g2.getChance(), g1.getChance()))
-						.toList();
-			}
-		}
+	public @NotNull List<Gacha> getAllSorted(@NotNull BundleType type) {
+		return getGachaMaps(type).values().stream().sorted(Comparator.comparing(Gacha::getKey)).toList();
 	}
 
 	public @NotNull ItemStack Bundle() {
@@ -166,6 +203,17 @@ public class GachaManager {
 				.build().clone();
 	}
 
+	public @NotNull ItemStack ChromaticChest() {
+		return ItemBuilder.of(plugin, chromatic_chest)
+				.setGlint(true)
+				.setTag("gacha", "CHROMATIC_CHEST")
+				.setName(ColorUtils.chat("&5&l고급 크로마틱 상자"))
+				.setLore(ColorUtils.chat("&7우클릭하여 상자를 열 수 있어요!"), ColorUtils.chat(String.format("&7(%s&7 이 아이템은 확률형 아이템을 포함합니다.)", Alert.YELLOW)), ColorUtils.chat(Alert.YELLOW + " 전설 등급 아이템이 더 잘 나와요."))
+				.setMaxStackSize(8)
+				.hideAllFlags()
+				.build().clone();
+	}
+
 	public @NotNull ItemStack ChromaticBox() {
 		return ItemBuilder.of(plugin, chromatic_box)
 				.setMaxStackSize(4)
@@ -177,15 +225,21 @@ public class GachaManager {
 				.build().clone();
 	}
 
+	public @NotNull ItemStack bundleItem(@NotNull BundleType type) {
+		return switch (type) {
+			case NORMAL -> Bundle();
+			case HIGH_END -> HighEndBundle();
+			case CHROMATIC_BUNDLE -> ChromaticBundle();
+			case CHROMATIC_CHEST -> ChromaticChest();
+			case CHROMATIC_BOX -> ChromaticBox();
+		};
+	}
 
 	public @NotNull List<ItemStack> getBundles() {
-		return List.of(Bundle(), HighEndBundle(), ChromaticBundle(), ChromaticBox());
-	 }
+		return Arrays.stream(BundleType.values()).map(this::bundleItem).toList();
+	}
 
 	public void clear() {
-		normalGachas.clear();
-		highEndGachas.clear();
-		chromaticBundle.clear();
-		chromaticBox.clear();
+		gachas.values().forEach(Map::clear);
 	}
 }

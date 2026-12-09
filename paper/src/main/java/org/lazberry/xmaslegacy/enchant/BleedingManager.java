@@ -4,6 +4,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
+import org.bukkit.attribute.Attribute;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
 import org.bukkit.entity.EntityType;
@@ -22,7 +23,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Runs the bleeds of the Bleeding enchantment: a bleeding target loses a share of its current health every second,
+ * Runs the bleeds of the Bleeding enchantment: a bleeding target loses a share of its max health every second,
  * through armor. A bleeding target cannot be bled again until it ends.
  */
 @Components.Exclude(type = ServerType.LOBBY)
@@ -111,7 +112,9 @@ public class BleedingManager implements Initiator {
 
 	private void hurt(LivingEntity victim, Bleed bleed) {
 		boolean pvp = victim instanceof Player;
-		double amount = damage(victim.getHealth(), bleed.level, pvp, BOSSES.contains(victim.getType()));
+		var maxHealth = victim.getAttribute(Attribute.MAX_HEALTH);
+		double max = maxHealth == null ? victim.getHealth() : maxHealth.getValue();
+		double amount = damage(victim.getHealth(), max, bleed.level, pvp, BOSSES.contains(victim.getType()));
 		if (amount <= 0) return;
 
 		LivingEntity attacker = Bukkit.getEntity(bleed.attacker) instanceof LivingEntity living ? living : null;
@@ -136,9 +139,9 @@ public class BleedingManager implements Initiator {
 		victim.getWorld().playSound(victim.getLocation(), Sound.BLOCK_POINTED_DRIPSTONE_DRIP_LAVA, 0.6f, 0.7f);
 	}
 
-	/** Damage of one bleed tick. Players take half and are never brought below 1 health by bleeding. */
-	static double damage(double health, int level, boolean pvp, boolean boss) {
-		double amount = Math.max(MIN_DAMAGE, health * PERCENT[level - 1] * (pvp ? 0.5 : 1));
+	/** Damage of one bleed tick, a share of max health. Players take half and are never brought below 1 health by bleeding. */
+	static double damage(double health, double maxHealth, int level, boolean pvp, boolean boss) {
+		double amount = Math.max(MIN_DAMAGE, maxHealth * PERCENT[level - 1] * (pvp ? 0.5 : 1));
 		if (boss) amount = Math.min(amount, BOSS_CAP);
 		if (pvp) amount = Math.min(amount, health - 1);
 		return amount;

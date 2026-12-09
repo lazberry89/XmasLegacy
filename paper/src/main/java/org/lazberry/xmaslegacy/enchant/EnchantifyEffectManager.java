@@ -116,6 +116,11 @@ public class EnchantifyEffectManager implements Initiator {
 			enchantManager.openInterface(player);
 			return true;
 		}
+		// Enhancement or enchantments, never both (EnhancedEnchantBlockListener keeps enchantments off enhanced gear).
+		if (!item.getEnchantments().isEmpty()) {
+			InfoUtils.error(player, "마법부여된 장비는 강화할 수 없어요. 숫돌로 마법부여를 지운 뒤 다시 시도해주세요.");
+			return false;
+		}
 		if (task != null) {
 			InfoUtils.error(player, "이미 누군가가 사용하고 있어요.");
 			return false;

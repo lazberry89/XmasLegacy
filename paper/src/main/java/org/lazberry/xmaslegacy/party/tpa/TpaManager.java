@@ -7,6 +7,10 @@ import org.jetbrains.annotations.Nullable;
 import org.lazberry.xmaslegacy.JedisService;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.ServerType;
+import org.lazberry.xmaslegacy.transfer.ServerTransfer;
+import org.lazberry.xmaslegacy.transfer.TransferLocation;
+import org.lazberry.xmaslegacy.transfer.TransferResult;
+import org.lazberry.xmaslegacy.utils.InfoUtils;
 
 import java.util.UUID;
 
@@ -61,13 +65,12 @@ public class TpaManager {
             return true;
         }
 
-        // Cross-server only: TpaListener reads this when the requester arrives. Caching it for a
-        // same-server teleport would drag the requester back here on their next join.
         var loc = target.getLocation();
-        String locStr = loc.getWorld().getName() + "," + loc.getX() + "," + loc.getY() + "," + loc.getZ() + "," + loc.getYaw() + "," + loc.getPitch();
-        JedisService.setWithExpire("tpa:target_loc:" + senderUuid, locStr, 30L);
-
-        JedisService.publish("xmas:tpa-channel", "CROSS_TP:" + senderUuid + ":" + targetServer + ":" + targetUuid);
+        var to = new TransferLocation(loc.getWorld().getName(), loc.getX(), loc.getY(), loc.getZ(), loc.getYaw(), loc.getPitch());
+        ServerTransfer.transfer(senderUuid, targetServer, to).thenAccept(result -> {
+            if (result != TransferResult.SUCCESS && target.isOnline())
+                InfoUtils.error(target, "상대를 데려오지 못했습니다. ({})", result);
+        });
         return true;
     }
 }

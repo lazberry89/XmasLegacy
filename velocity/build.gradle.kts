@@ -19,9 +19,6 @@ dependencies {
 
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.3")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
-    testImplementation("org.yaml:snakeyaml:2.2")
-    testImplementation("com.google.code.gson:gson:2.11.0")
-    testImplementation("com.velocitypowered:velocity-api:3.5.0-SNAPSHOT")
 }
 
 java {

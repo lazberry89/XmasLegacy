@@ -10,6 +10,7 @@ import org.jetbrains.annotations.NotNull;
 import org.lazberry.xmasenchants.enchants.Bleeding;
 import org.lazberry.xmasenchants.enchants.Collapse;
 import org.lazberry.xmasenchants.enchants.MagicProtection;
+import org.lazberry.xmasenchants.enchants.Slaughter;
 import org.lazberry.xmasenchants.enchants.Warmth;
 import org.lazberry.xmasenchants.enchants.XmasEnchants;
 
@@ -23,7 +24,8 @@ public class XmasEnchantsBootstrap implements PluginBootstrap {
 			new Bleeding(),
 			new Warmth(),
 			new Collapse(),
-			new MagicProtection()
+			new MagicProtection(),
+			new Slaughter()
 	);
 
 	@Override

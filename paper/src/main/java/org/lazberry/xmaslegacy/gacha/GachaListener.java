@@ -3,6 +3,7 @@ package org.lazberry.xmaslegacy.gacha;
 import org.bukkit.inventory.EquipmentSlot;
 import org.lazberry.xmaslegacy.utils.InventoryHelper;
 import org.lazberry.xmaslegacy.utils.Perms;
+import org.lazberry.xmaslegacy.utils.ProxyBukkit;
 
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
@@ -10,6 +11,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -31,37 +34,48 @@ import org.lazberry.xmaslegacy.framework.ServerType;
 public class GachaListener implements Listener {
     private final @NotNull XmasLegacy plugin;
     private final @NotNull GachaManager gm;
+    private final @NotNull GachaContentsConfig contents;
+    private final @NotNull CosmeticTags cosmeticTags;
 
 	@Inject
-    public GachaListener(@NotNull XmasLegacy plugin, @NotNull GachaManager gm) {
+    public GachaListener(@NotNull XmasLegacy plugin, @NotNull GachaManager gm, @NotNull GachaContentsConfig contents, @NotNull CosmeticTags cosmeticTags) {
 		this.plugin = plugin;
 		this.gm = gm;
+		this.contents = contents;
+		this.cosmeticTags = cosmeticTags;
+    }
+
+    /** The item area is free to edit; the bottom row only turns pages. */
+    @EventHandler
+    public void editStock(InventoryClickEvent e) {
+        if (!(e.getView().getTopInventory().getHolder() instanceof GachaStockInterface stock)) return;
+        int raw = e.getRawSlot();
+        if (raw < GachaStockInterface.PAGE_SIZE || raw >= e.getView().getTopInventory().getSize()) {
+            // A shift-click from below could land on the page row only if it had a free slot; it has none.
+            return;
+        }
+        e.setCancelled(true);
+        Player p = (Player) e.getWhoClicked();
+        if (raw == GachaStockInterface.PREV_SLOT) stock.turn(-1);
+        else if (raw == GachaStockInterface.NEXT_SLOT) stock.turn(1);
+        else return;
+        p.playSound(p, Sound.ITEM_BOOK_PAGE_TURN, 1.0f, 1.0f);
     }
 
     @EventHandler
-    public void onStockClick(InventoryClickEvent e) {
-        if (!(e.getInventory().getHolder() instanceof GachaStockInterface nsi)) return;
-        Player p = (Player) e.getWhoClicked();
-        e.setCancelled(true);
+    public void dragStock(InventoryDragEvent e) {
+        if (!(e.getView().getTopInventory().getHolder() instanceof GachaStockInterface)) return;
+        int size = e.getView().getTopInventory().getSize();
+        if (e.getRawSlots().stream().anyMatch(s -> s >= GachaStockInterface.PAGE_SIZE && s < size)) e.setCancelled(true);
+    }
 
-        if (!Perms.admin(p, "gacha")) {
-            p.sendMessage(ColorUtils.chat(Alert.RED + " 관리자만 재고를 꺼낼 수 있어요!"));
-            p.playSound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 1.0f, 1.0f);
-            return;
-        }
-        BundleType type = nsi.getBundleType();
-
-        ItemStack item = e.getCurrentItem();
-        if (item == null || item.getType().isAir()) return;
-        NamespacedKey nameKey = KeyUtils.get("gacha");
-        String key = item.getPersistentDataContainer().get(nameKey, PersistentDataType.STRING);
-		if (key == null) return;
-
-        Gacha gacha = gm.getGacha(key, type);
-        if (gacha == null) return;
-
-        ItemStack result = gacha.getItem();
-        InventoryHelper.giveItemOrDrop(p, result);
+    @EventHandler
+    public void saveStock(InventoryCloseEvent e) {
+        if (!(e.getInventory().getHolder() instanceof GachaStockInterface stock)) return;
+        stock.commitPage();
+        gm.replaceBundle(stock.getBundleType(), stock.getItems());
+        contents.saveAll();
+        InfoUtils.info((Player) e.getPlayer(), String.format("%s 아이템 %d개를 저장했어요.", stock.getBundleType().getKor(), stock.getItems().size()));
     }
 
     @EventHandler
@@ -77,6 +91,7 @@ public class GachaListener implements Listener {
             String value = click.getPersistentDataContainer().get(KeyUtils.get("gacha"), PersistentDataType.STRING);
             if (value == null) return;
             BundleType type = BundleType.valueOf(value);
+            if (!Perms.admin(p, "gacha")) return;
             p.openInventory(new GachaStockInterface(plugin, type, gm).getInventory());
             p.playSound(p, Sound.ENTITY_ARROW_HIT_PLAYER, 1.0f, 1.0f);
             p.updateInventory();
@@ -104,21 +119,30 @@ public class GachaListener implements Listener {
         try {
             BundleType grade = BundleType.valueOf(value);
             e.setCancelled(true); // some bundles are placeable blocks
-            if (this.Random(p, grade)) item.subtract();
+            Gacha gacha = gm.getRandomItem(grade);
+            if (gacha == null) {
+                InfoUtils.error(p, "현재 등록된 아이템이 없어요! 관리자에게 문의하세요.");
+                return;
+            }
+            item.subtract();
+            new GachaRollInterface(plugin, grade, gacha, gm.getPool(grade), () -> reward(p, grade, gacha)).open(p);
         } catch (IllegalArgumentException err) {
             plugin.getSLF4JLogger().error("Bundle type setting error : {}", value, err);
             InfoUtils.error(p, "문제가 발생했습니다. 관리자에게 문의하세요.");
         }
     }
-    /** @return false if nothing was given. */
-    private boolean Random(@NotNull Player p, @NotNull BundleType type) {
-        Gacha gacha = gm.getRandomItem(type);
-        if (gacha == null) {
-            InfoUtils.error(p, "현재 등록된 아이템이 없어요! 관리자에게 문의하세요.");
-            return false;
-        }
+    /** Closing the opening window early skips straight to the result. */
+    @EventHandler
+    public void skipRoll(InventoryCloseEvent e) {
+        if (e.getInventory().getHolder() instanceof GachaRollInterface roll) roll.finish((Player) e.getPlayer());
+    }
+
+    private void reward(@NotNull Player p, @NotNull BundleType type, @NotNull Gacha gacha) {
         GachaGrade grade = gacha.getGrade();
-        InventoryHelper.giveItemOrKeep(p, gacha.getItem());
+        InventoryHelper.giveItemOrKeep(p, cosmeticTags.decorate(gacha.getItem()));
+        if (grade == GachaGrade.LEGENDARY || grade == GachaGrade.ULTIMATE)
+            ProxyBukkit.broadcast(ColorUtils.chat(String.format("%s &f%s&7님이 %s&7에서 %s%s &f%s&7을(를) 뽑았어요!",
+                    Alert.XmasLegacy, p.getName(), type.getKor(), grade.getColor(), grade.getKey(), gacha.getKey())));
         switch (grade) {
             case NORMAL, RARE -> InfoUtils.info(p, "아이템을 획득하였습니다! " + grade.getColor() + grade.name() + "[" + gacha.getKey() + "]");
             case MYTHIC -> {
@@ -160,6 +184,5 @@ public class GachaListener implements Listener {
                    		p.sendMessage(ColorUtils.chat(msg));
                    	}
                    }
-                   return true;
     }
 }

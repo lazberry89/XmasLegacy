@@ -6,7 +6,6 @@ import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.inventory.ItemStack;
-import org.lazberry.xmaslegacy.utils.ParseEnum;
 import org.lazberry.xmaslegacy.utils.InventorySerializer;
 import org.lazberry.xmaslegacy.XmasLegacy;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
@@ -64,14 +63,13 @@ public class GachaContentsConfig implements Initiator {
     String path = "gacha." + type.name() + "." + gacha.getKey() + ".";
         config.set(path + "item", InventorySerializer.serializeContents(gacha.getItem()));
         config.set(path + "grade", gacha.getGrade().name());
-        config.set(path + "chance", gacha.getChance());
     }
 
     public void saveSync() {
         synchronized (this) {
             config.set("gacha", null);
             for (BundleType type : BundleType.values())
-            	gm.getAllSortedByChance(type).forEach(gacha -> setInfo(type, gacha));
+            	gm.getAllSorted(type).forEach(gacha -> setInfo(type, gacha));
 
             try {
                 config.save(file);
@@ -112,9 +110,7 @@ public class GachaContentsConfig implements Initiator {
 			if (resultItem == null)
 				resultItem = new ItemStack(Material.BARRIER);
 
-			GachaGrade grade = ParseEnum.of(GachaGrade.class).parseOrDefault(section.getString(key + ".grade"), GachaGrade.NORMAL);
-			double chance = section.getDouble(key + ".chance", 0.0);
-			gm.addGacha(key, resultItem, grade, chance, type);
+			gm.addGacha(key, resultItem, type); // the bundle decides the grade; old "grade"/"chance" entries are ignored
 		}
 	}
 

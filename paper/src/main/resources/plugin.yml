@@ -6,7 +6,7 @@ api-version: '1.21.11'
 load: POSTWORLD
 depend: [floodgate, WorldEdit]
 # Names are case-sensitive. Multiverse-Core first: saved positions in its worlds cannot be read before it loads them.
-softdepend: [XmasEnchants, Oraxen, UltimateAdvancementAPI, LuckPerms, HuskSync, Multiverse-Core, packetevents, PlaceholderAPI, TAB]
+softdepend: [XmasEnchants, Oraxen, UltimateAdvancementAPI, LuckPerms, HuskSync, Multiverse-Core, packetevents, TAB]
 commands:
   문의: #0
     usage: /문의 <내용>

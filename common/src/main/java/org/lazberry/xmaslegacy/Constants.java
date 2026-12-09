@@ -13,6 +13,9 @@ public class Constants {
 
 	public static final int ID_LENGTH = 8;
 
+	/** Backends publish "uuid componentJson" here; the proxy draws the network tab list from it. */
+	public static final String TAB_NAME_CHANNEL = "xmas:tab-name";
+
 	public static final int BAG_SIZE = 27;
 	public static final int FREE_COOKIE_COUNT = 10;
 

@@ -38,7 +38,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Shows each player's alias above their head with a client-side TextDisplay riding them, and the alias in the tab list.
+ * Shows each player's alias above their head with a client-side TextDisplay riding them. The tab list is drawn by the proxy (see TabNamePublisher).
  * The display never exists on the server, so it cannot block teleports the way a real passenger does: it is spawned
  * for a viewer right after that viewer is sent the player, and destroyed with them.
  * Vanilla nametags are hidden by TAB (invisible-nametags) where TAB runs, else by a client-side team sent here.
@@ -56,7 +56,6 @@ public class AliasNameTags implements Initiator, Listener {
 	private final boolean tabHidesNametags = Bukkit.getPluginManager().getPlugin("TAB") != null;
 	private PacketListenerCommon packets;
 	private BukkitTask poll;
-	private Object placeholder;
 
 	private static final class Tag {
 		final int id = Bukkit.getUnsafe().nextEntityId();
@@ -79,11 +78,6 @@ public class AliasNameTags implements Initiator, Listener {
 		Bukkit.getPluginManager().registerEvents(this, XmasLegacy.getInstance());
 		Bukkit.getOnlinePlayers().forEach(this::add); // plugin reload: displays appear as players are re-sent
 		poll = Bukkit.getScheduler().runTaskTimer(XmasLegacy.getInstance(), this::refresh, 1L, 2L);
-		if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
-			AliasPlaceholder expansion = new AliasPlaceholder(um);
-			expansion.register();
-			placeholder = expansion;
-		}
 	}
 
 	@Override
@@ -92,7 +86,6 @@ public class AliasNameTags implements Initiator, Listener {
 		PacketEvents.getAPI().getEventManager().unregisterListener(packets);
 		HandlerList.unregisterAll(this);
 		if (poll != null) poll.cancel();
-		if (placeholder instanceof AliasPlaceholder expansion) expansion.unregister();
 		int[] ids = tags.values().stream().mapToInt(t -> t.id).toArray();
 		if (ids.length > 0) Bukkit.getOnlinePlayers().forEach(v -> send(v, new WrapperPlayServerDestroyEntities(ids)));
 		tags.clear();
@@ -145,7 +138,6 @@ public class AliasNameTags implements Initiator, Listener {
 		boolean sneaking = p.isSneaking();
 		String state = name + '\n' + hidden + sneaking;
 		if (state.equals(tag.state)) return false;
-		boolean renamed = !tag.state.startsWith(name + '\n');
 		tag.state = state;
 		tag.meta = List.of(
 				new EntityData<>(11, EntityDataTypes.VECTOR3F, new Vector3f(0f, HEIGHT, 0f)),         // translation
@@ -153,7 +145,6 @@ public class AliasNameTags implements Initiator, Listener {
 				new EntityData<>(23, EntityDataTypes.ADV_COMPONENT, hidden ? Component.empty() : Component.text(name, NamedTextColor.WHITE)),
 				new EntityData<>(25, EntityDataTypes.INT, hidden ? 0 : VANILLA_BACKGROUND),          // background
 				new EntityData<>(27, EntityDataTypes.BYTE, sneaking ? (byte) 0 : SEE_THROUGH));      // like vanilla: sneaking hides it behind walls
-		if (renamed && !tabHidesNametags) p.playerListName(Component.text(name)); // TAB servers use %xmaslegacy_name%
 		return true;
 	}
 
