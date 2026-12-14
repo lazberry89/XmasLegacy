@@ -23,8 +23,8 @@ public class SinManager {
 
     public void addSinPoints(Player player, int point) {
         var user = userManager.getUser(player.getUniqueId());
-        if (user == null) UserHandler.loadUser();
-        else
+        if (user == null) UserHandler.loadUser(player, true);
+        else handleUserByLevel(player, user, point);
     }
 
     private void handleUserByLevel(Player player, User user, int points) {

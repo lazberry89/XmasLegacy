@@ -36,7 +36,6 @@ public class InitiateUtils implements LrfInitializer {
 		ServerTransfer.setPm(pm);
 		ServerTransfer.setUm(um);
 		UserHandler.setUs(us);
-		UserHandler.setPfm(pfm);
 		InventoryHelper.setBm(bm);
 		InventoryHelper.setMailbox(mailbox);
 	}
