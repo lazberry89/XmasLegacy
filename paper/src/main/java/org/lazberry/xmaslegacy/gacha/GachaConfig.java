@@ -2,9 +2,7 @@ package org.lazberry.xmaslegacy.gacha;
 
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
-import org.bukkit.Material;
 import org.bukkit.configuration.file.YamlConfiguration;
-import org.lazberry.xmaslegacy.utils.ParseEnum;
 import org.lazberry.xmaslegacy.utils.ConfigBuilder;
 import org.lazberry.xmaslegacy.XmasLegacy;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
@@ -55,12 +53,6 @@ public class GachaConfig implements Initiator {
 
     public void applySettings() {
         var builder = ConfigBuilder.of(config);
-        var parser = ParseEnum.of(Material.class);
-        gm.setBundle(parser.parse(builder.getValue("general-bundle", "BUNDLE")));
-        gm.setHigh_end(parser.parse(builder.getValue("high-bundle", "CHEST")));
-        gm.setChromatic_bundle(parser.parse(builder.getValue("chromatic-bundle", "ENDER_CHEST")));
-        gm.setChromatic_chest(parser.parse(builder.getValue("chromatic-chest", "SHULKER_BOX")));
-        gm.setChromatic_box(parser.parse(builder.getValue("chromatic-box", "DRAGON_EGG")));
         gm.setOwnGradeBoost(config.getDouble("own-grade-boost", 1.5));
         for (GachaGrade grade : GachaGrade.values())
             gm.setGradeChance(grade, config.getDouble("grade-chance." + grade.name(), grade.getDefaultChance()));
@@ -68,11 +60,6 @@ public class GachaConfig implements Initiator {
 
     private void createDefaultConfig() {
         config = ConfigBuilder.of(file)
-                .setDefault("general-bundle", "BUNDLE")
-                .setDefault("high-bundle", "CHEST")
-                .setDefault("chromatic-bundle", "ENDER_CHEST")
-                .setDefault("chromatic-chest", "SHULKER_BOX")
-                .setDefault("chromatic-box", "DRAGON_EGG")
                 .setDefault("own-grade-boost", 1.5)
                 .setDefault("grade-chance.NORMAL", GachaGrade.NORMAL.getDefaultChance())
                 .setDefault("grade-chance.RARE", GachaGrade.RARE.getDefaultChance())

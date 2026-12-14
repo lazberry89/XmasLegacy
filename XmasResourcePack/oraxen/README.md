@@ -180,3 +180,43 @@ Oraxen 필수 텍스처입니다. 두 군데에 쓰입니다.
 - 글리프 높이(8)에 맞춰 8×8로 직접 찍었습니다. 1픽셀 = GUI 1픽셀이라 줄어들며 뭉개지지 않습니다. 아이템으로 쓰일 때는 그대로 확대되어 보입니다.
 - `required.yml`은 수정하면 Oraxen이 다시 만들어 버리므로 건드리지 않습니다. 이미지 파일만 바꿉니다.
 - 원본과 스크립트: `design/menu/exit_icon_x8.png`, `exit_x8.py` (다른 시안: `exit_icon.png` 눈 버튼, `exit_icon_power.png` 전원, `exit_icon_x.png` 16px X)
+
+## 치장품
+
+| 파일 | 서버에 넣을 위치 |
+|---|---|
+| `items/xmaslegacy_cosmetics.yml` | `plugins/Oraxen/items/` |
+| `pack/models/xmaslegacy/cosmetics/` | `plugins/Oraxen/pack/models/xmaslegacy/cosmetics/` |
+| `pack/textures/xmaslegacy/cosmetics/` | `plugins/Oraxen/pack/textures/xmaslegacy/cosmetics/` |
+| `hmccosmetics/cosmetics.yml` | `plugins/HMCCosmetics/cosmetics/defaultcosmetics.yml`에 이어 붙임 |
+| `hmccosmetics/menu_<이름>.yml` | `plugins/HMCCosmetics/menus/defaultmenu_<이름>.yml`의 `items:`에 이어 붙임 |
+
+1. `/oraxen reload all`을 먼저, `/cosmetics reload`를 나중에 실행합니다. 순서가 바뀌면 새 치장이 메뉴에 안 보입니다.
+2. 우클릭 해금용으로 `plugins/XmasLegacy/cosmetic-tags.yml`의 `oraxen:` 아래에 `christmas_hat: christmas_hat`처럼 ID를 추가하고 재시작합니다. 또는 아이템을 들고 `/gacha cosmetictag <ID>`를 실행합니다.
+
+- 원본과 생성 스크립트: `design/cosmetics/` (`python build.py [ID ...]`)
+- 머리 표시 배율이 1.6이면 모델 1유닛 = 스킨 1픽셀이고, 머리는 모델 좌표 4~12에 놓입니다.
+- 등 장식은 착용자에게만 보이는 `<ID>_firstperson` 모델이 따로 필요합니다. 없으면 어깨끈과 짐이 1인칭 시야를 가립니다.
+- 움직이는 치장(`snow_cloud`, `campfire_hat`, `star_jar_pack` 등 `.mcmeta`가 있는 것)은 프레임을 세로로 쌓은 텍스처와 `.png.mcmeta`로 동작합니다. 두 파일을 항상 같이 옮깁니다. 뒤에 추가한 묶음의 모델은 `design/cosmetics/winter_set.py`, `winter_set2.py` ~ `winter_set9.py`에 있습니다. 최상급인 얼음 뿔(`icicle_horns`), 얼음 장미(`frozen_rose`), 얼음 왕관(`ice_crown`)은 `design/cosmetics/frost_set.py`가 만들고, 예전 모델은 `design/cosmetics/v1/`에 있습니다.
+
+## 장비 스킨
+
+한 세트는 검, 도끼, 곡괭이, 삽, 괭이 5종이고, 지금 서리(`frost`), 캔디케인(`candy`), 마그마(`magma`), 호랑가시(`holly`), 달빛(`moon`), 진저브레드(`ginger`), 오로라(`aurora`), 핑크 하트(`heart`), 곰인형(`teddy`), 토끼 인형(`bunny`), 벚꽃(`sakura`), 고양이 인형(`cat`), 루돌프(`rudolph`), 인어(`mermaid`), 딸기 케이크(`cake`) 세트가 있습니다. 치장품(HMCCosmetics)이 아니라 도구의 겉모습이라 `cosmetic-tags.yml`에는 넣지 않습니다.
+
+| 파일 | 서버에 넣을 위치 (main과 wild 둘 다) |
+|---|---|
+| `items/xmaslegacy_equipment.yml` | `plugins/Oraxen/items/` |
+| `pack/models/xmaslegacy/equipment/` | `plugins/Oraxen/pack/models/xmaslegacy/equipment/` |
+| `pack/textures/xmaslegacy/equipment/` | `plugins/Oraxen/pack/textures/xmaslegacy/equipment/` |
+| `pack/textures/gacha/`, `pack/models/gacha/` (장비 스킨 상자) | `plugins/Oraxen/pack/`의 같은 위치 |
+
+- 양쪽에서 `/oraxen reload all`을 실행합니다. 한쪽에만 있으면 다른 서버로 들고 갔을 때 모델이 깨집니다.
+- 실제 도구에 입힌 모습 확인: `/minecraft:give @s diamond_pickaxe[item_model="oraxen:frost_pickaxe"]`
+- 유저는 `<세트>_equipment_ticket`(예: 오로라 장비 획득권)을 들고 인벤토리 안의 도구 위에 클릭해서 입힙니다. 획득권 1장이 쓰이고, 다른 세트 획득권으로 덮어씌울 수 있습니다. 코드: `skin/EquipmentSkinListener.java`
+- 획득권은 `xmaslegacy:equipment_skin` 태그로 세트를 알아내고, `<세트>_<도구>` Oraxen 아이템이 있으면 변환 가능한 도구로 봅니다. 세트를 추가할 때 코드는 고치지 않아도 됩니다.
+- 장비 스킨 상자(`/gacha bundle equipment_skin`)는 `/gacha inv`의 "장비 스킨 상자"에 넣은 아이템만 같은 확률로 나오고, 다른 번들과 섞이지 않습니다. 내용물은 서버마다 따로 저장됩니다.
+- 크리에이티브 모드에서는 획득권이 작동하지 않습니다(클라이언트가 아이템을 직접 옮겨 복제됨). Oraxen 무기에도 쓸 수 없습니다.
+- Oraxen의 `skin` 메커닉은 Oraxen 아이템에만 입힐 수 있어 바닐라 도구에는 쓸 수 없습니다.
+- 나머지 세트의 검, 도끼, 삽, 괭이는 `build.py`의 같은 틀(`sword`, `axe`, `shovel`, `hoe`)에 재질과 작은 무늬만 바꿔 만듭니다. 큰 부착물은 붙이지 않고, 품질은 서리보다 낮게 둡니다. 예전 모델은 모두 `design/equipment/v1/`에 있습니다.
+- 서리 세트는 최상급(크로마틱 히든 꾸러미)용이라 `design/equipment/frost.py`가 따로 만듭니다. 얼음은 움직이는 텍스처라 `frost_*_ice.png`와 `.png.mcmeta`를 함께 올려야 합니다. 예전 모델은 `design/equipment/v1/`에 있습니다.
+- 원본과 생성 스크립트: `design/equipment/` (`python build.py [ID ...]`). 새 세트는 `SETS`와 `TICKETS`에 추가하면 `items/xmaslegacy_equipment.yml`까지 다시 만들어집니다.

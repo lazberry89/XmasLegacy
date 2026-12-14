@@ -15,6 +15,7 @@ import org.lazberry.xmaslegacy.utils.InventorySerializer;
 import java.io.File;
 import java.io.IOException;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
@@ -51,7 +52,7 @@ public class GoodsConfig implements Initiator {
 		this.config = YamlConfiguration.loadConfiguration(file);
 	}
 
-	public void saveSync(Map<String, Goods> values) {
+	public void saveSync(Map<String, Goods> values, Map<String, List<String>> sets) {
 		synchronized (this) {
 			var builder = ConfigBuilder.create();
 			for (var goods : values.values()) {
@@ -59,7 +60,10 @@ public class GoodsConfig implements Initiator {
 				builder.set(path + "item", InventorySerializer.serializeContents(goods.getItem()));
 				builder.set(path + "initial-price", goods.getInitialPrice());
 				builder.set(path + "change_name", goods.isChangeName());
+				builder.set(path + "display-name", goods.getDisplayName());
+				builder.set(path + "stock", goods.getStock());
 			}
+			sets.forEach((name, goods) -> builder.set("sets." + name, goods));
 			this.config = builder.save(file).build();
 		}
 	}
@@ -86,14 +90,28 @@ public class GoodsConfig implements Initiator {
 				int price = config.getInt(path + "initial-price");
 				boolean changeName = config.getBoolean(path + "change_name", false);
 				Goods g = new Goods(key, item[0], price, changeName);
+				g.setDisplayName(config.getString(path + "display-name", key));
+				g.setStock(config.getInt(path + "stock", Goods.UNLIMITED)); // none saved: made before stock, unlimited
 				result.put(key, g);
 			}
 			return result;
 		}
 	}
 
-	public CompletableFuture<Void> saveAsync(Map<String, Goods> values) {
-		return CompletableFuture.runAsync(() -> saveSync(values));
+	/** Set name to the names of its goods, in order. */
+	public Map<String, List<String>> loadSets() {
+		synchronized (this) {
+			ConfigurationSection section = config.getConfigurationSection("sets");
+			if (section == null) return new HashMap<>();
+
+			Map<String, List<String>> result = new HashMap<>();
+			for (String name : section.getKeys(false)) result.put(name, List.copyOf(section.getStringList(name)));
+			return result;
+		}
+	}
+
+	public CompletableFuture<Void> saveAsync(Map<String, Goods> values, Map<String, List<String>> sets) {
+		return CompletableFuture.runAsync(() -> saveSync(values, sets));
 	}
 
 	public CompletableFuture<Map<String, Goods>> loadAsync() {

@@ -18,8 +18,10 @@ import org.lazberry.xmaslegacy.utils.ParseEnum;
 import java.io.File;
 import java.io.IOException;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
 
 @Slf4j
 @Components.Exclude(type = ServerType.LOBBY)
@@ -60,7 +62,7 @@ public class ShowCaseConfig implements Initiator {
 			for (var s : showcases.values()) {
 				if (s.getBaseLocation() == null || s.getFace() == null) continue;
 
-				String path = "showcases." + s.getGoods().getName() + ".";
+				String path = "showcases." + s.getId() + ".";
 				Location loc = s.getBaseLocation();
 				builder.set(path + "location", loc);
 				builder.set(path + "face", s.getFace().name());
@@ -69,7 +71,7 @@ public class ShowCaseConfig implements Initiator {
 		}
 	}
 
-	public Map<String, ShowCase> loadSync(Map<String, Goods> goodsMap) {
+	public Map<String, ShowCase> loadSync(Function<String, List<Goods>> choicesOf) {
 		synchronized (this) {
 			ConfigurationSection section = this.config.getConfigurationSection("showcases");
 			if (section == null) return new HashMap<>();
@@ -80,12 +82,12 @@ public class ShowCaseConfig implements Initiator {
 
 				Location loc = config.getLocation(path + "location");
 				BlockFace face = ParseEnum.of(BlockFace.class).parse(config.getString(path + "face"));
-				Goods goods = goodsMap.get(s);
-				if (loc == null || face == null || goods == null) {
+				List<Goods> choices = choicesOf.apply(s);
+				if (loc == null || face == null || choices.isEmpty()) {
 					log.error("Failed to load showcase section {}.", s);
 					continue;
 				}
-				ShowCase showCase = new ShowCase(goods, loc, face);
+				ShowCase showCase = new ShowCase(s, choices, loc, face);
 				var chunk = loc.getChunk();
 				if (!chunk.isLoaded()) chunk.load();
 				showCase.spawnShowcase(loc);

@@ -28,6 +28,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 /**
  * Player-chosen display names, applied after an admin approves them.
@@ -73,24 +74,40 @@ public class AliasManager extends JedisPubSub implements Initiator {
 	// ---- player side -------------------------------------------------------------------------------------------
 
 	public void submit(@NotNull Player p, @NotNull String alias) {
+		submit(p, alias, problem -> InfoUtils.error(p, problem), () -> {});
+	}
+
+	/**
+	 * @param onRefused gets why the alias was refused (rules, bad words, taken, or a DB failure), on the main thread
+	 * @param onAccepted runs on the main thread once the request is stored; the player is also told in chat
+	 */
+	public void submit(@NotNull Player p, @NotNull String alias, @NotNull Consumer<String> onRefused, @NotNull Runnable onAccepted) {
 		String problem = AliasRules.problem(alias);
 		if (problem == null && rules.checkBadWords(alias)) problem = "사용할 수 없는 단어가 포함되어 있습니다.";
 		if (problem != null) {
-			InfoUtils.error(p, problem);
+			onRefused.accept(problem);
 			return;
 		}
 		UUID uuid = p.getUniqueId();
 		String name = p.getName();
 		async(() -> {
-			if (repo.isTaken(alias, uuid)) {
-				sync(() -> InfoUtils.error(p, "&6{}&f은(는) 이미 다른 사람이 사용 중이거나 신청한 별칭입니다.", alias));
-				return;
+			try {
+				if (repo.isTaken(alias, uuid)) {
+					sync(() -> onRefused.accept("&6" + alias + "&c은(는) 이미 다른 사람이 사용 중이거나 신청한 별칭입니다."));
+					return;
+				}
+				long id = repo.submit(uuid, name, alias);
+				pending.put(uuid, true);
+				JedisService.publish(CHANNEL, "NEW:" + id + ":" + name + ":" + alias);
+				sync(() -> {
+					onAccepted.run();
+					InfoUtils.info(p, "별칭 &6{}&f 신청이 접수되었습니다. 관리자 승인 후 적용됩니다.", alias);
+				});
+			} catch (Exception e) {
+				log.error("Alias submit failed", e);
+				sync(() -> onRefused.accept("별칭 신청에 실패했습니다. 잠시 후 다시 시도해주세요."));
 			}
-			long id = repo.submit(uuid, name, alias);
-			pending.put(uuid, true);
-			JedisService.publish(CHANNEL, "NEW:" + id + ":" + name + ":" + alias);
-			sync(() -> InfoUtils.info(p, "별칭 &6{}&f 신청이 접수되었습니다. 관리자 승인 후 적용됩니다.", alias));
-		}, p, "별칭 신청에 실패했습니다. 잠시 후 다시 시도해주세요.");
+		}, null, null);
 	}
 
 	/** Loads the pending state and tells the player about reviews made while they were away. Call on join. */

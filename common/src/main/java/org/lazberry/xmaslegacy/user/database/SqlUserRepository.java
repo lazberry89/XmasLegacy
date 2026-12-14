@@ -56,7 +56,8 @@ public class SqlUserRepository extends DatabaseProcessor implements UserReposito
 				"isMobile BOOLEAN, " +
 				"availablePrefix TEXT, " +
 				"equipPrefix VARCHAR(50), " +
-				"quests TEXT" +
+				"quests TEXT, " +
+				"eula BOOLEAN DEFAULT FALSE" +
 				");";
 
 		try (Connection conn = getConnection()) {
@@ -136,6 +137,7 @@ public class SqlUserRepository extends DatabaseProcessor implements UserReposito
 		requiredColumns.put("availablePrefix", "TEXT");
 		requiredColumns.put("equipPrefix", "VARCHAR(50)");
 		requiredColumns.put("quests", "TEXT");
+		requiredColumns.put("eula", "BOOLEAN DEFAULT FALSE");
 		return requiredColumns;
 	}
 
@@ -184,6 +186,7 @@ public class SqlUserRepository extends DatabaseProcessor implements UserReposito
 				loadedUser.setIcingState(getIntSafe(rs, "icingState", 100));
 				loadedUser.setShowBoard(getBooleanSafe(rs, "showBoard", true));
 				loadedUser.setMobile(getBooleanSafe(rs, "isMobile", false));
+				loadedUser.setEula(getBooleanSafe(rs, "eula", false));
 
 				String prefixJson = getStringSafe(rs, "availablePrefix", null);
 				if (prefixJson != null && !prefixJson.isEmpty()) {
@@ -225,8 +228,8 @@ public class SqlUserRepository extends DatabaseProcessor implements UserReposito
 
 	@Override
 	public void saveUser(@NotNull User user) {
-		String sql = "REPLACE INTO users (uuid, name, alias, role, dollars, inquireCount, playTime, Exp, roleExp, sinPoints, level, isNewUser, wantsCookie, tier, mastery, isImmuneToIcing, icingState, showBoard, isMobile, availablePrefix, equipPrefix, quests) " +
-				"VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+		String sql = "REPLACE INTO users (uuid, name, alias, role, dollars, inquireCount, playTime, Exp, roleExp, sinPoints, level, isNewUser, wantsCookie, tier, mastery, isImmuneToIcing, icingState, showBoard, isMobile, availablePrefix, equipPrefix, quests, eula) " +
+				"VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
 		try (Connection conn = getConnection();
 		     PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -259,6 +262,7 @@ public class SqlUserRepository extends DatabaseProcessor implements UserReposito
 				pstmt.setNull(21, java.sql.Types.VARCHAR);
 			}
 			pstmt.setString(22, GSON.toJson(user.getQuests()));
+			pstmt.setBoolean(23, user.isEula());
 
 			pstmt.executeUpdate();
 		} catch (SQLException e) {

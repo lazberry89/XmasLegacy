@@ -1,5 +1,6 @@
 package org.lazberry.xmaslegacy.gacha;
 
+import net.kyori.adventure.text.Component;
 import org.bukkit.inventory.EquipmentSlot;
 import org.lazberry.xmaslegacy.utils.InventoryHelper;
 import org.lazberry.xmaslegacy.utils.Perms;
@@ -56,7 +57,10 @@ public class GachaListener implements Listener {
         }
         e.setCancelled(true);
         Player p = (Player) e.getWhoClicked();
-        if (raw == GachaStockInterface.PREV_SLOT) stock.turn(-1);
+        if (raw == GachaStockInterface.PREV_SLOT && stock.isFirstPage())
+            // Next tick: switching windows inside a click event can desync items. The close event saves the stock.
+            plugin.getServer().getScheduler().runTask(plugin, () -> p.openInventory(new BundleTypeInterface(gm).getInventory()));
+        else if (raw == GachaStockInterface.PREV_SLOT) stock.turn(-1);
         else if (raw == GachaStockInterface.NEXT_SLOT) stock.turn(1);
         else return;
         p.playSound(p, Sound.ITEM_BOOK_PAGE_TURN, 1.0f, 1.0f);
@@ -125,7 +129,11 @@ public class GachaListener implements Listener {
                 return;
             }
             item.subtract();
-            new GachaRollInterface(plugin, grade, gacha, gm.getPool(grade), () -> reward(p, grade, gacha)).open(p);
+            Runnable reward = () -> reward(p, grade, gacha);
+            GachaRollInterface roll = grade == BundleType.EQUIPMENT_SKIN
+                    ? new EquipmentRollInterface(plugin, grade, gacha, gm.getPool(grade), reward)
+                    : new GachaRollInterface(plugin, grade, gacha, gm.getPool(grade), reward);
+            roll.open(p);
         } catch (IllegalArgumentException err) {
             plugin.getSLF4JLogger().error("Bundle type setting error : {}", value, err);
             InfoUtils.error(p, "문제가 발생했습니다. 관리자에게 문의하세요.");
@@ -140,6 +148,10 @@ public class GachaListener implements Listener {
     private void reward(@NotNull Player p, @NotNull BundleType type, @NotNull Gacha gacha) {
         GachaGrade grade = gacha.getGrade();
         InventoryHelper.giveItemOrKeep(p, cosmeticTags.decorate(gacha.getItem()));
+        if (type.isSeparate()) {
+            InfoUtils.info(p, Component.text("장비 스킨 상자에서 ").append(gacha.getItem().effectiveName()).append(Component.text("을(를) 뽑았어요!")));
+            return;
+        }
         if (grade == GachaGrade.LEGENDARY || grade == GachaGrade.ULTIMATE)
             ProxyBukkit.broadcast(ColorUtils.chat(String.format("%s &f%s&7님이 %s&7에서 %s%s &f%s&7을(를) 뽑았어요!",
                     Alert.XmasLegacy, p.getName(), type.getKor(), grade.getColor(), grade.getKey(), gacha.getKey())));

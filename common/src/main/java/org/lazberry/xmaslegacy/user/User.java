@@ -65,6 +65,8 @@ public class User {
 	private int icingState = 100;
 	private boolean showBoard = true;
 	private QuestData quests = QuestData.create();
+	/** Agreed to the terms and the server rules; MAIN keeps the player locked until then. */
+	private boolean eula = false;
 
     public User(UUID uuid, Role role, String name) {
         this.uniqueId = uuid;

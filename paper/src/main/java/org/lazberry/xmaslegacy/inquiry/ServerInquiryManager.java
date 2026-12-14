@@ -44,6 +44,12 @@ public class ServerInquiryManager extends AbstractInquirySubscriber implements I
         unsubscribeJedisService(this);
     }
 
+    /** Seconds until the player may send again; 0 when they may now. */
+    public long cooldownSeconds(Player player) {
+        var uuid = player.getUniqueId();
+        return inquiryManager.canInquire(uuid) ? 0 : Math.max(1, inquiryManager.getInquiryCooldown(uuid));
+    }
+
     public void sendInquiry(Player player, String message) {
         var uuid = player.getUniqueId();
         if (inquiryManager.canInquire(uuid)) {

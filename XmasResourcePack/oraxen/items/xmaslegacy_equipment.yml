@@ -1,0 +1,786 @@
+gacha_equipment:
+  itemname: "<white>gacha_equipment"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: gacha/gacha_equipment
+
+frost_sword:
+  itemname: "<white>서리 검"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/frost_sword
+
+frost_axe:
+  itemname: "<white>서리 도끼"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/frost_axe
+
+frost_pickaxe:
+  itemname: "<white>서리 곡괭이"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/frost_pickaxe
+
+frost_shovel:
+  itemname: "<white>서리 삽"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/frost_shovel
+
+frost_hoe:
+  itemname: "<white>서리 괭이"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/frost_hoe
+
+frost_equipment_ticket:
+  itemname: "<gradient:#6ff2e6:#eafaff:#6fb4ff><bold>서리 장비 획득권"
+  lore:
+    - "<!i><gray>인벤토리에서 획득권을 들고 도구 위에 클릭하면"
+    - "<!i><gray>그 도구가 <white>서리<gray> 스킨으로 바뀌어요."
+    - "<!i><dark_gray>검, 도끼, 곡괭이, 삽, 괭이에 쓸 수 있어요."
+  material: PAPER
+  PersistentData:
+    - type: STRING
+      key: "xmaslegacy:equipment_skin"
+      value: frost
+  Pack:
+    generate_model: true
+    parent_model: item/generated
+    textures:
+      - xmaslegacy/equipment/ticket_frost
+
+candy_sword:
+  itemname: "<white>캔디케인 검"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/candy_sword
+
+candy_axe:
+  itemname: "<white>캔디케인 도끼"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/candy_axe
+
+candy_pickaxe:
+  itemname: "<white>캔디케인 곡괭이"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/candy_pickaxe
+
+candy_shovel:
+  itemname: "<white>캔디케인 삽"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/candy_shovel
+
+candy_hoe:
+  itemname: "<white>캔디케인 괭이"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/candy_hoe
+
+candy_equipment_ticket:
+  itemname: "<gradient:#ff4d5e:#ffffff:#ff4d5e><bold>캔디케인 장비 획득권"
+  lore:
+    - "<!i><gray>인벤토리에서 획득권을 들고 도구 위에 클릭하면"
+    - "<!i><gray>그 도구가 <white>캔디케인<gray> 스킨으로 바뀌어요."
+    - "<!i><dark_gray>검, 도끼, 곡괭이, 삽, 괭이에 쓸 수 있어요."
+  material: PAPER
+  PersistentData:
+    - type: STRING
+      key: "xmaslegacy:equipment_skin"
+      value: candy
+  Pack:
+    generate_model: true
+    parent_model: item/generated
+    textures:
+      - xmaslegacy/equipment/ticket_candy
+
+magma_sword:
+  itemname: "<white>마그마 검"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/magma_sword
+
+magma_axe:
+  itemname: "<white>마그마 도끼"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/magma_axe
+
+magma_pickaxe:
+  itemname: "<white>마그마 곡괭이"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/magma_pickaxe
+
+magma_shovel:
+  itemname: "<white>마그마 삽"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/magma_shovel
+
+magma_hoe:
+  itemname: "<white>마그마 괭이"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/magma_hoe
+
+magma_equipment_ticket:
+  itemname: "<gradient:#ff4a1f:#ff9a2e:#ffe066><bold>마그마 장비 획득권"
+  lore:
+    - "<!i><gray>인벤토리에서 획득권을 들고 도구 위에 클릭하면"
+    - "<!i><gray>그 도구가 <white>마그마<gray> 스킨으로 바뀌어요."
+    - "<!i><dark_gray>검, 도끼, 곡괭이, 삽, 괭이에 쓸 수 있어요."
+  material: PAPER
+  PersistentData:
+    - type: STRING
+      key: "xmaslegacy:equipment_skin"
+      value: magma
+  Pack:
+    generate_model: true
+    parent_model: item/generated
+    textures:
+      - xmaslegacy/equipment/ticket_magma
+
+holly_sword:
+  itemname: "<white>호랑가시 검"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/holly_sword
+
+holly_axe:
+  itemname: "<white>호랑가시 도끼"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/holly_axe
+
+holly_pickaxe:
+  itemname: "<white>호랑가시 곡괭이"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/holly_pickaxe
+
+holly_shovel:
+  itemname: "<white>호랑가시 삽"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/holly_shovel
+
+holly_hoe:
+  itemname: "<white>호랑가시 괭이"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/holly_hoe
+
+holly_equipment_ticket:
+  itemname: "<gradient:#4fc46a:#e9ffe6:#ff5560><bold>호랑가시 장비 획득권"
+  lore:
+    - "<!i><gray>인벤토리에서 획득권을 들고 도구 위에 클릭하면"
+    - "<!i><gray>그 도구가 <white>호랑가시<gray> 스킨으로 바뀌어요."
+    - "<!i><dark_gray>검, 도끼, 곡괭이, 삽, 괭이에 쓸 수 있어요."
+  material: PAPER
+  PersistentData:
+    - type: STRING
+      key: "xmaslegacy:equipment_skin"
+      value: holly
+  Pack:
+    generate_model: true
+    parent_model: item/generated
+    textures:
+      - xmaslegacy/equipment/ticket_holly
+
+moon_sword:
+  itemname: "<white>달빛 검"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/moon_sword
+
+moon_axe:
+  itemname: "<white>달빛 도끼"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/moon_axe
+
+moon_pickaxe:
+  itemname: "<white>달빛 곡괭이"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/moon_pickaxe
+
+moon_shovel:
+  itemname: "<white>달빛 삽"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/moon_shovel
+
+moon_hoe:
+  itemname: "<white>달빛 괭이"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/moon_hoe
+
+moon_equipment_ticket:
+  itemname: "<gradient:#8fa2ff:#cfd6ff:#ffe9a3><bold>달빛 장비 획득권"
+  lore:
+    - "<!i><gray>인벤토리에서 획득권을 들고 도구 위에 클릭하면"
+    - "<!i><gray>그 도구가 <white>달빛<gray> 스킨으로 바뀌어요."
+    - "<!i><dark_gray>검, 도끼, 곡괭이, 삽, 괭이에 쓸 수 있어요."
+  material: PAPER
+  PersistentData:
+    - type: STRING
+      key: "xmaslegacy:equipment_skin"
+      value: moon
+  Pack:
+    generate_model: true
+    parent_model: item/generated
+    textures:
+      - xmaslegacy/equipment/ticket_moon
+
+ginger_sword:
+  itemname: "<white>진저브레드 검"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/ginger_sword
+
+ginger_axe:
+  itemname: "<white>진저브레드 도끼"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/ginger_axe
+
+ginger_pickaxe:
+  itemname: "<white>진저브레드 곡괭이"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/ginger_pickaxe
+
+ginger_shovel:
+  itemname: "<white>진저브레드 삽"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/ginger_shovel
+
+ginger_hoe:
+  itemname: "<white>진저브레드 괭이"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/ginger_hoe
+
+ginger_equipment_ticket:
+  itemname: "<#e0a163><bold>진저브레드 장비 획득권"
+  lore:
+    - "<!i><gray>인벤토리에서 획득권을 들고 도구 위에 클릭하면"
+    - "<!i><gray>그 도구가 <white>진저브레드<gray> 스킨으로 바뀌어요."
+    - "<!i><dark_gray>검, 도끼, 곡괭이, 삽, 괭이에 쓸 수 있어요."
+  material: PAPER
+  PersistentData:
+    - type: STRING
+      key: "xmaslegacy:equipment_skin"
+      value: ginger
+  Pack:
+    generate_model: true
+    parent_model: item/generated
+    textures:
+      - xmaslegacy/equipment/ticket_ginger
+
+aurora_sword:
+  itemname: "<white>오로라 검"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/aurora_sword
+
+aurora_axe:
+  itemname: "<white>오로라 도끼"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/aurora_axe
+
+aurora_pickaxe:
+  itemname: "<white>오로라 곡괭이"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/aurora_pickaxe
+
+aurora_shovel:
+  itemname: "<white>오로라 삽"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/aurora_shovel
+
+aurora_hoe:
+  itemname: "<white>오로라 괭이"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/aurora_hoe
+
+aurora_equipment_ticket:
+  itemname: "<gradient:#6df2c0:#5fc8ff:#a77bff:#f07be0><bold>오로라 장비 획득권"
+  lore:
+    - "<!i><gray>인벤토리에서 획득권을 들고 도구 위에 클릭하면"
+    - "<!i><gray>그 도구가 <white>오로라<gray> 스킨으로 바뀌어요."
+    - "<!i><dark_gray>검, 도끼, 곡괭이, 삽, 괭이에 쓸 수 있어요."
+  material: PAPER
+  PersistentData:
+    - type: STRING
+      key: "xmaslegacy:equipment_skin"
+      value: aurora
+  Pack:
+    generate_model: true
+    parent_model: item/generated
+    textures:
+      - xmaslegacy/equipment/ticket_aurora
+
+heart_sword:
+  itemname: "<white>핑크 하트 검"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/heart_sword
+
+heart_axe:
+  itemname: "<white>핑크 하트 도끼"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/heart_axe
+
+heart_pickaxe:
+  itemname: "<white>핑크 하트 곡괭이"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/heart_pickaxe
+
+heart_shovel:
+  itemname: "<white>핑크 하트 삽"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/heart_shovel
+
+heart_hoe:
+  itemname: "<white>핑크 하트 괭이"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/heart_hoe
+
+heart_equipment_ticket:
+  itemname: "<#ff7fb5><bold>핑크 하트 장비 획득권"
+  lore:
+    - "<!i><gray>인벤토리에서 획득권을 들고 도구 위에 클릭하면"
+    - "<!i><gray>그 도구가 <white>핑크 하트<gray> 스킨으로 바뀌어요."
+    - "<!i><dark_gray>검, 도끼, 곡괭이, 삽, 괭이에 쓸 수 있어요."
+  material: PAPER
+  PersistentData:
+    - type: STRING
+      key: "xmaslegacy:equipment_skin"
+      value: heart
+  Pack:
+    generate_model: true
+    parent_model: item/generated
+    textures:
+      - xmaslegacy/equipment/ticket_heart
+
+teddy_sword:
+  itemname: "<white>곰인형 검"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/teddy_sword
+
+teddy_axe:
+  itemname: "<white>곰인형 도끼"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/teddy_axe
+
+teddy_pickaxe:
+  itemname: "<white>곰인형 곡괭이"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/teddy_pickaxe
+
+teddy_shovel:
+  itemname: "<white>곰인형 삽"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/teddy_shovel
+
+teddy_hoe:
+  itemname: "<white>곰인형 괭이"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/teddy_hoe
+
+teddy_equipment_ticket:
+  itemname: "<#d9a878><bold>곰인형 장비 획득권"
+  lore:
+    - "<!i><gray>인벤토리에서 획득권을 들고 도구 위에 클릭하면"
+    - "<!i><gray>그 도구가 <white>곰인형<gray> 스킨으로 바뀌어요."
+    - "<!i><dark_gray>검, 도끼, 곡괭이, 삽, 괭이에 쓸 수 있어요."
+  material: PAPER
+  PersistentData:
+    - type: STRING
+      key: "xmaslegacy:equipment_skin"
+      value: teddy
+  Pack:
+    generate_model: true
+    parent_model: item/generated
+    textures:
+      - xmaslegacy/equipment/ticket_teddy
+
+bunny_sword:
+  itemname: "<white>토끼 인형 검"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/bunny_sword
+
+bunny_axe:
+  itemname: "<white>토끼 인형 도끼"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/bunny_axe
+
+bunny_pickaxe:
+  itemname: "<white>토끼 인형 곡괭이"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/bunny_pickaxe
+
+bunny_shovel:
+  itemname: "<white>토끼 인형 삽"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/bunny_shovel
+
+bunny_hoe:
+  itemname: "<white>토끼 인형 괭이"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/bunny_hoe
+
+bunny_equipment_ticket:
+  itemname: "<gradient:#c9a8ff:#ffb3cf><bold>토끼 인형 장비 획득권"
+  lore:
+    - "<!i><gray>인벤토리에서 획득권을 들고 도구 위에 클릭하면"
+    - "<!i><gray>그 도구가 <white>토끼 인형<gray> 스킨으로 바뀌어요."
+    - "<!i><dark_gray>검, 도끼, 곡괭이, 삽, 괭이에 쓸 수 있어요."
+  material: PAPER
+  PersistentData:
+    - type: STRING
+      key: "xmaslegacy:equipment_skin"
+      value: bunny
+  Pack:
+    generate_model: true
+    parent_model: item/generated
+    textures:
+      - xmaslegacy/equipment/ticket_bunny
+
+sakura_sword:
+  itemname: "<white>벚꽃 검"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/sakura_sword
+
+sakura_axe:
+  itemname: "<white>벚꽃 도끼"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/sakura_axe
+
+sakura_pickaxe:
+  itemname: "<white>벚꽃 곡괭이"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/sakura_pickaxe
+
+sakura_shovel:
+  itemname: "<white>벚꽃 삽"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/sakura_shovel
+
+sakura_hoe:
+  itemname: "<white>벚꽃 괭이"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/sakura_hoe
+
+sakura_equipment_ticket:
+  itemname: "<gradient:#ffc4dc:#ff8fbd><bold>벚꽃 장비 획득권"
+  lore:
+    - "<!i><gray>인벤토리에서 획득권을 들고 도구 위에 클릭하면"
+    - "<!i><gray>그 도구가 <white>벚꽃<gray> 스킨으로 바뀌어요."
+    - "<!i><dark_gray>검, 도끼, 곡괭이, 삽, 괭이에 쓸 수 있어요."
+  material: PAPER
+  PersistentData:
+    - type: STRING
+      key: "xmaslegacy:equipment_skin"
+      value: sakura
+  Pack:
+    generate_model: true
+    parent_model: item/generated
+    textures:
+      - xmaslegacy/equipment/ticket_sakura
+
+cat_sword:
+  itemname: "<white>고양이 인형 검"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/cat_sword
+
+cat_axe:
+  itemname: "<white>고양이 인형 도끼"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/cat_axe
+
+cat_pickaxe:
+  itemname: "<white>고양이 인형 곡괭이"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/cat_pickaxe
+
+cat_shovel:
+  itemname: "<white>고양이 인형 삽"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/cat_shovel
+
+cat_hoe:
+  itemname: "<white>고양이 인형 괭이"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/cat_hoe
+
+cat_equipment_ticket:
+  itemname: "<#ffbf75><bold>고양이 인형 장비 획득권"
+  lore:
+    - "<!i><gray>인벤토리에서 획득권을 들고 도구 위에 클릭하면"
+    - "<!i><gray>그 도구가 <white>고양이 인형<gray> 스킨으로 바뀌어요."
+    - "<!i><dark_gray>검, 도끼, 곡괭이, 삽, 괭이에 쓸 수 있어요."
+  material: PAPER
+  PersistentData:
+    - type: STRING
+      key: "xmaslegacy:equipment_skin"
+      value: cat
+  Pack:
+    generate_model: true
+    parent_model: item/generated
+    textures:
+      - xmaslegacy/equipment/ticket_cat
+
+rudolph_sword:
+  itemname: "<white>루돌프 검"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/rudolph_sword
+
+rudolph_axe:
+  itemname: "<white>루돌프 도끼"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/rudolph_axe
+
+rudolph_pickaxe:
+  itemname: "<white>루돌프 곡괭이"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/rudolph_pickaxe
+
+rudolph_shovel:
+  itemname: "<white>루돌프 삽"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/rudolph_shovel
+
+rudolph_hoe:
+  itemname: "<white>루돌프 괭이"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/rudolph_hoe
+
+rudolph_equipment_ticket:
+  itemname: "<gradient:#d9a26c:#ff5a52><bold>루돌프 장비 획득권"
+  lore:
+    - "<!i><gray>인벤토리에서 획득권을 들고 도구 위에 클릭하면"
+    - "<!i><gray>그 도구가 <white>루돌프<gray> 스킨으로 바뀌어요."
+    - "<!i><dark_gray>검, 도끼, 곡괭이, 삽, 괭이에 쓸 수 있어요."
+  material: PAPER
+  PersistentData:
+    - type: STRING
+      key: "xmaslegacy:equipment_skin"
+      value: rudolph
+  Pack:
+    generate_model: true
+    parent_model: item/generated
+    textures:
+      - xmaslegacy/equipment/ticket_rudolph
+
+mermaid_sword:
+  itemname: "<white>인어 검"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/mermaid_sword
+
+mermaid_axe:
+  itemname: "<white>인어 도끼"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/mermaid_axe
+
+mermaid_pickaxe:
+  itemname: "<white>인어 곡괭이"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/mermaid_pickaxe
+
+mermaid_shovel:
+  itemname: "<white>인어 삽"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/mermaid_shovel
+
+mermaid_hoe:
+  itemname: "<white>인어 괭이"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/mermaid_hoe
+
+mermaid_equipment_ticket:
+  itemname: "<gradient:#6fe8d8:#8fb8ff:#c79bff><bold>인어 장비 획득권"
+  lore:
+    - "<!i><gray>인벤토리에서 획득권을 들고 도구 위에 클릭하면"
+    - "<!i><gray>그 도구가 <white>인어<gray> 스킨으로 바뀌어요."
+    - "<!i><dark_gray>검, 도끼, 곡괭이, 삽, 괭이에 쓸 수 있어요."
+  material: PAPER
+  PersistentData:
+    - type: STRING
+      key: "xmaslegacy:equipment_skin"
+      value: mermaid
+  Pack:
+    generate_model: true
+    parent_model: item/generated
+    textures:
+      - xmaslegacy/equipment/ticket_mermaid
+
+cake_sword:
+  itemname: "<white>딸기 케이크 검"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/cake_sword
+
+cake_axe:
+  itemname: "<white>딸기 케이크 도끼"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/cake_axe
+
+cake_pickaxe:
+  itemname: "<white>딸기 케이크 곡괭이"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/cake_pickaxe
+
+cake_shovel:
+  itemname: "<white>딸기 케이크 삽"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/cake_shovel
+
+cake_hoe:
+  itemname: "<white>딸기 케이크 괭이"
+  material: PAPER
+  Pack:
+    generate_model: false
+    model: xmaslegacy/equipment/cake_hoe
+
+cake_equipment_ticket:
+  itemname: "<gradient:#ff6b80:#fff3ee:#ffd98a><bold>딸기 케이크 장비 획득권"
+  lore:
+    - "<!i><gray>인벤토리에서 획득권을 들고 도구 위에 클릭하면"
+    - "<!i><gray>그 도구가 <white>딸기 케이크<gray> 스킨으로 바뀌어요."
+    - "<!i><dark_gray>검, 도끼, 곡괭이, 삽, 괭이에 쓸 수 있어요."
+  material: PAPER
+  PersistentData:
+    - type: STRING
+      key: "xmaslegacy:equipment_skin"
+      value: cake
+  Pack:
+    generate_model: true
+    parent_model: item/generated
+    textures:
+      - xmaslegacy/equipment/ticket_cake

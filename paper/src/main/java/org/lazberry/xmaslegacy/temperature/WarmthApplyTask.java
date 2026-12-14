@@ -26,9 +26,10 @@ public class WarmthApplyTask implements Tasks {
 
     @Override
     public void startTask(@NotNull XmasLegacy plugin) {
-        if (task == null) task = Bukkit.getScheduler().runTaskTimer(plugin, () ->
-            warmthManager.getZones()
-                    .forEach(z -> z.applyWarmthEffect(userManager)), 20L, 60L);
+        if (task == null) task = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            warmthManager.removeExpired(System.currentTimeMillis());
+            warmthManager.getZones().forEach(z -> z.applyWarmthEffect(userManager));
+        }, 20L, 60L);
     }
 
     @Override

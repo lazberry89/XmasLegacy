@@ -27,6 +27,10 @@ public record GoodsCommandCreate(ShowCaseManager showCaseManager) implements Sub
 			InfoUtils.error(player, "가격은 1 이상이어야 합니다!");
 			return;
 		}
+		if (showCaseManager.isNameTaken(name)) {
+			InfoUtils.error(player, "이미 있는 이름입니다. &6({})", name);
+			return;
+		}
 		ItemStack item = player.getInventory().getItemInMainHand();
 		if (item.getType().isAir()) {
 			InfoUtils.error(player, "판매할 아이템을 손에 들고있어주세요!");

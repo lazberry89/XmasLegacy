@@ -11,6 +11,7 @@ import org.lazberry.xmasenchants.enchants.Bleeding;
 import org.lazberry.xmasenchants.enchants.Collapse;
 import org.lazberry.xmasenchants.enchants.MagicProtection;
 import org.lazberry.xmasenchants.enchants.Slaughter;
+import org.lazberry.xmasenchants.enchants.Vitality;
 import org.lazberry.xmasenchants.enchants.Warmth;
 import org.lazberry.xmasenchants.enchants.XmasEnchants;
 
@@ -25,7 +26,8 @@ public class XmasEnchantsBootstrap implements PluginBootstrap {
 			new Warmth(),
 			new Collapse(),
 			new MagicProtection(),
-			new Slaughter()
+			new Slaughter(),
+			new Vitality()
 	);
 
 	@Override

@@ -54,6 +54,7 @@ public class WarmthZoneConfig implements Initiator {
                 builder.set(key + "warmth-level", zone.getLevel().name());
                 builder.set(key + "show-particle", zone.isShowParticle());
                 builder.set(key + "regenerate", zone.isRegenerate());
+                builder.set(key + "expires-at", zone.getExpiresAt());
             }
             builder.save(file);
             this.config = builder.build();
@@ -80,9 +81,10 @@ public class WarmthZoneConfig implements Initiator {
                     log.error("Failed to load warmth zone from config. Skipping that instance..");
                     continue;
                 }
-                var zone = new WarmthZone(world.getChunkAt(id), level, bonusChance, maxRegenerateSum);
+                var zone = new WarmthZone(world, id, level, bonusChance, maxRegenerateSum);
                 zone.setShowParticle(showParticle);
                 zone.setRegenerate(regenerate);
+                zone.setExpiresAt(config.getLong(key + ".expires-at", 0L));
 
                 result.put(id, zone);
             } catch (NumberFormatException e) {

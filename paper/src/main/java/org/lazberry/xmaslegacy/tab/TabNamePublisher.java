@@ -74,9 +74,10 @@ public class TabNamePublisher implements Initiator, Listener {
 		}
 	}
 
-	private static Component tabName(User user) {
+	static Component tabName(User user) {
 		ServerPrefix prefix = user.getEquipPrefix();
 		Component name = Component.text(user.getDisplayName());
-		return prefix == null ? name : prefix.prefix().appendSpace().append(name);
+		// siblings, not prefix.append(name): a child inherits the prefix's color
+		return prefix == null ? name : Component.textOfChildren(prefix.prefix().appendSpace(), name);
 	}
 }

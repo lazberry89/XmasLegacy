@@ -1,21 +1,36 @@
 package org.lazberry.xmaslegacy.magic;
 
-import org.bukkit.inventory.EquipmentSlot;
+import io.papermc.paper.registry.data.dialog.ActionButton;
+import io.papermc.paper.registry.data.dialog.body.DialogBody;
+import io.papermc.paper.registry.data.dialog.type.DialogType;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.geysermc.cumulus.form.SimpleForm;
+import org.geysermc.floodgate.api.FloodgateApi;
+import org.lazberry.xmaslegacy.XmasLegacy;
+import org.lazberry.xmaslegacy.framework.ServerType;
+import org.lazberry.xmaslegacy.framework.annotation.Components;
+import org.lazberry.xmaslegacy.framework.annotation.Inject;
 import org.lazberry.xmaslegacy.location.DestinationType;
 import org.lazberry.xmaslegacy.location.SpawnRepository;
-import org.lazberry.xmaslegacy.framework.annotation.Inject;
-import org.lazberry.xmaslegacy.framework.annotation.Components;
-import org.lazberry.xmaslegacy.framework.ServerType;
+import org.lazberry.xmaslegacy.utils.ColorUtils;
+import org.lazberry.xmaslegacy.utils.Dialogs;
+import org.lazberry.xmaslegacy.utils.FloodgateUtils;
 import org.lazberry.xmaslegacy.utils.InfoUtils;
 import org.lazberry.xmaslegacy.utils.KeyUtils;
 import org.lazberry.xmaslegacy.utils.ServerTransfer;
 
+import java.util.List;
+
 @Components.Include(type = ServerType.MAIN)
 public class BookListener implements Listener {
+	private static final String QUESTION = "어디로 이동할까요?";
+
 	private final SpawnRepository repository;
 
 	@Inject
@@ -26,16 +41,51 @@ public class BookListener implements Listener {
 	@EventHandler
 	public void onBookClick(PlayerInteractEntityEvent e) {
 		if (e.getHand() != EquipmentSlot.HAND) return; // once per hand otherwise
-		var player = e.getPlayer();
-		var target = e.getRightClicked();
+		if (!KeyUtils.hasKey(e.getRightClicked(), MagicBook.key)) return;
 
-		if (KeyUtils.hasKey(target, MagicBook.key)) {
-			Location destination = repository.get(DestinationType.PORT).getSpawn();
-			if (destination == null) {
-				InfoUtils.error(player, "위치가 설정되지 않았습니다. 관리자에게 문의해주세요.");
-				return;
-			}
-			ServerTransfer.dramaticTeleport(player, destination);
+		var player = e.getPlayer();
+		if (FloodgateUtils.isFloodgate(player)) openForm(player);
+		else openDialog(player);
+	}
+
+	private void openDialog(Player player) {
+		var wild = ActionButton.builder(ColorUtils.chat("&a야생서버"))
+				.action(Dialogs.onClick(player, view -> moveToWild(player)))
+				.build();
+		var port = ActionButton.builder(ColorUtils.chat("&b항구"))
+				.action(Dialogs.onClick(player, view -> moveToPort(player)))
+				.build();
+		// Not confirmation(): there Esc runs the second button, which would teleport.
+		Dialogs.show(player, Dialogs.base(ColorUtils.chat("&c&l이동"))
+				.body(List.of(DialogBody.plainMessage(ColorUtils.chat("&f" + QUESTION))))
+				.build(), DialogType.multiAction(List.of(wild, port), null, 2));
+	}
+
+	private void openForm(Player player) {
+		FloodgateApi.getInstance().sendForm(player.getUniqueId(), SimpleForm.builder()
+				.title("§c§l이동")
+				.content(QUESTION)
+				.button("야생서버")
+				.button("항구")
+				.validResultHandler(response -> Bukkit.getScheduler().runTask(XmasLegacy.getInstance(), () -> {
+					if (!player.isOnline()) return;
+					if (response.clickedButtonId() == 0) moveToWild(player);
+					else moveToPort(player);
+				}))
+				.build());
+	}
+
+	private void moveToWild(Player player) {
+		InfoUtils.info(player, "야생서버로 이동합니다..");
+		if (!ServerTransfer.transfer(ServerType.WILD, player)) InfoUtils.error(player, "서버 이동에 실패하였습니다.");
+	}
+
+	private void moveToPort(Player player) {
+		Location destination = repository.get(DestinationType.PORT).getSpawn();
+		if (destination == null) {
+			InfoUtils.error(player, "위치가 설정되지 않았습니다. 관리자에게 문의해주세요.");
+			return;
 		}
+		ServerTransfer.dramaticTeleport(player, destination);
 	}
 }

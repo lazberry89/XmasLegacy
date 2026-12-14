@@ -5,6 +5,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.lazberry.xmaslegacy.LazberryRegistryFramework.annotation.Listeners;
@@ -27,6 +28,11 @@ public class ShopClickListener implements Listener {
 	public ShopClickListener(StockShopManager ssm, StockManager sm) {
 		this.ssm = ssm;
 		this.sm = sm;
+	}
+
+	@EventHandler
+	public void onQuit(PlayerQuitEvent e) {
+		StockDialogs.forget(e.getPlayer().getUniqueId());
 	}
 
 	@EventHandler

@@ -1,6 +1,7 @@
 package org.lazberry.xmaslegacy.region;
 
 import com.google.gson.*;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import org.bukkit.Bukkit;
@@ -16,6 +17,8 @@ import org.jetbrains.annotations.Nullable;
 import org.lazberry.xmaslegacy.Constants;
 import org.lazberry.xmaslegacy.utils.IDGenerator;
 
+import java.util.EnumSet;
+import java.util.Set;
 import java.util.UUID;
 
 @Getter @Setter
@@ -43,6 +46,7 @@ public class Region {
 			}).create();
 
     public String toGson() {
+        permissions(); // writes migrated data, not the legacy booleans
         return GSON.toJson(this);
     }
 
@@ -62,8 +66,11 @@ public class Region {
 
     private transient @Nullable BlockDisplay indicator;
     private transient @Nullable Interaction interaction;
-    private boolean allowPublicEntry = true;
-    private boolean allowPublicInteraction = false;
+    @Getter(AccessLevel.NONE) @Setter(AccessLevel.NONE)
+    private Set<RegionPermission> permissions = RegionPermission.defaults();
+    /** Only in data saved before {@link #permissions} existed; cleared once migrated. */
+    @Getter(AccessLevel.NONE) @Setter(AccessLevel.NONE)
+    private Boolean allowPublicEntry, allowPublicInteraction;
 
     public Region(Player p, Location loc) {
         this.owner = p.getUniqueId();
@@ -71,15 +78,6 @@ public class Region {
         this.world = loc.getWorld();
         var chunk = loc.getChunk();
         this.key = chunk.isLoaded() && chunk.isGenerated() ? chunk.getChunkKey() : -1;
-    }
-
-    public Region(UUID uuid, String id, World world, long key, boolean allowPublicEntry, boolean allowPublicInteraction) {
-        this.owner = uuid;
-        this.id = id;
-        this.world = world;
-        this.key = key;
-		this.allowPublicEntry = allowPublicEntry;
-		this.allowPublicInteraction = allowPublicInteraction;
     }
 
     public boolean isValid() {
@@ -108,23 +106,30 @@ public class Region {
         return (int) (this.key >> 32);
     }
 
-    public boolean isInteractionAllowed() {
-        return this.allowPublicInteraction;
+    private Set<RegionPermission> permissions() {
+        if (permissions == null || allowPublicEntry != null || allowPublicInteraction != null) {
+            var migrated = EnumSet.noneOf(RegionPermission.class);
+            if (!Boolean.FALSE.equals(allowPublicEntry)) migrated.add(RegionPermission.ENTRY);
+            if (Boolean.TRUE.equals(allowPublicInteraction)) {
+                migrated.addAll(EnumSet.complementOf(EnumSet.of(RegionPermission.ENTRY)));
+            }
+            permissions = migrated;
+            allowPublicEntry = allowPublicInteraction = null;
+        }
+        return permissions;
     }
-    public void allowInteraction() {
-        this.allowPublicInteraction = true;
+
+    public boolean isAllowed(@NotNull RegionPermission permission) {
+        return permissions().contains(permission);
     }
-    public void blockInteraction() {
-        this.allowPublicInteraction = false;
+
+    public void setAllowed(@NotNull RegionPermission permission, boolean allowed) {
+        if (allowed) permissions().add(permission);
+        else permissions().remove(permission);
     }
-    public boolean isEntryAllowed() {
-        return this.allowPublicEntry;
-    }
-    public void allowEntry() {
-        this.allowPublicEntry = true;
-    }
-    public void blockEntry() {
-        this.allowPublicEntry = false;
+
+    public void toggle(@NotNull RegionPermission permission) {
+        setAllowed(permission, !isAllowed(permission));
     }
 
 	@Contract("_ -> new")
@@ -147,16 +152,6 @@ public class Region {
         int centerY = chunk.getWorld().getHighestBlockYAt(centerX, centerZ);
 
         return new Location(chunk.getWorld(), centerX, centerY, centerZ);
-    }
-
-    public void toggleEntry() {
-        if (isEntryAllowed()) blockEntry();
-        else allowEntry();
-    }
-
-    public void toggleInteraction() {
-        if (isInteractionAllowed()) blockInteraction();
-        else allowInteraction();
     }
 
     @Override

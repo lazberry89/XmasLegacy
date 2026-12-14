@@ -64,6 +64,7 @@ public class UserEmergencyDump {
         props.setProperty("availablePrefix", new com.google.gson.Gson().toJson(user.getAvailablePrefix()));
         props.setProperty("equipPrefix", user.getEquipPrefix() != null ? user.getEquipPrefix().name() : "");
         props.setProperty("quests", GSON.toJson(user.getQuests()));
+        props.setProperty("eula", String.valueOf(user.isEula()));
 
         try (FileOutputStream out = new FileOutputStream(dumpFile)) {
             props.store(out, "Emergency Backup for " + user.getName());
@@ -114,6 +115,7 @@ public class UserEmergencyDump {
             recoveredUser.setShowBoard(Boolean.parseBoolean(props.getProperty("showBoard", "true")));
 
             recoveredUser.setMobile(Boolean.parseBoolean(props.getProperty("isMobile", "false")));
+            recoveredUser.setEula(Boolean.parseBoolean(props.getProperty("eula", "false")));
 
             String prefixJson = props.getProperty("availablePrefix");
             if (prefixJson != null && !prefixJson.isEmpty()) {

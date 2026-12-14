@@ -36,7 +36,8 @@ public class GachaStockInterface implements InventoryHolder {
 		this.plugin = plugin;
 		this.bundleType = type;
 		this.items = new ArrayList<>(gm.getAllSorted(type).stream().map(Gacha::getItem).toList());
-		this.inv = Bukkit.createInventory(this, 54, ColorUtils.chat(String.format("&8%s · %s%s", type.getKor(), type.getGrade().getColor(), type.getGrade().getKey())));
+		this.inv = Bukkit.createInventory(this, 54, ColorUtils.chat(type.isSeparate() ? "&8" + type.getKor()
+				: String.format("&8%s · %s%s", type.getKor(), type.getGrade().getColor(), type.getGrade().getKey())));
 		render();
 	}
 
@@ -59,6 +60,10 @@ public class GachaStockInterface implements InventoryHolder {
 		page = Math.min(page, lastPage());
 	}
 
+	public boolean isFirstPage() {
+		return page == 0;
+	}
+
 	public void turn(int delta) {
 		commitPage();
 		int target = Math.clamp(page + delta, 0, lastPage());
@@ -76,7 +81,7 @@ public class GachaStockInterface implements InventoryHolder {
 		for (int slot = PAGE_SIZE; slot < 54; slot++) inv.setItem(slot, filler);
 		String where = String.format("&7(%d / %d 페이지 · 총 %d개)", page + 1, lastPage() + 1, items.size());
 		inv.setItem(PREV_SLOT, ItemBuilder.of(plugin, Material.ARROW)
-				.setName(ColorUtils.chat(page > 0 ? "&f&l◀ 이전 페이지" : "&8◀ 첫 페이지예요")).setLore(ColorUtils.chat(where)).hideAllFlags().build());
+				.setName(ColorUtils.chat(page > 0 ? "&f&l◀ 이전 페이지" : "&f&l◀ 번들 선택으로")).setLore(ColorUtils.chat(where)).hideAllFlags().build());
 		inv.setItem(NEXT_SLOT, ItemBuilder.of(plugin, Material.ARROW)
 				.setName(ColorUtils.chat(page < lastPage() ? "&f&l다음 페이지 ▶" : "&8마지막 페이지예요 ▶")).setLore(ColorUtils.chat(where)).hideAllFlags().build());
 	}

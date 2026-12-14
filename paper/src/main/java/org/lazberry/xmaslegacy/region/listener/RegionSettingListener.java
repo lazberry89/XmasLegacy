@@ -18,9 +18,18 @@ import org.lazberry.xmaslegacy.LazberryRegistryFramework.annotation.Listeners;
 import org.lazberry.xmaslegacy.framework.ServerType;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
+import org.lazberry.xmaslegacy.EconomyManager;
+import org.lazberry.xmaslegacy.region.Region;
 import org.lazberry.xmaslegacy.region.RegionManager;
+import org.lazberry.xmaslegacy.region.screen.RegionPermissionInterface;
+import org.lazberry.xmaslegacy.region.screen.WarmthSubscribeInterface;
+import org.lazberry.xmaslegacy.temperature.WarmthLevel;
+import org.lazberry.xmaslegacy.temperature.WarmthManager;
+import org.lazberry.xmaslegacy.temperature.WarmthZone;
 import org.lazberry.xmaslegacy.region.indicator.RegionDisplayManager;
+import org.lazberry.xmaslegacy.region.screen.RegionDeleteDialog;
 import org.lazberry.xmaslegacy.region.screen.RegionDeleteInterface;
+import org.lazberry.xmaslegacy.utils.FloodgateUtils;
 import org.lazberry.xmaslegacy.region.screen.RegionSettingInterface;
 import org.lazberry.xmaslegacy.utils.InfoUtils;
 import org.lazberry.xmaslegacy.utils.KeyUtils;
@@ -31,10 +40,14 @@ import java.util.Objects;
 @Components.Exclude(type = ServerType.LOBBY)
 public class RegionSettingListener implements Listener {
 	private final RegionManager regionManager;
+	private final WarmthManager warmthManager;
+	private final EconomyManager economyManager;
 
 	@Inject
-    public RegionSettingListener(RegionManager regionManager) {
+    public RegionSettingListener(RegionManager regionManager, WarmthManager warmthManager, EconomyManager economyManager) {
 	    this.regionManager = regionManager;
+	    this.warmthManager = warmthManager;
+	    this.economyManager = economyManager;
     }
 
 	@EventHandler
@@ -53,44 +66,98 @@ public class RegionSettingListener implements Listener {
 		}
 		var owner = region.getOwner();
 		if (Objects.equals(owner, player.getUniqueId())) {
-			player.openInventory(new RegionSettingInterface(region).getInventory());
+			openSetting(player, region);
 			player.playSound(player, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0f, 1.0f);
 		} else InfoUtils.error(player, "권한이 없습니다.");
 	}
 
-    @EventHandler
-    public void SettingClick(InventoryClickEvent e) {
-        if (!(e.getWhoClicked() instanceof Player p)) return;
+    private WarmthZone warmthOf(Region region) {
+        return warmthManager.getWarmthZone(region.getKey());
+    }
 
+    private void openSetting(Player p, Region region) {
+        p.openInventory(new RegionSettingInterface(region, warmthOf(region)).getInventory());
+    }
+
+    /** Owner or admin; anyone else gets the window closed. */
+    private boolean mayEdit(Player p, Region region) {
+        if (Perms.admin(p, "region") || region.getOwner().equals(p.getUniqueId())) return true;
+        p.sendMessage(ColorUtils.chat(Alert.RED + " 권한이 없습니다!"));
+        p.closeInventory(InventoryCloseEvent.Reason.PLUGIN);
+        return false;
+    }
+
+    @EventHandler
+    public void settingClick(InventoryClickEvent e) {
+        if (!(e.getWhoClicked() instanceof Player p)) return;
         Inventory inv = e.getClickedInventory();
         if (inv == null) return;
-        if (!(inv.getHolder() instanceof RegionSettingInterface rsi)) return;
+        var holder = inv.getHolder();
 
-        e.setCancelled(true);
+        if (holder instanceof RegionSettingInterface rsi) {
+            e.setCancelled(true);
+            var region = rsi.getRegion();
+            if (!mayEdit(p, region)) return;
+            switch (e.getRawSlot()) {
+                case RegionSettingInterface.PERMISSION_SLOT -> {
+                    p.openInventory(new RegionPermissionInterface(region).getInventory());
+                    p.playSound(p, Sound.UI_BUTTON_CLICK, 1.0f, 1.0f);
+                }
+                case RegionSettingInterface.WARMTH_SLOT -> {
+                    p.openInventory(new WarmthSubscribeInterface(region, warmthOf(region)).getInventory());
+                    p.playSound(p, Sound.UI_BUTTON_CLICK, 1.0f, 1.0f);
+                }
+                case RegionSettingInterface.DELETE_SLOT -> {
+                    // Bedrock keeps the chest window until the Geyser translation of dialogs is checked.
+                    if (FloodgateUtils.isFloodgate(p)) p.openInventory(new RegionDeleteInterface(region).getInventory());
+                    else RegionDeleteDialog.open(p, region, regionManager, () -> openSetting(p, region));
+                }
+                default -> {}
+            }
+        } else if (holder instanceof RegionPermissionInterface rpi) {
+            e.setCancelled(true);
+            var region = rpi.getRegion();
+            if (!mayEdit(p, region)) return;
+            if (e.getRawSlot() == RegionPermissionInterface.BACK_SLOT) {
+                openSetting(p, region);
+                return;
+            }
+            var permission = rpi.permissionAt(e.getRawSlot());
+            if (permission == null) return;
+            region.toggle(permission);
+            regionManager.save();
+            p.playSound(p, Sound.BLOCK_TRIPWIRE_CLICK_ON, 1.0f, 1.0f);
+            rpi.refresh();
+        } else if (holder instanceof WarmthSubscribeInterface wsi) {
+            e.setCancelled(true);
+            var region = wsi.getRegion();
+            if (!mayEdit(p, region)) return;
+            if (e.getRawSlot() == WarmthSubscribeInterface.BACK_SLOT) {
+                openSetting(p, region);
+                return;
+            }
+            var level = wsi.levelAt(e.getRawSlot());
+            if (level == null) return;
+            subscribe(p, region, level);
+            wsi.refresh(warmthOf(region));
+        }
+    }
 
-        int slot = e.getRawSlot();
-        var region = rsi.getRegion();
-        if (!Perms.admin(p, "region") && !region.getOwner().equals(p.getUniqueId())) {
-            p.sendMessage(ColorUtils.chat(Alert.RED + " 권한이 없습니다!"));
-            p.closeInventory(InventoryCloseEvent.Reason.PLUGIN);
+    private void subscribe(Player p, Region region, WarmthLevel level) {
+        var current = warmthOf(region);
+        if (current != null && current.getExpiresAt() <= 0) {
+            InfoUtils.error(p, "이미 무기한 온기 구역입니다.");
             return;
         }
-
-        switch (slot) {
-            case 0 -> {}
-            case 2 -> {
-                region.toggleEntry();
-                regionManager.save();
-                p.playSound(p, Sound.BLOCK_TRIPWIRE_CLICK_ON, 1.0f, 1.0f);
-                rsi.updateInventory(p);
-            }
-            case 3 -> {
-                region.toggleInteraction();
-                regionManager.save();
-                p.playSound(p, Sound.BLOCK_TRIPWIRE_CLICK_ON, 1.0f, 1.0f);
-                rsi.updateInventory(p);
-            }
-            case 8 -> p.openInventory(new RegionDeleteInterface(region).getInventory());
+        if (region.getWorld() == null) return;
+        if (!economyManager.withdraw(p.getUniqueId(), level.getPrice())) {
+            InfoUtils.error(p, "잔액이 부족합니다. (필요: {}원)", String.format("%,d", level.getPrice()));
+            p.playSound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 1.0f, 1.0f);
+            return;
         }
+        warmthManager.subscribe(region.getWorld(), region.getKey(), level, System.currentTimeMillis());
+        InfoUtils.info(p, "{}&f 구독 완료! &6{}원&f이 출금되었습니다.",
+                level.getDisplayName(), String.format("%,d", level.getPrice()));
+        p.playSound(p, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0f, 1.0f);
     }
 }

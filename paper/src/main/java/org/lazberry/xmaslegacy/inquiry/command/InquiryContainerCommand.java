@@ -12,7 +12,10 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.lazberry.xmaslegacy.LazberryRegistryFramework.annotation.Commands;
+import org.lazberry.xmaslegacy.inquiry.InquiryAdminDialog;
 import org.lazberry.xmaslegacy.inquiry.InquiryManager;
+import org.lazberry.xmaslegacy.inquiry.ServerInquiryManager;
+import org.lazberry.xmaslegacy.utils.FloodgateUtils;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.ServerType;
@@ -24,10 +27,12 @@ import java.util.List;
 @Components.Include(type = ServerType.GLOBAL)
 public class InquiryContainerCommand implements CommandExecutor, TabCompleter {
 	private final InquiryManager inquiryManager;
+	private final ServerInquiryManager serverInquiryManager;
 
 	@Inject
-	public InquiryContainerCommand(InquiryManager inquiryManager) {
+	public InquiryContainerCommand(InquiryManager inquiryManager, ServerInquiryManager serverInquiryManager) {
 		this.inquiryManager = inquiryManager;
+		this.serverInquiryManager = serverInquiryManager;
 	}
 
 	@Override
@@ -40,7 +45,9 @@ public class InquiryContainerCommand implements CommandExecutor, TabCompleter {
 			inquiryManager.clearAllUnreadInquiries(uuid);
 			return true;
 		} else {
-			if (args.length == 0) {
+			if (args.length == 0 && !FloodgateUtils.isFloodgate(p)) {
+				InquiryAdminDialog.open(p, inquiryManager, serverInquiryManager);
+			} else if (args.length == 0) {
 				inquiryManager.getInquiries().forEach(inquiry ->
 					p.sendMessage(inquiryManager.inquiryStateText(inquiry)));
 			} else {

@@ -9,6 +9,10 @@ import org.lazberry.xmaslegacy.utils.ColorUtils;
 import org.lazberry.xmaslegacy.settings.Alert;
 import org.lazberry.xmaslegacy.region.Region;
 import org.lazberry.xmaslegacy.region.RegionManager;
+import org.lazberry.xmaslegacy.region.RegionPermission;
+
+import java.util.Arrays;
+import java.util.stream.Collectors;
 import org.lazberry.xmaslegacy.utils.InfoUtils;
 import org.lazberry.xmaslegacy.utils.SubCommand;
 
@@ -39,31 +43,22 @@ public class RegionCommandSetting implements SubCommand {
                 return;
             }
 
-            String settingType = args[1].toLowerCase();
             boolean isAllow = args[2].equals("허용") || args[2].equalsIgnoreCase("allow");
             boolean isDeny = args[2].equals("차단") || args[2].equalsIgnoreCase("deny") || args[2].equalsIgnoreCase("block");
 
-            switch (settingType) {
-                case "interaction", "상호작용" -> {
-                    if (isAllow) {
-                        region.allowInteraction();
-                        player.sendMessage(ColorUtils.chat(Alert.GREEN + " 상호작용을 허용했습니다."));
-                    } else if (isDeny) {
-                        region.blockInteraction();
-                        player.sendMessage(ColorUtils.chat(Alert.YELLOW + " 상호작용을 차단했습니다."));
-                    } else InfoUtils.error(player, "유효하지 않은 값입니다.");
-                }
-                case "entry", "입장" -> {
-                    if (isAllow) {
-                        region.allowEntry();
-                        player.sendMessage(ColorUtils.chat(Alert.GREEN + " 입장을 허용했습니다."));
-                    } else if (isDeny) {
-                        region.blockEntry();
-                        player.sendMessage(ColorUtils.chat(Alert.YELLOW + " 입장을 차단했습니다."));
-                    } else InfoUtils.error(player, "유효하지 않은 값입니다.");
-                }
-                default -> InfoUtils.error(player, "유효하지 않은 설정 종류입니다. (상호작용/입장)");
-                }
+            RegionPermission permission = RegionPermission.parse(args[1]);
+            if (permission == null) {
+                InfoUtils.error(player, "유효하지 않은 설정 종류입니다. ({})", Arrays.stream(RegionPermission.values())
+                        .map(RegionPermission::getDisplayName).collect(Collectors.joining("/")));
+                return;
+            }
+            if (!isAllow && !isDeny) {
+                InfoUtils.error(player, "유효하지 않은 값입니다. (허용/차단)");
+                return;
+            }
+            region.setAllowed(permission, isAllow);
+            player.sendMessage(ColorUtils.chat((isAllow ? Alert.GREEN : Alert.YELLOW) + " "
+                    + permission.getDisplayName() + "을(를) " + (isAllow ? "허용" : "차단") + "했습니다."));
                 rm.save();
         } catch (Exception e) {
             log.error("Exception occurred while executing Region Setting Command.", e);

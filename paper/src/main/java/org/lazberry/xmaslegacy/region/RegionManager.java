@@ -26,12 +26,16 @@ import org.lazberry.xmaslegacy.utils.ItemBuilder;
 import org.lazberry.xmaslegacy.utils.KeyUtils;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Components.Exclude(type = ServerType.LOBBY)
 public class RegionManager implements Initiator {
 	/** The same chunk coordinates exist in every world. */
 	private record Position(UUID world, long chunk) {}
+
+	/** Chunks around the world spawn that nobody can claim: the spawn hall and its yard. */
+	private static final int SPAWN_PROTECTED_CHUNKS = 3;
 
 	private final Map<Position, Region> regions = new HashMap<>();
 	private final Map<UUID, List<Region>> userRegionsMap = new HashMap<>();
@@ -85,9 +89,20 @@ public class RegionManager implements Initiator {
 		return value != null && value.equals("beacon");
 	}
 
+	public static boolean isNearSpawn(@NotNull Location loc) {
+		Location spawn = loc.getWorld().getSpawnLocation();
+		return isNearSpawn(loc.getBlockX() >> 4, loc.getBlockZ() >> 4, spawn.getBlockX() >> 4, spawn.getBlockZ() >> 4);
+	}
+
+	static boolean isNearSpawn(int chunkX, int chunkZ, int spawnChunkX, int spawnChunkZ) {
+		return Math.max(Math.abs(chunkX - spawnChunkX), Math.abs(chunkZ - spawnChunkZ)) <= SPAWN_PROTECTED_CHUNKS;
+	}
+
 	/** @return false if it was refused. */
 	public boolean addRegion(Player p, Region region) {
 		if (region == null || !region.isValid()) return false;
+		Location spawn = region.getWorld().getSpawnLocation();
+		if (isNearSpawn(region.getChunkX(), region.getChunkZ(), spawn.getBlockX() >> 4, spawn.getBlockZ() >> 4)) return false;
 		var event = new RegionGenerateEvent(p, region, region.getOwner(), region.getId());
 		Bukkit.getPluginManager().callEvent(event);
 		if (event.isCancelled()) return false;
@@ -192,9 +207,10 @@ public class RegionManager implements Initiator {
 
 			p.sendMessage(ColorUtils.chat(String.format("&eLocation : &7%s (%d, %d)", world, x, z)));
 
-			String entry = region.isEntryAllowed() ? "&a허용" : "&c차단";
-			String interact = region.isInteractionAllowed() ? "&a허용" : "&c차단";
-			p.sendMessage(ColorUtils.chat(String.format("&eSettings : &f출입[%s&f] 상호작용[%s&f]", entry, interact)));
+			String settings = Arrays.stream(RegionPermission.values())
+					.map(perm -> perm.getDisplayName() + "[" + (region.isAllowed(perm) ? "&a허용" : "&c차단") + "&f]")
+					.collect(Collectors.joining(" "));
+			p.sendMessage(ColorUtils.chat("&eSettings : &f" + settings));
 		}
 		p.sendMessage(ColorUtils.chat("&8&l--------------------------------"));
 	}

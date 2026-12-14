@@ -25,9 +25,9 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 @ConsumableClass
 public class GachaRollInterface implements ReadOnlyGui {
-	private static final int CENTER = 13;
+	protected static final int CENTER = 13;
 	/** Ticks between flips, slowest last. About 4.5 seconds in all. */
-	private static final int[] FLIP_DELAYS = {1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 4, 4, 5, 6, 7, 9, 11, 14};
+	protected static final int[] FLIP_DELAYS = {1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 4, 4, 5, 6, 7, 9, 11, 14};
 	private static final Map<GachaGrade, Material> PANES = Map.of(
 			GachaGrade.NORMAL, Material.LIGHT_GRAY_STAINED_GLASS_PANE,
 			GachaGrade.RARE, Material.LIME_STAINED_GLASS_PANE,
@@ -35,10 +35,10 @@ public class GachaRollInterface implements ReadOnlyGui {
 			GachaGrade.LEGENDARY, Material.YELLOW_STAINED_GLASS_PANE,
 			GachaGrade.ULTIMATE, Material.PURPLE_STAINED_GLASS_PANE);
 
-	private final @NotNull XmasLegacy plugin;
-	private final @NotNull Inventory inv;
+	protected final @NotNull XmasLegacy plugin;
+	protected final @NotNull Inventory inv;
 	private final @NotNull BundleType type;
-	private final @NotNull Gacha result;
+	protected final @NotNull Gacha result;
 	private final @NotNull List<Gacha> pool;
 	private final @NotNull Runnable reward;
 	private BukkitTask task;
@@ -51,12 +51,38 @@ public class GachaRollInterface implements ReadOnlyGui {
 		this.result = result;
 		this.pool = pool.isEmpty() ? List.of(result) : pool;
 		this.reward = reward;
-		this.inv = Bukkit.createInventory(this, 27, ColorUtils.chat(type.getGrade().getColor() + type.getKor() + " &8개봉 중..."));
+		this.inv = Bukkit.createInventory(this, 27, ColorUtils.chat(title(type)));
+	}
+
+	protected @NotNull String title(@NotNull BundleType type) {
+		return type.getGrade().getColor() + type.getKor() + " &8개봉 중...";
+	}
+
+	/** The glass around the items, redrawn every other tick. */
+	protected void background(int step) {
+		wave(step, type.getGrade());
+	}
+
+	/** Brings the next item in; flip 0 is the window as it opens. */
+	protected void flip(int flip) {
+		inv.setItem(CENTER, randomShown());
+	}
+
+	protected void flipSound(@NotNull Player player, float progress) {
+		player.playSound(player, Sound.BLOCK_NOTE_BLOCK_HAT, 0.7f, 0.6f + 1.2f * progress); // rises as it slows
+	}
+
+	/** The window and sounds once the result is in the middle. */
+	protected void land(@NotNull Player player) {
+		inv.setItem(CENTER, result.getShowItem());
+		ItemStack pane = pane(result.getGrade());
+		for (int slot = 0; slot < inv.getSize(); slot++) if (slot != CENTER) inv.setItem(slot, pane);
+		player.playSound(player, Sound.BLOCK_AMETHYST_BLOCK_RESONATE, 1f, 1.2f);
 	}
 
 	public void open(@NotNull Player player) {
-		wave(0, type.getGrade());
-		inv.setItem(CENTER, randomShown());
+		background(0);
+		flip(0);
 		player.openInventory(inv);
 
 		int[] nextFlipAt = {FLIP_DELAYS[0]};
@@ -64,7 +90,7 @@ public class GachaRollInterface implements ReadOnlyGui {
 		int[] tick = {0};
 		task = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
 			tick[0]++;
-			if (tick[0] % 2 == 0) wave(tick[0] / 2, type.getGrade());
+			if (tick[0] % 2 == 0) background(tick[0] / 2);
 			if (tick[0] < nextFlipAt[0]) return;
 
 			flip[0]++;
@@ -72,9 +98,8 @@ public class GachaRollInterface implements ReadOnlyGui {
 				finish(player);
 				return;
 			}
-			inv.setItem(CENTER, randomShown());
-			float pitch = 0.6f + 1.2f * flip[0] / FLIP_DELAYS.length; // rises as it slows
-			player.playSound(player, Sound.BLOCK_NOTE_BLOCK_HAT, 0.7f, pitch);
+			flip(flip[0]);
+			flipSound(player, (float) flip[0] / FLIP_DELAYS.length);
 			nextFlipAt[0] = tick[0] + FLIP_DELAYS[flip[0]];
 		}, 1, 1);
 	}
@@ -85,10 +110,7 @@ public class GachaRollInterface implements ReadOnlyGui {
 		finished = true;
 		if (task != null) task.cancel();
 
-		inv.setItem(CENTER, result.getShowItem());
-		ItemStack pane = pane(result.getGrade());
-		for (int slot = 0; slot < inv.getSize(); slot++) if (slot != CENTER) inv.setItem(slot, pane);
-		player.playSound(player, Sound.BLOCK_AMETHYST_BLOCK_RESONATE, 1f, 1.2f);
+		land(player);
 		reward.run();
 	}
 
@@ -105,15 +127,19 @@ public class GachaRollInterface implements ReadOnlyGui {
 		}
 	}
 
+	protected @NotNull Gacha random() {
+		return pool.get(ThreadLocalRandom.current().nextInt(pool.size()));
+	}
+
 	private @NotNull ItemStack randomShown() {
-		return pool.get(ThreadLocalRandom.current().nextInt(pool.size())).getShowItem();
+		return random().getShowItem();
 	}
 
 	private @NotNull ItemStack pane(@NotNull GachaGrade grade) {
 		return paneOf(PANES.get(grade));
 	}
 
-	private @NotNull ItemStack paneOf(@NotNull Material material) {
+	protected @NotNull ItemStack paneOf(@NotNull Material material) {
 		return ItemBuilder.of(plugin, material).setName(ColorUtils.chat(" ")).hideAllFlags().build();
 	}
 

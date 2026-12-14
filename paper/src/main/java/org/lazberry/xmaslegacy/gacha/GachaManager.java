@@ -1,14 +1,16 @@
 package org.lazberry.xmaslegacy.gacha;
 
 import lombok.Setter;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import io.th0rgal.oraxen.api.OraxenItems;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.lazberry.xmaslegacy.utils.ColorUtils;
-import org.lazberry.xmaslegacy.settings.Alert;
 import org.lazberry.xmaslegacy.utils.ItemBuilder;
 import org.lazberry.xmaslegacy.XmasLegacy;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
@@ -30,11 +32,6 @@ public class GachaManager {
 	private final @NotNull Map<GachaGrade, Double> gradeChances = new EnumMap<>(GachaGrade.class);
 	/** How much more often a bundle lands on its own grade than the plain weights say. */
 	private double ownGradeBoost = 1.5;
-	private Material bundle = Material.BUNDLE;
-	private Material high_end = Material.CHEST;
-	private Material chromatic_bundle = Material.ENDER_CHEST;
-	private Material chromatic_chest = Material.SHULKER_BOX;
-	private Material chromatic_box = Material.DRAGON_EGG;
 
 	@Inject
 	public GachaManager(@NotNull XmasLegacy plugin) {
@@ -70,24 +67,32 @@ public class GachaManager {
 		return grade == opened ? chance * boost : chance;
 	}
 
-	/** Draws a grade at or below the bundle's by weight, among grades that have items, then any item of that grade. */
+	/**
+	 * Draws the bundle's grade or the one just below by weight, among those that have items, then any item of that grade.
+	 * A separate bundle draws straight from its own items.
+	 */
 	public @Nullable Gacha getRandomItem(@NotNull BundleType type) {
+		var random = ThreadLocalRandom.current();
+		if (type.isSeparate()) {
+			List<Gacha> own = getPool(type);
+			return own.isEmpty() ? null : own.get(random.nextInt(own.size()));
+		}
+
 		List<GachaGrade> stocked = new ArrayList<>();
 		for (BundleType t : BundleType.values())
-			if (!getGachaMaps(t).isEmpty()) stocked.add(t.getGrade());
+			if (type.gives(t) && !getGachaMaps(t).isEmpty()) stocked.add(t.getGrade());
 
-		var random = ThreadLocalRandom.current();
 		GachaGrade grade = pickGrade(stocked, g -> weightIn(type, g), random.nextDouble());
 		if (grade == null) return null;
 		List<Gacha> items = List.copyOf(getGachaMaps(BundleType.of(grade)).values());
 		return items.isEmpty() ? null : items.get(random.nextInt(items.size()));
 	}
 
-	/** Every item this bundle can give: its grade and below. */
+	/** Every item this bundle can give: its grade and the one just below, or only its own for a separate bundle. */
 	public @NotNull List<Gacha> getPool(@NotNull BundleType type) {
 		List<Gacha> pool = new ArrayList<>();
 		for (BundleType t : BundleType.values())
-			if (weightIn(type, t.getGrade()) > 0) pool.addAll(getGachaMaps(t).values());
+			if (type.gives(t) && (type.isSeparate() || weightIn(type, t.getGrade()) > 0)) pool.addAll(getGachaMaps(t).values());
 		return pool;
 	}
 
@@ -170,10 +175,20 @@ public class GachaManager {
 		return getGachaMaps(type).values().stream().sorted(Comparator.comparing(Gacha::getKey)).toList();
 	}
 
+	/** The box's Oraxen model on paper; plain paper where Oraxen or the item is missing (e.g. lobby). */
+	private static @NotNull ItemStack box(@NotNull String oraxenId) {
+		var item = Bukkit.getPluginManager().isPluginEnabled("Oraxen") ? OraxenItems.getItemById(oraxenId) : null;
+		return item != null ? item.build() : new ItemStack(Material.PAPER);
+	}
+
+	private static @NotNull Component[] boxLore(@NotNull String contents) {
+		return new Component[]{ColorUtils.chat(contents), Component.empty(), ColorUtils.chat("&f우클릭&7으로 열기"), ColorUtils.chat("&8확률형 아이템")};
+	}
+
 	public @NotNull ItemStack Bundle() {
-		return ItemBuilder.of(plugin, bundle)
+		return ItemBuilder.of(plugin, box("gacha_normal"))
 				.setName(ColorUtils.chat("&c&l치장 번들"))
-				.setLore(ColorUtils.chat("&7우클릭하여 번들을 열 수 있어요!"), ColorUtils.chat(String.format("&7(%s&7 이 아이템은 확률형 아이템을 포함합니다.)", Alert.YELLOW)))
+				.setLore(boxLore("&7일반 등급 치장이 나와요."))
 				.hideAllFlags()
 				.setTag("gacha", "NORMAL")
 				.setMaxStackSize(16)
@@ -181,9 +196,9 @@ public class GachaManager {
 	}
 
 	public @NotNull ItemStack HighEndBundle() {
-		return ItemBuilder.of(plugin, high_end)
+		return ItemBuilder.of(plugin, box("gacha_rare"))
 				.setName(ColorUtils.chat("&b&l고급 치장 번들"))
-				.setLore(ColorUtils.chat("&7우클릭하여 번들을 열 수 있어요!"), ColorUtils.chat(String.format("&7(%s&7 이 아이템은 확률형 아이템을 포함합니다.)", Alert.YELLOW)))
+				.setLore(boxLore("&a희귀&7 등급 치장까지 나와요."))
 				.hideAllFlags()
 				.setGlint(true)
 				.setTag("gacha", "HIGH_END")
@@ -192,11 +207,11 @@ public class GachaManager {
 	}
 
 	public @NotNull ItemStack ChromaticBundle() {
-		return ItemBuilder.of(plugin, chromatic_bundle)
+		return ItemBuilder.of(plugin, box("gacha_mythic"))
 				.setGlint(true)
 				.setTag("gacha", "CHROMATIC_BUNDLE")
 				.setName(ColorUtils.chat("&6&l크로마틱 번들"))
-				.setLore(ColorUtils.chat("&7우클릭하여 번들을 열 수 있어요!"), ColorUtils.chat(String.format("&7(%s&7 이 아이템은 확률형 아이템을 포함합니다.)", Alert.YELLOW)), ColorUtils.chat(Alert.YELLOW + " 해당 번들은 추가 아이템을 포함합니다."))
+				.setLore(boxLore("&c신화&7 등급 치장까지 나와요."))
 				.setGlint(true)
 				.setMaxStackSize(16)
 				.hideAllFlags()
@@ -204,23 +219,34 @@ public class GachaManager {
 	}
 
 	public @NotNull ItemStack ChromaticChest() {
-		return ItemBuilder.of(plugin, chromatic_chest)
+		return ItemBuilder.of(plugin, box("gacha_legendary"))
 				.setGlint(true)
 				.setTag("gacha", "CHROMATIC_CHEST")
 				.setName(ColorUtils.chat("&5&l고급 크로마틱 상자"))
-				.setLore(ColorUtils.chat("&7우클릭하여 상자를 열 수 있어요!"), ColorUtils.chat(String.format("&7(%s&7 이 아이템은 확률형 아이템을 포함합니다.)", Alert.YELLOW)), ColorUtils.chat(Alert.YELLOW + " 전설 등급 아이템이 더 잘 나와요."))
+				.setLore(boxLore("&e전설&7 등급 치장까지 나와요."))
 				.setMaxStackSize(8)
 				.hideAllFlags()
 				.build().clone();
 	}
 
 	public @NotNull ItemStack ChromaticBox() {
-		return ItemBuilder.of(plugin, chromatic_box)
+		return ItemBuilder.of(plugin, box("gacha_ultimate"))
 				.setMaxStackSize(4)
 				.setName(ColorUtils.chat("&6&l크로마틱 히든 꾸러미"))
-				.setLore(ColorUtils.chat("&7우클릭하여 번들을 열 수 있어요!"), ColorUtils.chat(String.format("&7(%s&7 이 아이템은 확률형 아이템을 포함합니다.)", Alert.YELLOW)), ColorUtils.chat(Alert.XmasLegacy + "&7해당 상품은 특별 &6한정판 상품&r을 추가로 포함합니다."))
+				.setLore(boxLore("&dULTIMATE&7 등급 한정 치장까지 나와요."))
 				.setGlint(true)
 				.setTag("gacha", "CHROMATIC_BOX")
+				.hideAllFlags()
+				.build().clone();
+	}
+
+	public @NotNull ItemStack EquipmentSkinBox() {
+		return ItemBuilder.of(plugin, box("gacha_equipment"))
+				.setName(ColorUtils.chat("&b&l장비 스킨 상자"))
+				.setLore(boxLore("&7장비 스킨 획득권이 나와요."))
+				.setGlint(true)
+				.setTag("gacha", "EQUIPMENT_SKIN")
+				.setMaxStackSize(16)
 				.hideAllFlags()
 				.build().clone();
 	}
@@ -232,6 +258,7 @@ public class GachaManager {
 			case CHROMATIC_BUNDLE -> ChromaticBundle();
 			case CHROMATIC_CHEST -> ChromaticChest();
 			case CHROMATIC_BOX -> ChromaticBox();
+			case EQUIPMENT_SKIN -> EquipmentSkinBox();
 		};
 	}
 

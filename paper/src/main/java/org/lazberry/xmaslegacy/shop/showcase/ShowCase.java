@@ -18,12 +18,18 @@ import org.lazberry.xmaslegacy.utils.ColorUtils;
 import org.lazberry.xmaslegacy.utils.KeyUtils;
 import org.lazberry.xmaslegacy.utils.OptionalUtils;
 
+import java.util.List;
 import java.util.UUID;
 
 @Data
 public class ShowCase {
 	public static final NamespacedKey key = KeyUtils.get("showcase");
 	private final BlockData data = Material.GLASS.createBlockData();
+	/** The goods name, or the set name when it shows a set. */
+	private final String id;
+	/** What the buy button offers; more than one for a set. */
+	private final List<Goods> choices;
+	/** The one on display: the first choice. */
 	private final Goods goods;
 	private Location baseLocation;
 	private BlockFace face;
@@ -32,12 +38,14 @@ public class ShowCase {
 	private UUID spawnedDisplay;
 	private UUID glass;
 
-	public ShowCase(Goods goods) {
-		this.goods = goods;
+	public ShowCase(String id, List<Goods> choices) {
+		this.id = id;
+		this.choices = choices;
+		this.goods = choices.getFirst();
 	}
 
-	public ShowCase(Goods goods, Location baseLocation, BlockFace face) {
-		this.goods = goods;
+	public ShowCase(String id, List<Goods> choices, Location baseLocation, BlockFace face) {
+		this(id, choices);
 		this.baseLocation = baseLocation;
 		this.face = face;
 	}
@@ -75,7 +83,7 @@ public class ShowCase {
 					new org.joml.AxisAngle4f(0, 0, 0, 1)
 			);
 			b.setTransformation(transformation);
-			KeyUtils.set(b, key, goods.getName());
+			KeyUtils.set(b, key, id);
 			glass = b.getUniqueId();
 		});
 
@@ -89,7 +97,7 @@ public class ShowCase {
 			i.setInvulnerable(true);
 			i.setGravity(false);
 			i.setVelocity(new Vector(0, 0, 0));
-			KeyUtils.set(i, key, goods.getName());
+			KeyUtils.set(i, key, id);
 			Block block = spawnLoc.getBlock();
 			block.setType(Material.LIGHT);
 
@@ -125,7 +133,7 @@ public class ShowCase {
 			interaction.setInteractionHeight(0.5f);
 			interaction.setPersistent(false);
 			interaction.setResponsive(true);
-			KeyUtils.set(interaction, key, goods.getName());
+			KeyUtils.set(interaction, key, id);
 
 			spawnedInteraction = interaction.getUniqueId();
 		});

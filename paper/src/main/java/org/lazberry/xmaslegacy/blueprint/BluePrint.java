@@ -301,5 +301,18 @@ public class BluePrint {
 		return lore;
 	}
 
+	/** Width (x) x height (y) x depth (z) in blocks; 0 x 0 x 0 when empty. */
+	public int[] getDimensions() {
+		if (blocks.isEmpty()) return new int[]{0, 0, 0};
+		int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
+		int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
+		for (RelativeBlock b : blocks) {
+			minX = Math.min(minX, b.getX()); maxX = Math.max(maxX, b.getX());
+			minY = Math.min(minY, b.getY()); maxY = Math.max(maxY, b.getY());
+			minZ = Math.min(minZ, b.getZ()); maxZ = Math.max(maxZ, b.getZ());
+		}
+		return new int[]{maxX - minX + 1, maxY - minY + 1, maxZ - minZ + 1};
+	}
+
 	public record ChunkPos(int x, int z) {}
 }

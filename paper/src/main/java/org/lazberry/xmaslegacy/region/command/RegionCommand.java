@@ -16,6 +16,8 @@ import org.lazberry.xmaslegacy.utils.ColorUtils;
 import org.lazberry.xmaslegacy.LazberryRegistryFramework.annotation.Commands;
 import org.lazberry.xmaslegacy.region.Region;
 import org.lazberry.xmaslegacy.region.RegionManager;
+import org.lazberry.xmaslegacy.region.RegionPermission;
+import org.lazberry.xmaslegacy.temperature.WarmthManager;
 import org.lazberry.xmaslegacy.utils.InfoUtils;
 import org.lazberry.xmaslegacy.utils.SubCommand;
 import org.lazberry.xmaslegacy.settings.Alert;
@@ -23,6 +25,7 @@ import org.lazberry.xmaslegacy.framework.annotation.Inject;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.ServerType;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,16 +37,18 @@ import java.util.stream.Stream;
 public class RegionCommand implements CommandExecutor, TabCompleter {
 	private final @NotNull Map<String, SubCommand> commands = new HashMap<>();
 	private final @NotNull RegionManager rm;
+	private final @NotNull WarmthManager wm;
 
 	@Inject
-	public RegionCommand(@NotNull RegionManager rm) {
+	public RegionCommand(@NotNull RegionManager rm, @NotNull WarmthManager wm) {
 		this.rm = rm;
+		this.wm = wm;
 		var setting = new RegionCommandSetting(rm);
 		var delete = new RegionCommandDelete(rm);
-		this.commands.put("입장", setting);
-		this.commands.put("entry", setting);
-		this.commands.put("interaction", setting);
-		this.commands.put("상호작용", setting);
+		for (var perm : RegionPermission.values()) {
+			this.commands.put(perm.name().toLowerCase(), setting);
+			this.commands.put(koreanKey(perm), setting);
+		}
 		this.commands.put("delete", delete);
 		this.commands.put("삭제", delete);
 	}
@@ -68,7 +73,7 @@ public class RegionCommand implements CommandExecutor, TabCompleter {
 					p.sendMessage(ColorUtils.chat(Alert.RED + " 권한이 없습니다!"));
 					return true;
 				}
-				p.openInventory(new RegionSettingInterface(region).getInventory());
+				p.openInventory(new RegionSettingInterface(region, wm.getWarmthZone(region.getKey())).getInventory());
 				return true;
 			}
 
@@ -111,9 +116,9 @@ public class RegionCommand implements CommandExecutor, TabCompleter {
 		}
 
 		if (args.length == 2) {
-			Stream<String> subCommands = isEnglish
-					? Stream.of("entry", "interaction", "delete")
-					: Stream.of("입장", "상호작용", "삭제");
+			Stream<String> subCommands = Stream.concat(Arrays.stream(RegionPermission.values())
+					.map(perm -> isEnglish ? perm.name().toLowerCase() : koreanKey(perm)),
+					Stream.of(isEnglish ? "delete" : "삭제"));
 
 			return subCommands
 					.filter(sub -> sub.toLowerCase().startsWith(args[1].toLowerCase()))
@@ -125,8 +130,7 @@ public class RegionCommand implements CommandExecutor, TabCompleter {
 			String subCommand = args[1].toLowerCase();
 
 			// 💡 유저가 혼용해서 쳤을 때를 대비해 한/영 서브커맨드 둘 다 방어벽에 넣어줍니다.
-			if (subCommand.equals("입장") || subCommand.equals("entry") ||
-					subCommand.equals("상호작용") || subCommand.equals("interaction")) {
+			if (RegionPermission.parse(subCommand) != null) {
 				Stream<String> values = isEnglish
 						? Stream.of("allow", "block")
 						: Stream.of("허용", "차단");
@@ -136,5 +140,10 @@ public class RegionCommand implements CommandExecutor, TabCompleter {
 			}
 		}
 		return List.of();
+	}
+
+	/** The Korean name as one word, since command arguments split on spaces. */
+	private static String koreanKey(RegionPermission perm) {
+		return perm.getDisplayName().replace(" ", "").replace("·", "");
 	}
 }

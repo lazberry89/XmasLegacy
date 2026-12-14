@@ -16,6 +16,7 @@ import org.lazberry.xmaslegacy.LazberryRegistryFramework.annotation.Listeners;
 import org.lazberry.xmaslegacy.region.screen.RegionDeleteInterface;
 import org.lazberry.xmaslegacy.region.screen.RegionSettingInterface;
 import org.lazberry.xmaslegacy.region.RegionManager;
+import org.lazberry.xmaslegacy.temperature.WarmthManager;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.ServerType;
@@ -24,10 +25,12 @@ import org.lazberry.xmaslegacy.framework.ServerType;
 @Components.Exclude(type = ServerType.LOBBY)
 public class RegionDeleteConfirmListener implements Listener {
     private final @NotNull RegionManager rm;
+    private final @NotNull WarmthManager wm;
 
 	@Inject
-    public RegionDeleteConfirmListener(@NotNull RegionManager rm) {
+    public RegionDeleteConfirmListener(@NotNull RegionManager rm, @NotNull WarmthManager wm) {
 		this.rm = rm;
+		this.wm = wm;
     }
 
     @EventHandler
@@ -54,7 +57,7 @@ public class RegionDeleteConfirmListener implements Listener {
             p.playSound(p, Sound.BLOCK_GLASS_BREAK, 1.0f, 1.4f);
         } else if (slot == 15) {
             p.closeInventory(InventoryCloseEvent.Reason.PLUGIN);
-            p.openInventory(new RegionSettingInterface(rdi.getRegion()).getInventory());
+            p.openInventory(new RegionSettingInterface(rdi.getRegion(), wm.getWarmthZone(rdi.getRegion().getKey())).getInventory());
             p.playSound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 1.0f, 1.0f);
         }
     }

@@ -13,6 +13,9 @@ import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 import org.jetbrains.annotations.Nullable;
 import org.lazberry.xmaslegacy.XmasLegacy;
+import org.lazberry.xmaslegacy.blueprint.shop.BlueprintDialogs;
+import org.lazberry.xmaslegacy.user.UserManager;
+import org.lazberry.xmaslegacy.utils.FloodgateUtils;
 import org.lazberry.xmaslegacy.blueprint.config.BlueprintConfig;
 import org.lazberry.xmaslegacy.blueprint.config.BlueprintRotator;
 import org.lazberry.xmaslegacy.blueprint.config.BlueprintTaskRecordConfig;
@@ -43,17 +46,19 @@ public class BluePrintManager implements Initiator {
 	private final BlueprintConfig config;
 	private final BlueprintTaskRecordConfig taskConfig;
     private final XmasLegacy plugin;
+    private final UserManager userManager;
 
 	@Getter @Setter
     private long delayPerBlock = 5L;
 
     @Inject
     public BluePrintManager(RegionManager rm, BlueprintConfig config,
-                            BlueprintTaskRecordConfig taskConfig, XmasLegacy plugin) {
+                            BlueprintTaskRecordConfig taskConfig, XmasLegacy plugin, UserManager userManager) {
         this.rm = rm;
 	    this.config = config;
 	    this.taskConfig = taskConfig;
 	    this.plugin = plugin;
+	    this.userManager = userManager;
     }
 
     @Override
@@ -194,6 +199,12 @@ public class BluePrintManager implements Initiator {
     }
 
 	public void openShop(Player player) {
+		// Bedrock keeps the chest shop until the Geyser translation of dialogs is checked.
+		if (!FloodgateUtils.isFloodgate(player)) {
+			BlueprintDialogs.openList(player, this, userManager, BlueprintGrade.LOW);
+			player.playSound(player, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0f, 1.0f);
+			return;
+		}
 		var shop = new BlueprintShop(plugin, getBluePrints());
 		player.openInventory(shop.getInventory());
 		player.playSound(player, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0f, 1.0f);

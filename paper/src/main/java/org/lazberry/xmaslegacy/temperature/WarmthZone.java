@@ -30,10 +30,21 @@ public class WarmthZone {
     private double maxRegeneration;
     private boolean showParticle = true;
     private boolean regenerate = false;
+    /** Epoch millis; 0 means it never expires (zones made before subscriptions). */
+    private long expiresAt = 0;
+
+    public boolean isExpired(long now) {
+        return expiresAt > 0 && now >= expiresAt;
+    }
 
     public WarmthZone(Chunk chunk, WarmthLevel level, double additionalChance, double maxRegeneration) {
-        this.id = chunk.getChunkKey();
-        this.world = chunk.getWorld();
+        this(chunk.getWorld(), chunk.getChunkKey(), level, additionalChance, maxRegeneration);
+    }
+
+    /** By key, so the chunk does not have to be loaded. */
+    public WarmthZone(World world, long chunkKey, WarmthLevel level, double additionalChance, double maxRegeneration) {
+        this.id = chunkKey;
+        this.world = world;
         this.level = level;
         this.additionalChance = additionalChance;
         this.maxRegeneration = maxRegeneration;

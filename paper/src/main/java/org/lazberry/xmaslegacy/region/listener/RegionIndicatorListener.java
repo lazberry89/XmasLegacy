@@ -20,6 +20,7 @@ import org.lazberry.xmaslegacy.region.event.RegionGenerateEvent;
 import org.lazberry.xmaslegacy.region.indicator.RegionDisplayManager;
 import org.lazberry.xmaslegacy.region.screen.RegionCreateInterface;
 import org.lazberry.xmaslegacy.region.screen.RegionSettingInterface;
+import org.lazberry.xmaslegacy.temperature.WarmthManager;
 import org.lazberry.xmaslegacy.user.UserManager;
 import org.lazberry.xmaslegacy.utils.InfoUtils;
 import org.lazberry.xmaslegacy.utils.KeyUtils;
@@ -31,12 +32,14 @@ public class RegionIndicatorListener implements Listener {
 	private final RegionDisplayManager displayManager;
 	private final RegionManager rm;
 	private final UserManager um;
+	private final WarmthManager wm;
 
 	@Inject
-	public RegionIndicatorListener(RegionDisplayManager displayManager, UserManager um, RegionManager rm) {
+	public RegionIndicatorListener(RegionDisplayManager displayManager, UserManager um, RegionManager rm, WarmthManager wm) {
 		this.displayManager = displayManager;
 		this.rm = rm;
 		this.um = um;
+		this.wm = wm;
 	}
 
 	@EventHandler
@@ -54,6 +57,11 @@ public class RegionIndicatorListener implements Listener {
 		if (rm.hasRegion(loc)) {
 			e.setCancelled(true);
 			InfoUtils.error(p, "이미 누군가의 구역입니다!");
+			return;
+		}
+		if (RegionManager.isNearSpawn(loc)) {
+			e.setCancelled(true);
+			InfoUtils.error(p, "스폰 주변은 구역으로 구매할 수 없습니다!");
 			return;
 		}
 		p.playSound(p, Sound.ENTITY_ARROW_HIT_PLAYER, 1.0f, 1.0f);
@@ -91,6 +99,6 @@ public class RegionIndicatorListener implements Listener {
 
 		if (!target.getPersistentDataContainer().has(KeyUtils.get(Constants.regionKey))) return;
 		p.playSound(p, Sound.BLOCK_BEACON_ACTIVATE, 0.5f, 1.0f);
-		p.openInventory(new RegionSettingInterface(region).getInventory());
+		p.openInventory(new RegionSettingInterface(region, wm.getWarmthZone(region.getKey())).getInventory());
 	}
 }

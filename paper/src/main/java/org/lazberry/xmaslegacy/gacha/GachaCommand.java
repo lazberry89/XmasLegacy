@@ -58,7 +58,8 @@ public class GachaCommand implements CommandExecutor, TabCompleter {
 					case "chromatic_bundle" -> p.getInventory().addItem(gm.ChromaticBundle());
 					case "chromatic_chest" -> p.getInventory().addItem(gm.ChromaticChest());
 					case "chromatic_box" -> p.getInventory().addItem(gm.ChromaticBox());
-					default -> InfoUtils.error(p, "번들 종류는 bundle, high_end, chromatic_bundle, chromatic_chest, chromatic_box 중 하나여야 합니다! (예시: /gacha bundle bundle)");
+					case "equipment_skin" -> p.getInventory().addItem(gm.EquipmentSkinBox());
+					default -> InfoUtils.error(p, "번들 종류는 bundle, high_end, chromatic_bundle, chromatic_chest, chromatic_box, equipment_skin 중 하나여야 합니다! (예시: /gacha bundle bundle)");
  				}
  				return true;
  			}
@@ -157,7 +158,7 @@ public class GachaCommand implements CommandExecutor, TabCompleter {
 			if (args.length == 2) gm.getAll().forEach(gacha -> result.add(gacha.getKey()));
 			if (args.length == 3) Arrays.stream(BundleType.values()).map(Enum::name).forEach(result::add);
 		} else if (action.equalsIgnoreCase("bundle") && args.length == 2) {
-			result.addAll(List.of("bundle", "high_end", "chromatic_bundle", "chromatic_chest", "chromatic_box"));
+			result.addAll(List.of("bundle", "high_end", "chromatic_bundle", "chromatic_chest", "chromatic_box", "equipment_skin"));
 		}
 
 		// 현재 입력 중인 단어로 필터링하여 반환

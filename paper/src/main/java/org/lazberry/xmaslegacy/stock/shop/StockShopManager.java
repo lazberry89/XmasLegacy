@@ -62,6 +62,7 @@ public class StockShopManager {
 	}
 
 	public void updateSelectionInv() {
+		StockDialogs.refreshAll(sm);
 		Bukkit.getOnlinePlayers().forEach(p -> {
 			if (p.getOpenInventory().getTopInventory().getHolder() instanceof StockSelectedShop sel) {
 				sel.update();

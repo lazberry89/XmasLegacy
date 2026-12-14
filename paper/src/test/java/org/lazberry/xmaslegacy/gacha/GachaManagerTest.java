@@ -40,18 +40,18 @@ class GachaManagerTest {
 	}
 
 	@Test
-	void bundleDrawsItsGradeAndBelowWithItsOwnBoosted() {
+	void bundleDrawsWithItsOwnGradeBoosted() {
 		assertEquals(0, GachaManager.bundleWeight(GachaGrade.MYTHIC, GachaGrade.LEGENDARY, 6, 1.5));
 		assertEquals(0, GachaManager.bundleWeight(GachaGrade.MYTHIC, GachaGrade.ULTIMATE, 2, 1.5));
 		assertEquals(18, GachaManager.bundleWeight(GachaGrade.MYTHIC, GachaGrade.MYTHIC, 12, 1.5));
 		assertEquals(30, GachaManager.bundleWeight(GachaGrade.MYTHIC, GachaGrade.RARE, 30, 1.5));
 
-		// A legendary chest: 50 + 30 + 12 + 6*1.5 = 101, legendary is the top 9 of it, ultimate never.
-		var all = EnumSet.allOf(GachaGrade.class);
+		// A legendary chest: mythic 12 + legendary 6*1.5 = 21.
+		var both = EnumSet.of(GachaGrade.MYTHIC, GachaGrade.LEGENDARY);
 		java.util.function.ToDoubleFunction<GachaGrade> chest = g -> GachaManager.bundleWeight(GachaGrade.LEGENDARY, g, W.get(g), 1.5);
-		assertEquals(GachaGrade.MYTHIC, GachaManager.pickGrade(all, chest, 91.9 / 101));
-		assertEquals(GachaGrade.LEGENDARY, GachaManager.pickGrade(all, chest, 92.1 / 101));
-		assertEquals(GachaGrade.LEGENDARY, GachaManager.pickGrade(all, chest, 0.9999999));
+		assertEquals(GachaGrade.MYTHIC, GachaManager.pickGrade(both, chest, 11.9 / 21));
+		assertEquals(GachaGrade.LEGENDARY, GachaManager.pickGrade(both, chest, 12.1 / 21));
+		assertEquals(GachaGrade.LEGENDARY, GachaManager.pickGrade(both, chest, 0.9999999));
 	}
 
 	@Test

@@ -1,0 +1,58 @@
+# plugins/HMCCosmetics/menus/defaultmenu_hands_2.yml 의 items: 맨 아래에 붙여넣기 (들여쓰기 유지)
+
+  tanghulu:
+    slots: [10]
+    item:
+      material: hmccosmetics:tanghulu
+      name: "<white>과일 탕후루"
+      lore:
+        - "<gray>클릭해서 장착"
+    equipped-item:
+      material: hmccosmetics:tanghulu
+      name: "<#7EC8F2><bold>과일 탕후루"
+      lore:
+        - "<#7EC8F2>✔ 착용 중"
+        - "<gray>클릭해서 해제"
+      glowing: true
+    locked-item:
+      material: AIR
+    type: cosmetic
+    cosmetic: tanghulu
+
+  snow_duck:
+    slots: [11]
+    item:
+      material: hmccosmetics:snow_duck
+      name: "<white>산타 눈오리"
+      lore:
+        - "<gray>클릭해서 장착"
+    equipped-item:
+      material: hmccosmetics:snow_duck
+      name: "<#7EC8F2><bold>산타 눈오리"
+      lore:
+        - "<#7EC8F2>✔ 착용 중"
+        - "<gray>클릭해서 해제"
+      glowing: true
+    locked-item:
+      material: AIR
+    type: cosmetic
+    cosmetic: snow_duck
+
+  music_box:
+    slots: [12]
+    item:
+      material: hmccosmetics:music_box
+      name: "<white>펭귄 무용수 오르골"
+      lore:
+        - "<gray>클릭해서 장착"
+    equipped-item:
+      material: hmccosmetics:music_box
+      name: "<#7EC8F2><bold>펭귄 무용수 오르골"
+      lore:
+        - "<#7EC8F2>✔ 착용 중"
+        - "<gray>클릭해서 해제"
+      glowing: true
+    locked-item:
+      material: AIR
+    type: cosmetic
+    cosmetic: music_box

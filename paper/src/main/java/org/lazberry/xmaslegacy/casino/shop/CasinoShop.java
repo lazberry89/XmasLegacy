@@ -70,6 +70,7 @@ public class CasinoShop implements ReadOnlyGui {
 
     @Override
     public @NotNull Inventory getInventory() {
+        inv.setItem(0, Casino.entranceTicket()); // rebuilt on open so an Oraxen reload shows the current model
         return inv;
     }
 }

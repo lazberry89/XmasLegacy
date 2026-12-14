@@ -8,7 +8,9 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.lazberry.xmaslegacy.LazberryRegistryFramework.annotation.Commands;
+import org.lazberry.xmaslegacy.inquiry.InquiryDialog;
 import org.lazberry.xmaslegacy.inquiry.ServerInquiryManager;
+import org.lazberry.xmaslegacy.utils.FloodgateUtils;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.ServerType;
@@ -30,7 +32,9 @@ public class InquiryCommand implements CommandExecutor, TabCompleter {
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String @NotNull [] args) {
         if (!(sender instanceof Player p)) return true;
 		if (args.length == 0) {
-			InfoUtils.error(p, "문의할 내용을 입력해주세요!");
+			// Bedrock keeps the command form until the Geyser translation of dialogs is checked.
+			if (FloodgateUtils.isFloodgate(p)) InfoUtils.error(p, "문의할 내용을 입력해주세요! &7(/문의 <내용>)");
+			else InquiryDialog.open(p, serverInquiryManager);
 			return true;
 		}
 		String contents = String.join(" ", args);
