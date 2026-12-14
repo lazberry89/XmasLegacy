@@ -2,6 +2,7 @@ package org.lazberry.xmaslegacy.catalog;
 
 import lombok.extern.slf4j.Slf4j;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
@@ -17,12 +18,15 @@ import org.lazberry.xmaslegacy.catalog.database.SqlCatalogRepository;
 import org.lazberry.xmaslegacy.catalog.gui.CatalogInterface;
 import org.lazberry.xmaslegacy.catalog.gui.CatalogSampleEditor;
 import org.lazberry.xmaslegacy.catalog.gui.CatalogSelectInterface;
+import org.lazberry.xmaslegacy.enchant.material.EnchantMaterial;
 import org.lazberry.xmaslegacy.food.AgeableCrops;
 import org.lazberry.xmaslegacy.framework.Initiator;
 import org.lazberry.xmaslegacy.framework.ServerType;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
+import org.lazberry.xmaslegacy.user.UserManager;
 import org.lazberry.xmaslegacy.utils.InfoUtils;
+import org.lazberry.xmaslegacy.utils.InventoryHelper;
 import org.lazberry.xmaslegacy.utils.InventorySerializer;
 import io.th0rgal.oraxen.api.OraxenItems;
 
@@ -43,6 +47,9 @@ import java.util.concurrent.ConcurrentHashMap;
 public class CatalogManager implements Initiator {
 	public static final int SIZE = 27;
 	static final String SAMPLE_CHANNEL = "catalog_sample_updated";
+	private static final long REWARD_MONEY = 300_000;
+	private static final int REWARD_CRYSTALS = 9; // one enchant booster's worth
+	public static final String REWARD_TEXT = String.format("%,d원 + 강화 결정 %d개", REWARD_MONEY, REWARD_CRYSTALS);
 	private static final ItemStack[] EMPTY = new ItemStack[SIZE];
 	/** Catalogs that count towards catalog_all, with the advancement of each. */
 	private static final Map<CatalogType, String> COMPLETE_ADVANCEMENTS = Map.of(
@@ -55,15 +62,18 @@ public class CatalogManager implements Initiator {
 	private final Map<CatalogType, ItemStack[]> samples = new ConcurrentHashMap<>();
 	private final Map<UUID, CatalogProgress> progresses = new ConcurrentHashMap<>();
 	private final Set<CatalogType> editing = EnumSet.noneOf(CatalogType.class);
+	private volatile boolean samplesLoaded;
 	private final XmasLegacy plugin;
 	private final SqlCatalogRepository repository;
 	private final CatalogSaveManager saveManager;
+	private final UserManager um;
 
 	@Inject
-	public CatalogManager(XmasLegacy plugin, SqlCatalogRepository repository, CatalogSaveManager saveManager) {
+	public CatalogManager(XmasLegacy plugin, SqlCatalogRepository repository, CatalogSaveManager saveManager, UserManager um) {
 		this.plugin = plugin;
 		this.repository = repository;
 		this.saveManager = saveManager;
+		this.um = um;
 	}
 
 	@Override
@@ -84,9 +94,11 @@ public class CatalogManager implements Initiator {
 				try {
 					samples.put(type, decode(data));
 				} catch (Exception e) {
+					samples.putIfAbsent(type, EMPTY); // closed, not the defaults: its slots may mean other items
 					log.error("Broken catalog sample '{}', skipped.", type, e);
 				}
 			});
+			samplesLoaded = true;
 		});
 	}
 
@@ -104,8 +116,15 @@ public class CatalogManager implements Initiator {
 		return copy;
 	}
 
+	/** A catalog no admin ever saved uses its default items, built on first use because Oraxen loads its items late. */
 	private ItemStack[] samplesOf(CatalogType type) {
-		return samples.getOrDefault(type, EMPTY);
+		ItemStack[] sample = samples.get(type);
+		if (sample != null) return sample;
+		if (!samplesLoaded) return EMPTY; // the database may hold another one
+		ItemStack[] defaults = defaultContents(type);
+		if (defaults == null) return EMPTY;
+		samples.putIfAbsent(type, defaults);
+		return samples.get(type);
 	}
 
 	/** Reads the sample from the database, so an edit never starts from another server's outdated copy. */
@@ -121,7 +140,7 @@ public class CatalogManager implements Initiator {
 					editing.remove(type);
 					return;
 				}
-				var editor = new CatalogSampleEditor(type, decode(stored.get(type)));
+				var editor = new CatalogSampleEditor(type, stored.containsKey(type) ? decode(stored.get(type)) : cloneContents(samplesOf(type)));
 				if (player.openInventory(editor.getInventory()) == null) editing.remove(type); // blocked: no close event will come
 			} catch (Exception e) {
 				editing.remove(type);
@@ -142,39 +161,43 @@ public class CatalogManager implements Initiator {
 
 	/**
 	 * Fills a catalog with its default items, slot for slot as its window art draws them
-	 * (design/catalog/catalog_farm.py). Replaces the stored sample.
+	 * (design/catalog/catalog_art.py). Replaces the stored sample.
 	 */
 	public void fillDefault(@NotNull Player player, @NotNull CatalogType type) {
-		List<String> ids = CatalogDefaults.of(type);
-		if (ids.isEmpty()) {
-			InfoUtils.error(player, "{}에는 정해진 기본 아이템이 없습니다.", type.getDisplayName());
-			return;
-		}
-		if (!Bukkit.getPluginManager().isPluginEnabled("Oraxen")) {
-			InfoUtils.error(player, "Oraxen이 켜져 있지 않아 아이템을 만들 수 없습니다.");
-			return;
-		}
 		if (!editing.add(type)) {
 			InfoUtils.error(player, "다른 관리자가 수정 중인 도감입니다.");
 			return;
 		}
+		ItemStack[] contents = defaultContents(type);
+		if (contents == null) {
+			editing.remove(type);
+			InfoUtils.error(player, "Oraxen 아이템을 만들 수 없어 아무것도 바꾸지 않았습니다. 서버 로그를 확인하세요.");
+			return;
+		}
+		saveSample(player, type, contents, null);
+	}
+
+	/** Null when an Oraxen item is missing (or Oraxen has not loaded its items yet). */
+	private static @Nullable ItemStack[] defaultContents(CatalogType type) {
+		List<String> ids = CatalogDefaults.of(type);
+		boolean oraxen = Bukkit.getPluginManager().isPluginEnabled("Oraxen");
 		ItemStack[] contents = new ItemStack[SIZE];
 		for (int slot = 0; slot < ids.size(); slot++) {
 			String id = ids.get(slot);
 			if (id == null) continue;
-			if (id.equals("sunflower_bread")) {
-				contents[slot] = AgeableCrops.SunFlowerBread();
+			Material material = id.startsWith("minecraft:") ? Material.matchMaterial(id) : null;
+			if (material != null) {
+				contents[slot] = new ItemStack(material);
 				continue;
 			}
-			var builder = OraxenItems.getItemById(id);
+			var builder = oraxen ? OraxenItems.getItemById(id) : null;
 			if (builder == null) {
-				editing.remove(type);
-				InfoUtils.error(player, "Oraxen 아이템 '{}'이(가) 없습니다. 아무것도 바꾸지 않았습니다.", id);
-				return;
+				log.warn("Catalog '{}' needs the item '{}', which does not exist.", type, id);
+				return null;
 			}
-			contents[slot] = builder.build();
+			contents[slot] = id.equals("sunflower_bread") ? AgeableCrops.SunFlowerBread() : builder.build();
 		}
-		saveSample(player, type, contents, null);
+		return contents;
 	}
 
 	/** Saves and spreads a sample; {@code editor} (if any) reopens with the same contents when saving fails. */
@@ -264,6 +287,7 @@ public class CatalogManager implements Initiator {
 		gui.render(samplesOf(type), progress);
 		player.openInventory(gui.getInventory());
 		grantAdvancements(player, progress);
+		payRewards(player, progress);
 	}
 
 	/** Registers the clicked item, or with {@code all} every matching item the player carries. Each slot consumes one item. */
@@ -306,6 +330,34 @@ public class CatalogManager implements Initiator {
 		gui.render(slots, updated);
 		Advancements.grant(player, "catalog_first");
 		grantAdvancements(player, updated);
+		payRewards(player, updated);
+	}
+
+	/** Pays every complete catalog once. Also runs when a catalog is opened, for anything that could not be paid before. */
+	private void payRewards(Player player, CatalogProgress progress) {
+		UUID uuid = player.getUniqueId();
+		for (CatalogType type : CatalogType.values()) {
+			if (progress.isRewardGranted(type) || !isComplete(type, progress)) continue;
+			if (um.getUser(uuid) == null) return; // money would be lost
+
+			CatalogProgress paid = progress.copy();
+			paid.setRewardGranted(type, true);
+			try {
+				saveManager.save(uuid, paid); // before paying: a failed save must not pay twice
+			} catch (RuntimeException e) {
+				log.error("Failed to save the catalog reward of {}", player.getName(), e);
+				return;
+			}
+			progresses.put(uuid, paid);
+			progress = paid;
+
+			um.deposit(uuid, REWARD_MONEY);
+			ItemStack crystals = EnchantMaterial.TotemOfEnchant();
+			crystals.setAmount(REWARD_CRYSTALS);
+			InventoryHelper.giveItemOrKeep(player, crystals);
+			InfoUtils.info(player, "&6{} 완성!&f 보상으로 &6{}&f를 받았습니다.", type.getDisplayName(), REWARD_TEXT);
+			player.playSound(player, Sound.UI_TOAST_CHALLENGE_COMPLETE, 1.0f, 1.0f);
+		}
 	}
 
 	private static @Nullable ItemStack shrink(@Nullable ItemStack item, int amount) {

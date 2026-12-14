@@ -23,13 +23,10 @@ import org.lazberry.xmaslegacy.utils.ItemBuilder;
 public class CatalogInterface implements InventoryHolder {
 	private final CatalogType type;
 	private final Inventory inventory;
-	/** The window art already draws a silhouette under every unregistered slot. */
-	private final boolean drawn;
 
 	public CatalogInterface(@NotNull Player player, @NotNull CatalogType type) {
 		boolean mobile = FloodgateUtils.isFloodgate(player.getUniqueId());
 		this.type = type;
-		this.drawn = type.hasArt() && !mobile;
 		this.inventory = Bukkit.createInventory(this, CatalogManager.SIZE, mobile ? Component.text(type.getDisplayName()) : type.title());
 	}
 
@@ -38,10 +35,11 @@ public class CatalogInterface implements InventoryHolder {
 			ItemStack sample = samples[slot];
 			if (sample == null) inventory.setItem(slot, null);
 			else if (progress.isRegistered(type, slot)) inventory.setItem(slot, sample.clone());
-			else inventory.setItem(slot, drawn ? null : locked(sample));
+			else inventory.setItem(slot, locked(sample));
 		}
 	}
 
+	/** Invisible on Java, so the silhouette of the window art shows through; the tooltip tells lookalikes apart. */
 	private static ItemStack locked(ItemStack sample) {
 		var plugin = XmasLegacy.getInstance();
 		return ItemBuilder.of(plugin, Material.GRAY_STAINED_GLASS_PANE)
