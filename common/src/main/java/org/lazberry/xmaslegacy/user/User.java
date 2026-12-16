@@ -67,6 +67,8 @@ public class User {
 	private QuestData quests = QuestData.create();
 	/** Agreed to the terms and the server rules; MAIN keeps the player locked until then. */
 	private boolean eula = false;
+	/** Got the pre-registration reward; kept apart from isNewUser so a missed first join can still claim it. */
+	private boolean preregRewarded = false;
 
     public User(UUID uuid, Role role, String name) {
         this.uniqueId = uuid;

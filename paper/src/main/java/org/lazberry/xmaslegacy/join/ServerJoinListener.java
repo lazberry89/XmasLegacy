@@ -37,12 +37,12 @@ import org.lazberry.xmaslegacy.utils.UserHandler;
 @Listeners
 @Components.Exclude(type = ServerType.LOBBY)
 public final class ServerJoinListener implements Listener {
-	private final @NotNull UserSaveManager us;
-	private final @NotNull XmasLegacy plugin;
-	private final @NotNull SpawnRepository spawnRepo;
+	private final UserSaveManager us;
+	private final XmasLegacy plugin;
+	private final SpawnRepository spawnRepo;
 
 	@Inject
-	public ServerJoinListener(@NotNull UserSaveManager us, @NotNull XmasLegacy plugin, @NotNull SpawnRepository spawnRepo) {
+	public ServerJoinListener(UserSaveManager us, XmasLegacy plugin, SpawnRepository spawnRepo) {
 		this.us = us;
 		this.plugin = plugin;
 		this.spawnRepo = spawnRepo;
@@ -54,7 +54,7 @@ public final class ServerJoinListener implements Listener {
 		e.joinMessage(null);
 
 		UserHandler.loadUser(p, true, user -> askEula(p, user));
-		switch (ServerUtils.getServerType(this.plugin)) {
+		switch (ServerUtils.getServerType(plugin)) {
 			case MAIN -> {
 				MainSpawnManager val = spawnRepo.get(DestinationType.MAIN);
 				val.joinEffect(p);
