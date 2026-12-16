@@ -12,20 +12,22 @@ import org.lazberry.xmaslegacy.plugin.Tasks;
 
 @Task
 @Components.Exclude(type = ServerType.LOBBY)
-public class PlayerCountUpdater implements Tasks {
+public class WebUpdater implements Tasks {
 	private final ServerApiManager apiManager;
 	private BukkitTask task;
 
 	@Inject
-	public PlayerCountUpdater(ServerApiManager apiManager) {
+	public WebUpdater(ServerApiManager apiManager) {
 		this.apiManager = apiManager;
 	}
 
 	@Override
 	public void startTask(@NotNull XmasLegacy plugin) {
 		if (task != null) task.cancel();
-		task = Bukkit.getScheduler().runTaskTimer(plugin,
-				apiManager::updateServerUserCount, 0L, 5 * 20L);
+		task = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+			apiManager.updateServerUserCount();
+			apiManager.updateUserPositions();
+		}, 0L, 5 * 20L);
 	}
 
 	@Override

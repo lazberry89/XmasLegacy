@@ -6,10 +6,12 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
+import org.bukkit.Location;
+import org.bukkit.entity.Player;
 import org.lazberry.xmaslegacy.framework.ServerType;
+import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.annotation.ConfigValue;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
-import org.lazberry.xmaslegacy.framework.annotation.Components;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -17,6 +19,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -94,6 +97,44 @@ public class WebApiClient {
 		return fetchRequestAndCatch(request, HttpResponse.BodyHandlers.ofString());
 	}
 
+	public CompletableFuture<Void> updatePlayerLocation(String server, Collection<? extends Player> players) {
+		JsonArray list = new JsonArray();
+
+		for (var p : players) {
+			Location loc = p.getLocation();
+			JsonObject o = new JsonObject();
+
+			o.addProperty("uuid", p.getUniqueId().toString());
+			o.addProperty("name", p.getName());
+			o.addProperty("world", loc.getWorld().getName());
+			o.addProperty("x", loc.getX());
+			o.addProperty("y", loc.getY());
+			o.addProperty("z", loc.getZ());
+			o.addProperty("yaw", loc.getYaw());
+		}
+		JsonObject json = new JsonObject();
+		json.addProperty("server", server);
+		json.add("players", list);
+
+		HttpRequest request = HttpRequest.newBuilder()
+				.uri(URI.create(API_URL + "internal/positions"))
+				.header("X-Internal-Key", internalKey)
+				.header("Content-Type", "application/json")
+				.timeout(Duration.ofSeconds(timeoutSeconds))
+				.POST(HttpRequest.BodyPublishers.ofString(json.toString()))
+				.build();
+		return CLIENT.sendAsync(request, HttpResponse.BodyHandlers.discarding())
+				.thenAccept(response -> {
+					if (response.statusCode() != 200) {
+						log.warn("Failed to update user positions to web. Status code: {}", response.statusCode());
+					}
+				})
+				.exceptionally(ex -> {
+					log.error("Exception occurred while updating user positions to web api", ex);
+					return null;
+				});
+	}
+
 	public CompletableFuture<Void> updateOnlinePlayerCount(int current, int max) {
 		JsonObject json = new JsonObject();
 		json.addProperty("count", current);
@@ -114,6 +155,32 @@ public class WebApiClient {
 				})
 				.exceptionally(ex -> {
 					log.error("Exception occurred while updating online count to web api", ex);
+					return null;
+				});
+	}
+
+	/** Tells the web voice which party a player is in; {@code partyId} null means no party. */
+	public CompletableFuture<Void> updatePlayerParty(UUID uuid, String name, UUID partyId) {
+		JsonObject json = new JsonObject();
+		json.addProperty("uuid", uuid.toString());
+		json.addProperty("name", name);
+		json.addProperty("party", partyId == null ? null : partyId.toString());
+
+		HttpRequest request = HttpRequest.newBuilder()
+				.uri(URI.create(API_URL + "internal/party"))
+				.header("Content-Type", "application/json")
+				.header("X-Internal-Key", internalKey)
+				.timeout(Duration.ofSeconds(timeoutSeconds))
+				.POST(HttpRequest.BodyPublishers.ofString(json.toString()))
+				.build();
+		return CLIENT.sendAsync(request, HttpResponse.BodyHandlers.discarding())
+				.thenAccept(response -> {
+					if (response.statusCode() != 200) {
+						log.warn("Failed to update party. Status code: {}", response.statusCode());
+					}
+				})
+				.exceptionally(ex -> {
+					log.error("Exception occurred while updating party to web api", ex);
 					return null;
 				});
 	}

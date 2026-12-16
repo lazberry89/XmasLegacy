@@ -8,10 +8,13 @@ import org.lazberry.xmaslegacy.framework.Initiator;
 import org.lazberry.xmaslegacy.framework.ServerType;
 
 import java.util.UUID;
+import java.util.function.BiConsumer;
 
 @Components.Exclude(type = ServerType.LOBBY)
 public class PartyManager implements Initiator {
 	private static final com.google.gson.Gson GSON = new com.google.gson.GsonBuilder().create();
+	/** Told (player, partyId) on every party mapping change; partyId is null when the player left. */
+	private BiConsumer<UUID, UUID> onPartyChange = (uuid, partyId) -> {};
 
 	public PartyManager() {}
 
@@ -30,8 +33,13 @@ public class PartyManager implements Initiator {
 		}
 	}
 
+	public void setOnPartyChange(@NotNull BiConsumer<UUID, UUID> onPartyChange) {
+		this.onPartyChange = onPartyChange;
+	}
+
 	public void removeUserPartyMapping(UUID uuid) {
 		JedisService.removeKey("user:" + uuid + ":party");
+		onPartyChange.accept(uuid, null);
 	}
 
 	public boolean disbandParty(@NotNull UUID leaderUuid) {
@@ -52,6 +60,7 @@ public class PartyManager implements Initiator {
 
 	public void setParty(UUID uuid, Party party) {
 		JedisService.setToJedis("user:" + uuid + ":party", party.getPartyID().toString());
+		onPartyChange.accept(uuid, party.getPartyID());
 	}
 
 	public @Nullable Party getParty(@NotNull UUID uuid) {

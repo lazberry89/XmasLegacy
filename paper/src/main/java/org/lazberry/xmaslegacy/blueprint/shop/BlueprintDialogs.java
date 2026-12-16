@@ -20,6 +20,8 @@ import org.lazberry.xmaslegacy.utils.Dialogs;
 import org.lazberry.xmaslegacy.utils.InfoUtils;
 import org.lazberry.xmaslegacy.utils.InventoryHelper;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -27,7 +29,7 @@ import java.util.Objects;
 
 /** The blueprint shop as dialogs: a page per grade, a detail window per blueprint with buy and the 3D model link. */
 public final class BlueprintDialogs {
-	public static final String MODEL_URL = "https://xmaslegacy.xyz/ingame#blueprints";
+	public static final String MODEL_URL = "https://xmaslegacy.xyz/ingame?search=";
 
 	private BlueprintDialogs() {}
 
@@ -100,7 +102,7 @@ public final class BlueprintDialogs {
 				.build();
 		var model = ActionButton.builder(ColorUtils.chat("&f모델 보기"))
 				.tooltip(ColorUtils.chat("&7웹사이트에서 3D 모델을 봅니다."))
-				.action(DialogAction.staticAction(ClickEvent.openUrl(MODEL_URL)))
+				.action(DialogAction.staticAction(ClickEvent.openUrl(MODEL_URL + URLEncoder.encode(name, StandardCharsets.UTF_8).replace("+", "%20"))))
 				.build();
 		var back = ActionButton.builder(ColorUtils.chat("&f뒤로 가기"))
 				.action(Dialogs.onClick(p, view -> openList(p, bm, um, b.getGrade())))
