@@ -8,6 +8,7 @@ import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.NotNull;
 import org.lazberry.xmaslegacy.framework.ServerType;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.annotation.ConfigValue;
@@ -98,23 +99,7 @@ public class WebApiClient {
 	}
 
 	public CompletableFuture<Void> updatePlayerLocation(String server, Collection<? extends Player> players) {
-		JsonArray list = new JsonArray();
-
-		for (var p : players) {
-			Location loc = p.getLocation();
-			JsonObject o = new JsonObject();
-
-			o.addProperty("uuid", p.getUniqueId().toString());
-			o.addProperty("name", p.getName());
-			o.addProperty("world", loc.getWorld().getName());
-			o.addProperty("x", loc.getX());
-			o.addProperty("y", loc.getY());
-			o.addProperty("z", loc.getZ());
-			o.addProperty("yaw", loc.getYaw());
-		}
-		JsonObject json = new JsonObject();
-		json.addProperty("server", server);
-		json.add("players", list);
+		JsonObject json = getJsonObject(server, players);
 
 		HttpRequest request = HttpRequest.newBuilder()
 				.uri(URI.create(API_URL + "internal/positions"))
@@ -133,6 +118,29 @@ public class WebApiClient {
 					log.error("Exception occurred while updating user positions to web api", ex);
 					return null;
 				});
+	}
+
+	private static @NotNull JsonObject getJsonObject(String server, Collection<? extends Player> players) {
+		JsonArray list = new JsonArray();
+
+		for (var p : players) {
+			Location loc = p.getLocation();
+			JsonObject o = new JsonObject();
+
+			o.addProperty("uuid", p.getUniqueId().toString());
+			o.addProperty("name", p.getName());
+			o.addProperty("world", loc.getWorld().getName());
+			o.addProperty("x", loc.getX());
+			o.addProperty("y", loc.getY());
+			o.addProperty("z", loc.getZ());
+			o.addProperty("yaw", loc.getYaw());
+
+			list.add(o);
+		}
+		JsonObject json = new JsonObject();
+		json.addProperty("server", server);
+		json.add("players", list);
+		return json;
 	}
 
 	public CompletableFuture<Void> updateOnlinePlayerCount(int current, int max) {
