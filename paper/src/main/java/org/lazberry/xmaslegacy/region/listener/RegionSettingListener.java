@@ -1,5 +1,6 @@
 package org.lazberry.xmaslegacy.region.listener;
 
+import org.lazberry.xmaslegacy.utils.ServerUtils;
 import org.lazberry.xmaslegacy.utils.Perms;
 
 import org.bukkit.Sound;
@@ -104,6 +105,7 @@ public class RegionSettingListener implements Listener {
                     p.playSound(p, Sound.UI_BUTTON_CLICK, 1.0f, 1.0f);
                 }
                 case RegionSettingInterface.WARMTH_SLOT -> {
+                    if (ServerUtils.is(ServerType.WILD)) return;
                     p.openInventory(new WarmthSubscribeInterface(region, warmthOf(region)).getInventory());
                     p.playSound(p, Sound.UI_BUTTON_CLICK, 1.0f, 1.0f);
                 }

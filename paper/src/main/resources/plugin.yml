@@ -22,6 +22,11 @@ commands:
     usage: /가방
     description: 유저별 개인 저장공간을 제공합니다.
 
+  도움말:
+    aliases: [명령어, 메뉴]
+    usage: /도움말
+    description: 유저가 쓸 수 있는 명령어 목록을 봅니다.
+
   퀘스트:
     usage: /퀘스트
     description: 필수 퀘스트와 데일리 퀘스트를 확인합니다.
@@ -29,10 +34,6 @@ commands:
   filter: #0
     usage: /filter <append | remove | list> <word>
     description: 욕설 필터 목록 설정
-
-  log: #0
-    usage: /log <inquiry | inquiries> <이름>
-    description: 로그 검색
 
   구역: #0
     usage: /구역 <ID> <설정> <값>
@@ -57,9 +58,6 @@ commands:
   도감: #0
     usage: /도감
     description: 도감을 열고 아이템을 등록합니다.
-
-  직업선택: #0
-    usage: /직업선택
 
   prefix: #0
     usage: /prefix inv
@@ -94,6 +92,24 @@ commands:
     usage: /월드리퍼 <등록|삭제|목록>
     description: 월드리퍼 이동 장소를 관리한다.
 
+  서버오픈:
+    usage: /서버오픈 <상태|열기|닫기>
+    description: OP가 서버 오픈 상태를 보거나 직접 열고 닫는다. 평소에는 웹 주소 공개 시 자동으로 열린다.
+  서버초기화:
+    usage: /서버초기화 → /서버초기화 확인 (코드)
+    description: OP가 유저 데이터를 전부 지우고 오픈 전 상태로 되돌린다.
+  공지방:
+    usage: /공지방 <방생성|자리|npc|미리보기>
+    description: 관리자가 첫 접속 안내와 공지를 듣는 방을 정한다.
+    permission: xmaslegacy.admin.notice
+  공지:
+    usage: /공지 <등록 (문장, 문장, ...)|목록|삭제 (번호)>
+    description: 관리자가 공지방에서 들려줄 공지를 관리한다.
+    permission: xmaslegacy.admin.notice
+  온기구역:
+    usage: /온기구역 <설정 (등급) [반경]|삭제 [반경]|목록>
+    description: 관리자가 영구 온기 구역(청크 단위)을 정한다.
+
   head:
     description: 손의 아이템을 머리에 씌운다.
 
@@ -120,11 +136,9 @@ commands:
   0947345:
     description: 강제로 내 유저정보를 불러오는 오직 테스트용 명령어
 
-  second:
-    description: 2차직업 아이템 꺼내기용 테스트 명령어다.
-
   강화:
-    description: 테스트용 강화 GUI 오픈 명령어다.
+    description: 관리자용 강화 명령어다. 유저는 강화 모루로만 강화한다.
+    permission: xmaslegacy.admin.enchant
 
   zone:
     description: 사냥터 구역 설정 명령어다.
@@ -150,9 +164,6 @@ commands:
 
   display:
     description: spawning stock indicating display
-
-  wild:
-    description: test command for server transfer
 
   mine:
     description: setting mine
@@ -180,7 +191,6 @@ commands:
   supply:
   board:
   ability:
-  nightmare:
   whisper:
   귓:
   w:

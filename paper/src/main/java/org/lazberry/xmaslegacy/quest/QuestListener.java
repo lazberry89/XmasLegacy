@@ -88,8 +88,10 @@ public class QuestListener implements Listener {
 				long waiting = QuestManager.unclaimed(data);
 				if (waiting > 0)
 					InfoUtils.info(player, "&e받지 않은 퀘스트 보상&f이 {}개 있습니다. &6/퀘스트", waiting);
-				else if (!QuestManager.startersClaimed(data))
+				else if (!QuestManager.startersClaimed(data)) {
 					InfoUtils.info(player, "&e필수 퀘스트 &f{}/{} 완료. &6/퀘스트&f 로 확인해보세요!", data.starterCount(), StarterQuest.values().length);
+					InfoUtils.info(player, "&7쓸 수 있는 명령어는 &6/도움말&7 에서 볼 수 있어요.");
+				}
 				else if (data.daily().stream().anyMatch(d -> !d.done()))
 					InfoUtils.info(player, "&b오늘의 데일리 퀘스트&f가 남아 있습니다. &6/퀘스트");
 			}

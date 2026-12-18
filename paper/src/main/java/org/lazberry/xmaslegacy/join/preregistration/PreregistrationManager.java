@@ -32,12 +32,14 @@ public class PreregistrationManager {
 
 	public CompletableFuture<Boolean> isPreregistrationRewardPended(UUID uuid) {
 		var user = userManager.getUser(uuid);
-		if (user == null) return CompletableFuture.completedFuture(false);
+		if (user == null || user.isPreregRewarded())
+			return CompletableFuture.completedFuture(false);
 
-		return apiManager.isPreregisteredPlayer(uuid).handle((isPrereg, ex) -> {
-			if (ex != null) return false;
-			return isPrereg && !user.isPreregRewarded();
-		});
+		return apiManager.isServerOpened()
+				.thenCompose(open -> open
+						? apiManager.isPreregisteredPlayer(uuid)
+						: CompletableFuture.completedFuture(false))
+				.exceptionally(e -> false);
 	}
 
 	public void grantPreregistrationReward(Player player) {

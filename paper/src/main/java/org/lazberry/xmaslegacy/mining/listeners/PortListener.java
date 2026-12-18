@@ -7,7 +7,22 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
+import org.bukkit.Material;
+import org.bukkit.Tag;
+import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.Hanging;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.hanging.HangingBreakByEntityEvent;
+import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
+import org.bukkit.event.player.PlayerBucketEmptyEvent;
+import org.bukkit.event.player.PlayerBucketFillEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
@@ -82,6 +97,67 @@ public class PortListener implements Listener {
         } else if (!Perms.admin(player, "mining")) {
 		    e.setCancelled(true);
 	    }
+    }
+
+    /** Port is the city: outside the mine only admins may touch blocks. WorldGuard guards the other main worlds. */
+    private boolean guarded(Player p, Location at) {
+        return at.getWorld().equals(mm.getWorld()) && !mm.isInsideMine(at) && !Perms.admin(p, "mining");
+    }
+
+    /** Items that change the block they are used on; eating, compasses and plugin items keep working. */
+    private static boolean changesBlocks(ItemStack item) {
+        Material m = item.getType();
+        return Tag.ITEMS_HOES.isTagged(m) || Tag.ITEMS_SHOVELS.isTagged(m) || Tag.ITEMS_AXES.isTagged(m)
+                || Tag.ITEMS_BOATS.isTagged(m) || Tag.ITEMS_CHEST_BOATS.isTagged(m)
+                || m.name().endsWith("_SPAWN_EGG") || m.name().endsWith("MINECART")
+                || switch (m) {
+                    case BONE_MEAL, FLINT_AND_STEEL, FIRE_CHARGE, ARMOR_STAND, ITEM_FRAME, GLOW_ITEM_FRAME, PAINTING,
+                         END_CRYSTAL, HONEYCOMB, BRUSH, LEAD, WIND_CHARGE -> true;
+                    default -> false;
+                };
+    }
+
+    /** HIGHEST: this plugin's own block menus (casino, death box) have already run on the click. */
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void cancelBlockInteraction(PlayerInteractEvent e) {
+        var block = e.getClickedBlock();
+        if (block == null || !guarded(e.getPlayer(), block.getLocation())) return;
+        e.setUseInteractedBlock(Event.Result.DENY);
+        if (e.getAction() == Action.RIGHT_CLICK_BLOCK && e.getItem() != null && changesBlocks(e.getItem()))
+            e.setUseItemInHand(Event.Result.DENY);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void cancelBucketEmpty(PlayerBucketEmptyEvent e) {
+        if (guarded(e.getPlayer(), e.getBlock().getLocation())) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void cancelBucketFill(PlayerBucketFillEvent e) {
+        if (guarded(e.getPlayer(), e.getBlock().getLocation())) e.setCancelled(true);
+    }
+
+    /** Item frames and armor stands are decoration here, not storage. */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void cancelDecorationUse(PlayerInteractEntityEvent e) {
+        var entity = e.getRightClicked();
+        if ((entity instanceof Hanging || entity instanceof ArmorStand) && guarded(e.getPlayer(), entity.getLocation())) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void cancelArmorStand(PlayerArmorStandManipulateEvent e) {
+        if (guarded(e.getPlayer(), e.getRightClicked().getLocation())) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void cancelHangingBreak(HangingBreakByEntityEvent e) {
+        if (e.getRemover() instanceof Player p && guarded(p, e.getEntity().getLocation())) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void cancelDecorationDamage(EntityDamageByEntityEvent e) {
+        if ((e.getEntity() instanceof Hanging || e.getEntity() instanceof ArmorStand)
+                && e.getDamager() instanceof Player p && guarded(p, e.getEntity().getLocation())) e.setCancelled(true);
     }
 
 	@EventHandler

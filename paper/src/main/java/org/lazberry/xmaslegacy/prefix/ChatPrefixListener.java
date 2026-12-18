@@ -109,9 +109,8 @@ public class ChatPrefixListener implements Listener {
 		int slot = e.getRawSlot();
 
 		switch (slot) {
-			case 47 -> pif.prevPage(p);
-			case 49 -> p.closeInventory();
-			case 51 -> pif.nextPage(p);
+			case PrefixInterface.PREV -> pif.prevPage(p);
+			case PrefixInterface.NEXT -> pif.nextPage(p);
 			default -> {
 				ServerPrefix prefix = pif.getPrefix(slot);
 				if (prefix == null) return;

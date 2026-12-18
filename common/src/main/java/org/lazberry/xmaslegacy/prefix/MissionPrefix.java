@@ -17,7 +17,7 @@ public enum MissionPrefix implements ServerPrefix {
 	THOUSAND_RICH("&#57FC8A[&#79F96E천&#9AF653만&#BCF437부&#DDF11C자&#FFEE00]",
 			"서버 최초로 1천만원을 모으세요.", false, true),
 	DIRT_SAND_GRAVEL("&#FAAF0A[&#E29F0A흙&#CA8E09흙&#B37E09모&#9B6D08래&#835D08모&#6B4C07래&#6F490F자&#734617갈&#76441E자&#7A4126갈&#7E3E2E]",
-			"1000블록을 캐세요.", true, true),
+			"흙, 모래, 자갈을 합쳐 1000블록 캐세요.", true, true),
 	SUPER_RICH("&#FF8600&l[&#FF9100&lS&#FF9C00&lU&#FFA700&lP&#FFB200&lE&#FFBD00&lR &#FDD300&lR&#FDDE00&lI&#FDE900&lC&#FCF400&lH&#FCFF00&l]",
 			"웹에서 서포터 상품을 구매하여 획득", true, true),
 	FROZE_TO_DEATH("&#99E2F8[&#8CDAF9L&#7ED3F9e&#71CBFAt &#56BCFCI&#48B4FCt &#2DA4FEG&#209DFEo&#1295FF]",

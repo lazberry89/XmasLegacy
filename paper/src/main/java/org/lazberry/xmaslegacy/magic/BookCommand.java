@@ -20,7 +20,7 @@ import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.ServerType;
 
 @Commands(command = "book")
-@Components.Include(type = ServerType.MAIN)
+@Components.Include(type = {ServerType.MAIN, ServerType.WILD})
 public class BookCommand implements CommandExecutor {
     private final @NotNull MagicBook mb;
 
@@ -45,7 +45,7 @@ public class BookCommand implements CommandExecutor {
         Location loc = targetLoc.getLocation();
         if (!mb.exists()) {
             mb.spawn(loc, p.getYaw());
-            InfoUtils.info(p, "직업책이 생성되었어요.");
+            InfoUtils.info(p, "이동 마법책이 생성되었어요.");
         } else {
             InfoUtils.error(p, "이미 생성되어 있어요! 제거 후 사용해주세요.");
             Component delStand = ColorUtils.chat("&c&l[삭제하기]")

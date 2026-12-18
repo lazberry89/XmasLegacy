@@ -1,5 +1,7 @@
 package org.lazberry.xmaslegacy;
 
+import org.lazberry.xmaslegacy.open.ServerResetter;
+
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -22,6 +24,8 @@ public final class XmasLegacy extends JavaPlugin {
 	 */
 	@Override
 	public void onEnable() {
+		// Before boot: nothing has loaded player data yet, so nothing can write it back after the wipe.
+		ServerResetter.runIfPending(this);
 		LazberryRegistryFramework.setDebug(true);
 		LazberryRegistryFramework.boot(this, XmasLegacy.class);
 		Reflections.runInitializers(true);

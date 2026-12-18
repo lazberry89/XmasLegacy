@@ -14,14 +14,14 @@ class RegionSpawnProtectionTest {
 	@Test
 	void hallAndYardCannotBeClaimed() {
 		assertTrue(nearWildSpawn(-388, 288));
-		for (int x : new int[]{-420, -356}) for (int z : new int[]{242, 334}) assertTrue(nearWildSpawn(x, z));
+		for (int x : new int[]{-496, -289}) for (int z : new int[]{192, 399}) assertTrue(nearWildSpawn(x, z));
 	}
 
 	@Test
 	void landBeyondIsFree() {
-		assertFalse(nearWildSpawn(-336, 288));
-		assertFalse(nearWildSpawn(-449, 288));
-		assertFalse(nearWildSpawn(-388, 239));
-		assertFalse(nearWildSpawn(-388, 352));
+		assertFalse(nearWildSpawn(-288, 288));
+		assertFalse(nearWildSpawn(-497, 288));
+		assertFalse(nearWildSpawn(-388, 191));
+		assertFalse(nearWildSpawn(-388, 400));
 	}
 }

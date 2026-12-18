@@ -68,4 +68,9 @@ public class HunterSellingShop extends RoleShop implements ReadOnlyGui {
     public @NotNull Inventory getInventory() {
         return inv;
     }
+
+	@Override
+	protected org.lazberry.xmaslegacy.roles.ServerRoles role() {
+		return org.lazberry.xmaslegacy.roles.ServerRoles.HUNTER;
+	}
 }

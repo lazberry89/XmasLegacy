@@ -15,7 +15,7 @@ import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.ServerType;
 
 @Commands(command = "icing")
-@Components.Exclude(type = ServerType.LOBBY)
+@Components.Exclude(type = {ServerType.LOBBY, ServerType.WILD})
 public class IcingCommand implements CommandExecutor {
 	private final @NotNull IcingSystem system;
 

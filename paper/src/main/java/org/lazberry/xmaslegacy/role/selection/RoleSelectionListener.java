@@ -19,6 +19,7 @@ import org.lazberry.xmaslegacy.roles.ServerRoles;
 import org.lazberry.xmaslegacy.user.UserManager;
 import org.lazberry.xmaslegacy.utils.FloodgateUtils;
 import org.lazberry.xmaslegacy.utils.InfoUtils;
+import org.lazberry.xmaslegacy.utils.InventoryHelper;
 import org.lazberry.xmaslegacy.utils.UserHandler;
 import org.lazberry.xmaslegacy.quest.Quests;
 
@@ -89,6 +90,7 @@ public class RoleSelectionListener implements Listener {
 		}
 		user.setRole(role);
 		Quests.progress(p, "role", role.name(), 1);
+		InventoryHelper.giveItemOrDrop(p, RoleGuideBook.of(role));
 		InfoUtils.info(p, "&6{}&f(이)가 되었어요! 이제 마법책을 눌러 출발하세요.", role.getKor());
 		p.playSound(p, Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
 	}

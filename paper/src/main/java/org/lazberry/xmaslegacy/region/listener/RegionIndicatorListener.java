@@ -12,6 +12,8 @@ import org.bukkit.inventory.ItemStack;
 import org.lazberry.xmaslegacy.Constants;
 import org.lazberry.xmaslegacy.LazberryRegistryFramework.annotation.Listeners;
 import org.lazberry.xmaslegacy.framework.ServerType;
+import org.lazberry.xmaslegacy.utils.ServerUtils;
+import org.lazberry.xmaslegacy.wild.WildWorlds;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.region.RegionManager;
@@ -52,6 +54,12 @@ public class RegionIndicatorListener implements Listener {
 		var loc = p.getLocation();
 		if (user == null) {
 			UserHandler.loadUser(p, false);
+			return;
+		}
+		// On wild only the land is for sale, not the shop world.
+		if (ServerUtils.is(ServerType.WILD) && !loc.getWorld().getName().equals(WildWorlds.WILDERNESS)) {
+			e.setCancelled(true);
+			InfoUtils.error(p, "구역은 야생 땅에서만 구매할 수 있습니다!");
 			return;
 		}
 		if (rm.hasRegion(loc)) {

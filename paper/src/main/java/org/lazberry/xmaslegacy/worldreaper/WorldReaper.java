@@ -20,7 +20,7 @@ public final class WorldReaper {
 				.name(ColorUtils.chat("&b&l월드리퍼"))
 				.lore(ColorUtils.chat("&f우클릭 &7- 해금한 장소로 이동"),
 						ColorUtils.chat("&7신호기 근처에 가면 그 장소가 해금됩니다."),
-						ColorUtils.chat("&8메인 월드에서만 사용할 수 있습니다."))
+						ColorUtils.chat("&8야생에서는 1회 1000원, 재사용 대기 5분"))
 				.setMaxStackSize(1)
 				.glint(true)
 				.setTag(KeyUtils.get(TAG), TAG)

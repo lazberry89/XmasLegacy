@@ -140,6 +140,13 @@ public final class ServerUtils {
      * @param plugin The main plugin context holding the target configuration stream.
      * @return The precise {@link ServerType} identity representing the role of this node in the network map.
      */
+    /** Whether this server is {@code type}; reads config.yml once. */
+    public static boolean is(@NotNull ServerType type) {
+        if (current == null) current = getServerType(plugin());
+        return current == type;
+    }
+    private static ServerType current;
+
     public static @NotNull ServerType getServerType(@NotNull XmasLegacy plugin) {
         plugin.saveDefaultConfig();
         return ServerType.getServerType(plugin.getConfig().getString("server-type", "main"));

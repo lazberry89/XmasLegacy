@@ -1,5 +1,7 @@
 package org.lazberry.xmaslegacy.region.screen;
 
+import org.lazberry.xmaslegacy.utils.ServerUtils;
+import org.lazberry.xmaslegacy.framework.ServerType;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.OfflinePlayer;
@@ -51,7 +53,8 @@ public class RegionSettingInterface implements ReadOnlyGui {
                         .hideAllFlags()
                         .build();
             }
-            case WARMTH_SLOT -> ItemBuilder.of(plugin, Material.CAMPFIRE)
+            // No cold on wild, so nothing to subscribe to there.
+            case WARMTH_SLOT -> ServerUtils.is(ServerType.WILD) ? new ItemStack(Material.AIR) : ItemBuilder.of(plugin, Material.CAMPFIRE)
                     .name(ColorUtils.chat("&6&l온기 구독"))
                     .lore(ColorUtils.chat("&7구역을 온기 구역으로 만들어 체온과 체력을 회복시킵니다."),
                             ColorUtils.chat(WarmthSubscribeInterface.status(warmth)),

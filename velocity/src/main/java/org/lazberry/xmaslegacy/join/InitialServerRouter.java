@@ -9,6 +9,7 @@ import org.lazberry.xmaslegacy.JedisService;
 import org.lazberry.xmaslegacy.LazberryRegistryFramework.annotation.Listeners;
 import org.lazberry.xmaslegacy.Velocity;
 import org.lazberry.xmaslegacy.framework.ServerType;
+import org.lazberry.xmaslegacy.open.ServerGate;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,6 +20,7 @@ import java.util.concurrent.TimeUnit;
 /**
  * Sends a joining player to the server they last played on, else to main.
  * Only when neither answers a ping does the proxy's own choice (the lobby, from velocity.toml) stand.
+ * Players {@link ServerGate} holds back (server closed, the opening rush, main full) go to the lobby queue instead.
  */
 @Listeners
 public class InitialServerRouter {
@@ -53,13 +55,22 @@ public class InitialServerRouter {
 			}
 			if (candidates.stream().noneMatch(MAIN::equalsIgnoreCase)) candidates.add(MAIN);
 
+			boolean waiting = false;
 			for (String name : candidates) {
 				Optional<RegisteredServer> server = Velocity.getInstance().getServer(name);
-				if (server.isPresent() && isUp(server.get())) {
-					e.setInitialServer(server.get());
-					return;
+				if (server.isEmpty() || !isUp(server.get())) continue;
+				if (!ServerGate.mayEnterDirectly(e.getPlayer(), server.get())) {
+					waiting = true; // closed, the opening rush, or main full: wait in the lobby queue
+					continue;
 				}
+				e.setInitialServer(server.get());
+				return;
 			}
+			if (!waiting) return;
+			Velocity.getInstance().getServer(ServerGate.LOBBY).ifPresent(lobby -> {
+				e.setInitialServer(lobby);
+				ServerGate.queueOnArrival(e.getPlayer().getUniqueId());
+			});
 		});
 	}
 

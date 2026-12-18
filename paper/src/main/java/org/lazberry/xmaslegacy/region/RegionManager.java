@@ -35,7 +35,7 @@ public class RegionManager implements Initiator {
 	private record Position(UUID world, long chunk) {}
 
 	/** Chunks around the world spawn that nobody can claim: the spawn hall and its yard. */
-	private static final int SPAWN_PROTECTED_CHUNKS = 3;
+	private static final int SPAWN_PROTECTED_CHUNKS = 6;
 
 	private final Map<Position, Region> regions = new HashMap<>();
 	private final Map<UUID, List<Region>> userRegionsMap = new HashMap<>();

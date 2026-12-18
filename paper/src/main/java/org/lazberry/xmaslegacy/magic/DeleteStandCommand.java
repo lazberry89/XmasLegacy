@@ -14,7 +14,7 @@ import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.ServerType;
 
 @Commands(command = "delstand")
-@Components.Include(type = ServerType.MAIN)
+@Components.Include(type = {ServerType.MAIN, ServerType.WILD})
 public class DeleteStandCommand implements CommandExecutor {
     private final @NotNull MagicBook mb;
 

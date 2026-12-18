@@ -79,10 +79,6 @@ public class BlackSmithPassiveListener extends PassiveListeners implements Liste
 
                     ecm.openInterface(player);
                     player.setCooldown(item, 20 * 30);
-
-                    var giveItem = EnchantMaterial.PrismFractal();
-                    giveItem.setAmount(5);
-                    InventoryHelper.giveItemOrDrop(player, giveItem);
                 } else {
                     player.openInventory(shopManager.getMaterialShop().getInventory());
                     player.playSound(player, Sound.BLOCK_AMETHYST_BLOCK_FALL, 1.0f, 1.0f);

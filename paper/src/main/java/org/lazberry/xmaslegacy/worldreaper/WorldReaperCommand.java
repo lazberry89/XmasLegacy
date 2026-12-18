@@ -21,7 +21,7 @@ import java.util.List;
 
 /** Admin: /월드리퍼 등록 (id) (이름) on the beacon looked at, /월드리퍼 삭제 (id), /월드리퍼 목록. */
 @Commands(command = "월드리퍼")
-@Components.Include(type = ServerType.MAIN)
+@Components.Include(type = {ServerType.MAIN, ServerType.WILD})
 public class WorldReaperCommand implements CommandExecutor, TabCompleter {
 	private static final String ADD = "등록";
 	private static final String REMOVE = "삭제";

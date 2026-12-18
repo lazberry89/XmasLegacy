@@ -15,6 +15,7 @@ import org.lazberry.xmaslegacy.framework.annotation.Inject;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.ServerType;
 import org.lazberry.xmaslegacy.teleporter.logic.TeleporterCreateManager;
+import org.lazberry.xmaslegacy.teleporter.logic.TeleporterConfig;
 import org.lazberry.xmaslegacy.teleporter.logic.TeleporterManager;
 import org.lazberry.xmaslegacy.utils.InfoUtils;
 import org.lazberry.xmaslegacy.utils.SubCommand;
@@ -30,10 +31,12 @@ import java.util.Optional;
 public class TeleporterCommand implements CommandExecutor, TabCompleter {
     private final Map<String, SubCommand> commands;
     private final TeleporterManager tm;
+    private final TeleporterConfig config;
 
     @Inject
-    public TeleporterCommand(TeleporterCreateManager tcm, TeleporterManager tm) {
+    public TeleporterCommand(TeleporterCreateManager tcm, TeleporterManager tm, TeleporterConfig config) {
         this.tm = tm;
+        this.config = config;
         this.commands = Map.of(
                 "create", new TeleporterCommandCreate(tm, tcm),
 		        "remove", new TeleporterCommandRemove(tm)
@@ -55,7 +58,10 @@ public class TeleporterCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         Optional.ofNullable(commands.get(args[0].toLowerCase()))
-                .ifPresentOrElse(c -> c.execute(p, args), () -> InfoUtils.error(p, "No such command found."));
+                .ifPresentOrElse(c -> {
+                    c.execute(p, args);
+                    config.saveAll(); // a crash must not lose portals made since the last clean shutdown
+                }, () -> InfoUtils.error(p, "No such command found."));
         return true;
     }
 

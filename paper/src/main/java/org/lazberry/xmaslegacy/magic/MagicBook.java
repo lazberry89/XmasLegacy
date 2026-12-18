@@ -25,7 +25,7 @@ import org.lazberry.xmaslegacy.utils.ColorUtils;
 import org.lazberry.xmaslegacy.utils.KeyUtils;
 
 @Data
-@Components.Include(type = ServerType.MAIN)
+@Components.Include(type = {ServerType.MAIN, ServerType.WILD})
 public class MagicBook {
 	public static final NamespacedKey key = KeyUtils.get("book");
 

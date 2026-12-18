@@ -1,5 +1,6 @@
 package org.lazberry.xmaslegacy.role.passive.listeners;
 
+import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.EventPriority;
 import org.lazberry.xmaslegacy.advancement.Advancements;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
@@ -67,6 +68,10 @@ public class HunterPassiveListener extends PassiveListeners implements Listener 
         if (!(victim instanceof LivingEntity le)) return;
 
         if (!(victim instanceof Monster)) return;
+        // Spawner mobs come one after another on a timer: an AFK farm would print money.
+        var reason = le.getEntitySpawnReason();
+        if (reason == CreatureSpawnEvent.SpawnReason.SPAWNER || reason == CreatureSpawnEvent.SpawnReason.SPAWNER_EGG
+                || reason == CreatureSpawnEvent.SpawnReason.TRIAL_SPAWNER) return;
 
         if (!le.isDead() && le.getHealth() <= e.getFinalDamage()) {
             canUsePassive(player, u -> {

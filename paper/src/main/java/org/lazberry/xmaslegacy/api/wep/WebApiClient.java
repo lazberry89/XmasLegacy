@@ -207,17 +207,22 @@ public class WebApiClient {
 	 * @author lazberry89
 	 */
 	public static CompletableFuture<List<PreregisteredPlayer>> getPreregisteredPlayers(int limit) {
-		return fetchPreregisterList(limit).handle((s, ex) -> {
-			List<PreregisteredPlayer> result = new ArrayList<>();
-			if (ex != null || s == null) {
-				log.error("Failed to fetch preregistered players.", ex);
-				return List.of();
-			}
+		return getPreregisteredPage(0, limit).exceptionally(ex -> {
+			log.error("Failed to fetch preregistered players.", ex);
+			return List.of();
+		});
+	}
 
+	/**
+	 * One page of the list, newest first. Unlike {@link #getPreregisteredPlayers(int)} a failed request fails the
+	 * future, so a caller reading every page can tell "not on the list" from "could not ask".
+	 */
+	public static CompletableFuture<List<PreregisteredPlayer>> getPreregisteredPage(int offset, int limit) {
+		return fetchPreregisterList(offset, limit).thenApply(s -> {
+			if (s == null) throw new IllegalStateException("No response from prereg/list.");
+			List<PreregisteredPlayer> result = new ArrayList<>();
 			JsonObject root = JsonParser.parseString(s).getAsJsonObject();
 			JsonArray jsonArray = root.getAsJsonArray("players");
-
-			//This part: fails to parse array with given key.
 			if (jsonArray == null) {
 				throw new IllegalStateException("Json Array of 'players' is null." +
 						" Listing PreregisteredPlayers failed.");
@@ -239,9 +244,9 @@ public class WebApiClient {
 		});
 	}
 
-	private static CompletableFuture<String> fetchPreregisterList(int limit) {
+	private static CompletableFuture<String> fetchPreregisterList(int offset, int limit) {
 		HttpRequest request = HttpRequest.newBuilder()
-				.uri(URI.create(API_URL + "prereg/list?offset=0&limit=" + Math.clamp(limit, 1, 100)))
+				.uri(URI.create(API_URL + "prereg/list?offset=" + Math.max(0, offset) + "&limit=" + Math.clamp(limit, 1, 100)))
 				.timeout(Duration.ofSeconds(8))
 				.header("Accept", "application/json")
 				.GET()

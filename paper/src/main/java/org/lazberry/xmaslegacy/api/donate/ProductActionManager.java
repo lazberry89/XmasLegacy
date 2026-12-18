@@ -1,5 +1,8 @@
 package org.lazberry.xmaslegacy.api.donate;
 
+import org.lazberry.xmaslegacy.prefix.MissionPrefix;
+import org.lazberry.xmaslegacy.prefix.PrefixHandler;
+import org.bukkit.entity.Player;
 import lombok.extern.slf4j.Slf4j;
 import org.bukkit.Bukkit;
 import org.lazberry.xmaslegacy.XmasLegacy;
@@ -23,11 +26,13 @@ public class ProductActionManager implements Initiator {
 	private final Map<ProductType, ProvideAction> typeActions = new EnumMap<>(ProductType.class);
 	private final XmasLegacy plugin;
 	private final ProductRecordManager recordManager;
+	private final PrefixManager prefixes;
 
 	@Inject
 	public ProductActionManager(XmasLegacy plugin, ProductRecordManager recordManager, PrefixManager prefixes) {
 		this.plugin = plugin;
 		this.recordManager = recordManager;
+		this.prefixes = prefixes;
 		typeActions.put(ProductType.STARTER_PACK, new StarterPackAction(plugin));
 		typeActions.put(ProductType.SUPPORTER, new SupporterAction(prefixes));
 	}
@@ -79,6 +84,7 @@ public class ProductActionManager implements Initiator {
 							action.grantProduct(player);
 							log.info("Granted web product. (id: {}, receiver: {}, type: {})",
 									id, product.getReceiver(), product.getProduct());
+							grantDonorTitles(player);
 						} catch (Exception e) {
 							// TODO: recover purchases marked granted in the database whose reward was never given.
 							log.error("Web product marked granted but reward failed! (id: {}, receiver: {}, type: {})",
@@ -92,6 +98,20 @@ public class ProductActionManager implements Initiator {
 			});
 		}).exceptionally(ex -> {
 			log.error("Failed to look up web product {}.", id, ex);
+			return null;
+		});
+	}
+
+	/** VIP after the first purchase, V_VIP after the fifth (MissionPrefix descriptions promise these). */
+	private void grantDonorTitles(Player player) {
+		recordManager.countGranted(player.getUniqueId()).thenAccept(count -> Bukkit.getScheduler().runTask(plugin, () -> {
+			if (!player.isOnline()) return; // checked again on their next purchase
+			if (count >= 1 && !prefixes.has(player, MissionPrefix.VIP) && prefixes.add(player, MissionPrefix.VIP))
+				PrefixHandler.sendAlertEffect(player, MissionPrefix.VIP);
+			if (count >= 5 && !prefixes.has(player, MissionPrefix.V_VIP) && prefixes.add(player, MissionPrefix.V_VIP))
+				PrefixHandler.sendAlertEffect(player, MissionPrefix.V_VIP);
+		})).exceptionally(ex -> {
+			log.error("Failed to count purchases of {} for the VIP titles.", player.getName(), ex);
 			return null;
 		});
 	}

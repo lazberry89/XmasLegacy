@@ -132,6 +132,11 @@ public class ProductRecordManager implements Initiator {
         });
     }
 
+    /** How many purchases {@code receiver} has been given in all. */
+    public CompletableFuture<Integer> countGranted(UUID receiver) {
+        return repository.countGranted(receiver);
+    }
+
     /** Puts a claimed purchase back to ungranted, for when the reward could not be given after all. */
     public CompletableFuture<Void> revertGrant(WebProduct product) {
         return repository.setGranted(product.getId(), false).thenAccept(reverted -> {

@@ -1,5 +1,9 @@
 package org.lazberry.xmaslegacy.eula;
 
+import io.th0rgal.oraxen.OraxenPlugin;
+import org.lazberry.xmaslegacy.LazberryRegistryFramework.DependencyContainer;
+import org.lazberry.xmaslegacy.noticeroom.NoticeRoomManager;
+
 import io.papermc.paper.registry.data.dialog.ActionButton;
 import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import io.papermc.paper.registry.data.dialog.input.DialogInput;
@@ -173,6 +177,23 @@ public final class EulaDialog {
 		user.setEula(true);
 		InfoUtils.info(p, "약관과 서버 규칙에 동의했습니다. 즐거운 시간 되세요!");
 		p.playSound(p, Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.0f);
+		sendPack(p);
+		var room = DependencyContainer.getBean(NoticeRoomManager.class);
+		if (room != null) room.afterEula(p);
+	}
+
+	/**
+	 * A new player can miss the pack pushed on joining (the server still building it, or the prompt lost behind
+	 * this window), so it is pushed again on agreeing. If it is already loaded, Velocity skips the same pack.
+	 */
+	private static void sendPack(Player p) {
+		if (FloodgateUtils.isFloodgate(p) || !Bukkit.getPluginManager().isPluginEnabled("Oraxen")) return;
+		var upload = OraxenPlugin.get().getUploadManager();
+		if (upload == null || upload.getSender() == null) {
+			InfoUtils.warn(p, "리소스팩이 아직 준비되지 않았습니다. 잠시 후 다시 접속해 주세요.");
+			return;
+		}
+		upload.getSender().sendPack(p);
 	}
 
 	private static void refuse(Player p) {

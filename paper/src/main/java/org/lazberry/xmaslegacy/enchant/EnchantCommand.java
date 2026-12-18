@@ -33,7 +33,8 @@ public class EnchantCommand implements CommandExecutor {
 	@Override
 	public boolean onCommand(@NotNull CommandSender commandSender, @NotNull Command command, @NotNull String s, @NotNull String @NotNull [] args) {
 		if (!(commandSender instanceof Player p)) return true;
-		if (args.length > 0 && !args[0].equalsIgnoreCase("shop") && !Perms.admin(p, "enchant")) return true;
+		// Players enchant at the anvil; the shop NPC runs "강화 shop" with op.
+		if (!Perms.admin(p, "enchant")) return true;
 		if (args.length == 0) {
 			EnchantUserInterface eui = new EnchantUserInterface(ecm, p);
 			p.openInventory(eui.getInventory());

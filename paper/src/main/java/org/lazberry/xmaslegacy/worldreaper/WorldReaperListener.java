@@ -12,6 +12,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.inventory.EquipmentSlot;
+import org.lazberry.xmaslegacy.LazberryRegistryFramework.DependencyContainer;
 import org.lazberry.xmaslegacy.LazberryRegistryFramework.annotation.Listeners;
 import org.lazberry.xmaslegacy.casino.versus.VersusManager;
 import org.lazberry.xmaslegacy.framework.ServerType;
@@ -21,20 +22,19 @@ import org.lazberry.xmaslegacy.join.PlayerDataReadyEvent;
 import org.lazberry.xmaslegacy.utils.ColorUtils;
 
 @Listeners
-@Components.Include(type = ServerType.MAIN)
+@Components.Include(type = {ServerType.MAIN, ServerType.WILD})
 public class WorldReaperListener implements Listener {
 	private final WorldReaperManager manager;
-	private final VersusManager versus;
 
 	@Inject
-	public WorldReaperListener(WorldReaperManager manager, VersusManager versus) {
+	public WorldReaperListener(WorldReaperManager manager) {
 		this.manager = manager;
-		this.versus = versus;
 	}
 
-	/** Joined fighters, waiting room included: leaving by teleport would strand the match. */
+	/** Joined fighters, waiting room included: leaving by teleport would strand the match. Versus is main only, so looked up, not injected. */
 	private boolean inVersus(Player p) {
-		return versus.getField().map(f -> f.isFighter(p.getUniqueId())).orElse(false);
+		VersusManager versus = DependencyContainer.getBean(VersusManager.class);
+		return versus != null && versus.getField().map(f -> f.isFighter(p.getUniqueId())).orElse(false);
 	}
 
 	@EventHandler(priority = EventPriority.LOWEST)

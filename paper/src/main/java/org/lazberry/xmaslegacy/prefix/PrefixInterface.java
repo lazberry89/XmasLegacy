@@ -3,6 +3,7 @@ package org.lazberry.xmaslegacy.prefix;
 import org.lazberry.xmaslegacy.utils.ReadOnlyGui;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
@@ -11,6 +12,7 @@ import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.lazberry.xmaslegacy.utils.ColorUtils;
+import org.lazberry.xmaslegacy.utils.FloodgateUtils;
 import org.lazberry.xmaslegacy.user.User;
 import org.lazberry.xmaslegacy.user.UserManager;
 import org.lazberry.xmaslegacy.utils.ItemBuilder;
@@ -20,8 +22,15 @@ import org.lazberry.xmaslegacy.framework.annotation.ConsumableClass;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Java: plain vanilla window with the bottom row painted grey and square arrow buttons at both ends, drawn by Oraxen
+ * glyphs in the title (design/cosmetics_gui, same buttons as the cosmetics menu); the button slots hold invisible items
+ * for the tooltip. The title can't change while open, so the buttons are drawn only when there is more than one page.
+ * Bedrock gets no Java pack: grey panes and visible arrows instead.
+ */
 @ConsumableClass
 public class PrefixInterface implements ReadOnlyGui {
+	public static final int PREV = 45, NEXT = 53;
 	private final @NotNull Inventory inv;
 	private final @NotNull XmasLegacy plugin;
 	private final @NotNull UserManager um;
@@ -33,11 +42,15 @@ public class PrefixInterface implements ReadOnlyGui {
 	public PrefixInterface(@NotNull Player p, @NotNull UserManager um) {
 		this.plugin = XmasLegacy.getInstance();
 		this.um = um;
-		this.inv = Bukkit.createInventory(this, 54, ColorUtils.chat("&c&l칭호관리"));
-		for (int i = 45; i < 54; i++) this.inv.setItem(i, bg());
-		this.inv.setItem(47, previous());
-		this.inv.setItem(49, close());
-		this.inv.setItem(51, next());
+		boolean mobile = FloodgateUtils.isFloodgate(p);
+		User user = um.getUser(p.getUniqueId());
+		boolean paged = user != null && user.getAvailablePrefix().size() > MAX_SLOTS;
+		this.inv = Bukkit.createInventory(this, 54, mobile ? ColorUtils.chat("&c&l칭호관리") : ColorUtils.minimessage(title(paged)));
+		if (mobile) for (int i = 45; i < 54; i++) this.inv.setItem(i, bg());
+		if (mobile || paged) {
+			this.inv.setItem(PREV, button(previous(), mobile));
+			this.inv.setItem(NEXT, button(next(), mobile));
+		}
 
 		update(p);
 	}
@@ -111,6 +124,16 @@ public class PrefixInterface implements ReadOnlyGui {
 		}
 	}
 
+	/**
+	 * paged_menu glyph at the window edge, then the 18 px buttons over slots 45 (window x 7) and 53 (x 151),
+	 * then back to the title start (window x 8) for the text. A glyph advances its width + 1, and Minecraft measures
+	 * the width up to the last opaque column: paged_menu's is x=168, so it counts as 169 px, not 176.
+	 */
+	static @NotNull String title(boolean paged) {
+		String buttons = paged ? "<shift:-163><glyph:cosmetics_prev><shift:125><glyph:cosmetics_next><shift:-162>" : "<shift:-162>";
+		return "<white><shift:-8><glyph:paged_menu>" + buttons + "<color:#404040>칭호관리";
+	}
+
 	@Override
 	public @NotNull Inventory getInventory() {
 		return this.inv;
@@ -132,12 +155,10 @@ public class PrefixInterface implements ReadOnlyGui {
 				.build();
 	}
 
-	private @NotNull ItemStack close() {
-		return ItemBuilder.of(plugin, Material.BARRIER)
-				.setName(ColorUtils.chat("&c&l닫기"))
-				.setLore(ColorUtils.chat("&7창을 닫습니다."))
-				.hideAllFlags()
-				.build();
+	/** On Java the glyph in the title draws the button; vanilla air renders nothing and keeps the tooltip. */
+	private static @NotNull ItemStack button(@NotNull ItemStack arrow, boolean mobile) {
+		if (!mobile) arrow.editMeta(meta -> meta.setItemModel(NamespacedKey.minecraft("air")));
+		return arrow;
 	}
 
 	private @NotNull ItemStack bg() {

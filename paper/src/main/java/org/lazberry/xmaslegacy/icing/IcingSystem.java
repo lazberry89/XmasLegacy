@@ -22,7 +22,7 @@ import org.lazberry.xmaslegacy.framework.ServerType;
 
 @Slf4j
 @Task
-@Components.Exclude(type = ServerType.LOBBY)
+@Components.Exclude(type = {ServerType.LOBBY, ServerType.WILD})
 public class IcingSystem implements Tasks {
 	private final @NotNull IcingBossBarManager bar;
 	private final @NotNull UserManager um;

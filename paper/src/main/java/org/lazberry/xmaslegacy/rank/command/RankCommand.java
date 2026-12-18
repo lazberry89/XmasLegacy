@@ -33,8 +33,9 @@ public class RankCommand implements CommandExecutor, TabCompleter {
 		if (!(sender instanceof Player p)) return true;
 		Component msg;
 		if (args.length >= 1) {
-			var offlinePlayer = Bukkit.getOfflinePlayer(args[0]);
-			if (!offlinePlayer.hasPlayedBefore()) {
+			// IfCached: an unknown name must not make the main thread ask Mojang (spamming it froze the server).
+			var offlinePlayer = Bukkit.getOfflinePlayerIfCached(args[0]);
+			if (offlinePlayer == null) {
 				InfoUtils.error(p, "존재하지 않는 유저입니다.");
 				return true;
 			}

@@ -19,6 +19,7 @@ import redis.clients.jedis.params.SetParams;
 import redis.clients.jedis.resps.Tuple;
 
 import java.time.Duration;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -115,6 +116,24 @@ public class JedisService implements Initiator {
 	public static void sadd(String key, String... members) {
 		if (redisClient == null) throw new IllegalStateException("Redis client is not connected! Check host or port.");
 		redisClient.sadd(key, members);
+	}
+
+	/** @return true if the key was missing and is now set */
+	public static boolean setIfAbsent(String key, String value) {
+		if (redisClient == null) throw new IllegalStateException("Redis client is not connected! Check host or port.");
+		return "OK".equals(redisClient.set(key, value, SetParams.setParams().nx()));
+	}
+
+	public static long scard(String key) {
+		if (redisClient == null) throw new IllegalStateException("Redis client is not connected! Check host or port.");
+		return redisClient.scard(key);
+	}
+
+	/** Replaces the whole set; readers may see it empty for an instant in between. */
+	public static void replaceSet(String key, Collection<String> members) {
+		if (redisClient == null) throw new IllegalStateException("Redis client is not connected! Check host or port.");
+		redisClient.del(key);
+		if (!members.isEmpty()) redisClient.sadd(key, members.toArray(String[]::new));
 	}
 
 	public static void srem(String key, String... members) {

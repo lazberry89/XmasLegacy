@@ -16,7 +16,13 @@ import org.lazberry.xmaslegacy.framework.ServerType;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
 import org.lazberry.xmaslegacy.utils.ColorUtils;
+import org.lazberry.xmaslegacy.user.UserManager;
+import org.lazberry.xmaslegacy.utils.InfoUtils;
 import org.lazberry.xmaslegacy.utils.KeyUtils;
+import org.lazberry.xmaslegacy.utils.ServerUtils;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 
 import java.io.File;
 import java.io.IOException;
@@ -26,14 +32,23 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Waypoints marked by beacons on the main world, and which of them each player has unlocked. */
+/**
+ * Waypoints marked by beacons, and which of them each player has unlocked. Each server has its own
+ * world_reaper.yml, so wild only lists wild's waypoints. On wild a move costs {@link #WILD_COST} and has a cooldown.
+ */
 @Slf4j
-@Components.Include(type = ServerType.MAIN)
+@Components.Include(type = {ServerType.MAIN, ServerType.WILD})
 public class WorldReaperManager implements Initiator {
 	public static final String PERMISSION = "worldreaper";
-	private static final double UNLOCK_RADIUS = 8;
+	private static final double UNLOCK_RADIUS = 6;
 	/** In the player's own data, so HuskSync carries it along with the inventory. */
-	private static final NamespacedKey UNLOCKED = KeyUtils.get("world_reaper_unlocked");
+	/** Per server: HuskSync carries the data between servers, and ids of one server must not unlock another's. */
+	private final NamespacedKey UNLOCKED = KeyUtils.get(ServerUtils.is(ServerType.WILD) ? "world_reaper_unlocked_wild" : "world_reaper_unlocked");
+	static final int WILD_COST = 1000;
+	static final long WILD_COOLDOWN_MILLIS = TimeUnit.MINUTES.toMillis(5);
+	/** shortcut: in memory, so a restart clears cooldowns; fine for a 5 minute cooldown. */
+	private final Map<UUID, Long> lastUse = new ConcurrentHashMap<>();
+	private final UserManager um;
 	private static final PersistentDataType<?, List<String>> IDS = PersistentDataType.LIST.strings();
 
 	public record Waypoint(@NotNull String id, @NotNull String name, @NotNull Location beacon) {
@@ -48,8 +63,9 @@ public class WorldReaperManager implements Initiator {
 	private final Map<String, Waypoint> waypoints = new LinkedHashMap<>();
 
 	@Inject
-	public WorldReaperManager(XmasLegacy plugin) {
+	public WorldReaperManager(XmasLegacy plugin, UserManager um) {
 		this.file = new File(plugin.getDataFolder(), "world_reaper.yml");
+		this.um = um;
 	}
 
 	@Override
@@ -119,10 +135,30 @@ public class WorldReaperManager implements Initiator {
 	}
 
 	void teleport(@NotNull Player p, @NotNull Waypoint w) {
+		boolean paid = ServerUtils.is(ServerType.WILD);
+		if (paid) {
+			long left = lastUse.getOrDefault(p.getUniqueId(), 0L) + WILD_COOLDOWN_MILLIS - System.currentTimeMillis();
+			if (left > 0) {
+				InfoUtils.error(p, "월드리퍼를 다시 쓰려면 " + (left / 60_000) + "분 " + (left / 1000 % 60) + "초 남았습니다.");
+				return;
+			}
+			if (!um.withdraw(p.getUniqueId(), WILD_COST)) {
+				InfoUtils.error(p, "야생에서 월드리퍼를 쓰려면 " + WILD_COST + "원이 필요합니다.");
+				return;
+			}
+			lastUse.put(p.getUniqueId(), System.currentTimeMillis());
+		}
 		Location to = w.destination();
 		to.setRotation(p.getYaw(), p.getPitch());
 		p.teleportAsync(to).thenAccept(done -> {
-			if (done) p.playSound(p, Sound.ENTITY_ENDERMAN_TELEPORT, 0.6f, 1.0f);
+			if (done) {
+				p.playSound(p, Sound.ENTITY_ENDERMAN_TELEPORT, 0.6f, 1.0f);
+				if (paid) p.sendActionBar(ColorUtils.chat("&b월드리퍼 &7- &f" + WILD_COST + "원을 사용했습니다."));
+			} else if (paid) {
+				um.deposit(p.getUniqueId(), WILD_COST);
+				lastUse.remove(p.getUniqueId());
+				InfoUtils.error(p, "이동에 실패해서 " + WILD_COST + "원을 돌려드렸습니다.");
+			}
 		});
 	}
 

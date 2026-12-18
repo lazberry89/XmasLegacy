@@ -49,6 +49,12 @@ public class MineManager {
         return internalMine != null && internalMine.isInside(loc);
     }
 
+    /** Inside the mine area at all (outer or inner field) of the port world. */
+    public boolean isInsideMine(Location loc) {
+        if (!loc.getWorld().equals(world)) return false;
+        return (externalMine != null && externalMine.isInside(loc)) || (internalMine != null && internalMine.isInside(loc));
+    }
+
     public boolean registerExternal(MineField field) {
         if (internalMine == null ||
                 field.sizeHorizontal() > internalMine.sizeHorizontal()) {

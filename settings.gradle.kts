@@ -27,3 +27,4 @@ include("velocity")
 include("enchants")
 include("packlayer")
 
+include("voidgen")

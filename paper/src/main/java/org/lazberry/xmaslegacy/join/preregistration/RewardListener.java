@@ -28,7 +28,8 @@ public class RewardListener implements Listener {
 		registrationManager.isPreregistrationRewardPended(player.getUniqueId()).whenComplete((value, ex) -> {
 			if (ex != null) return;
 			// The answer comes on an HTTP thread; inventory and sounds need the main thread.
-			if (value) Bukkit.getScheduler().runTask(plugin, () -> registrationManager.grantPreregistrationReward(player));
+			if (value) Bukkit.getScheduler().runTask(plugin, () ->
+					registrationManager.grantPreregistrationReward(player));
 		});
 	}
 }

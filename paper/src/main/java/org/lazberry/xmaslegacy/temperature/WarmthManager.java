@@ -57,6 +57,28 @@ public class WarmthManager implements Initiator {
         zones.computeIfAbsent(chunk.getChunkKey(), i -> new WarmthZone(chunk, level, bonusChance, maxRegenerateSum));
     }
 
+    /**
+     * An admin zone: never expires, replaces what is there.
+     * @return false if this chunk key is taken by a zone of another world (zones are keyed by chunk only)
+     */
+    public boolean setPermanent(Chunk chunk, WarmthLevel level) {
+        var current = zones.get(chunk.getChunkKey());
+        if (current != null && !current.getWorld().equals(chunk.getWorld())) return false;
+        var zone = new WarmthZone(chunk, level, bonusChance, maxRegenerateSum);
+        zone.setRegenerate(true);
+        zones.put(chunk.getChunkKey(), zone);
+        zoneConfig.saveAsync(List.copyOf(zones.values()));
+        return true;
+    }
+
+    /** Removes the zone on this chunk if it belongs to this chunk's world. */
+    public boolean remove(Chunk chunk) {
+        var current = zones.get(chunk.getChunkKey());
+        if (current == null || !current.getWorld().equals(chunk.getWorld())) return false;
+        removeWarmthZone(chunk.getChunkKey());
+        return true;
+    }
+
     public void removeWarmthZone(long id) {
         if (zones.remove(id) != null) zoneConfig.saveAsync(List.copyOf(zones.values()));
     }

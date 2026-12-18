@@ -1,5 +1,9 @@
 package org.lazberry.xmaslegacy.role.shop.role;
 
+import org.jetbrains.annotations.NotNull;
+import org.lazberry.xmaslegacy.roles.ServerRoles;
+import org.lazberry.xmaslegacy.utils.ColorUtils;
+
 import org.bukkit.inventory.ItemStack;
 import org.lazberry.xmaslegacy.advancement.Advancements;
 import org.bukkit.Material;
@@ -13,6 +17,25 @@ public abstract class RoleShop {
 	private final ShopRecord[] records = new ShopRecord[54];
 
 	public record ShopRecord(Material material, int price) {}
+
+	/** The job whose own goods this shop buys; that job sells here with a bonus (see {@link #sellValue}). */
+	protected abstract ServerRoles role();
+
+	/**
+	 * What {@code user} gets for goods worth {@code base}: the shop's own job earns +10%, and +2.5% more per mastery
+	 * step above BEGINNER (up to +30% at INFINITE). This is what makes job mastery pay.
+	 */
+	public static long sellValue(@NotNull User user, @NotNull ServerRoles shopRole, long base) {
+		if (user.getRole() != shopRole) return base;
+		return Math.round(base * (1.10 + 0.025 * user.getMastery().ordinal()));
+	}
+
+	/** Tells the seller when the job bonus applied. */
+	public static void showBonus(@NotNull Player p, @NotNull User user, @NotNull ServerRoles shopRole) {
+		if (user.getRole() != shopRole) return;
+		int percent = (int) Math.round((0.10 + 0.025 * user.getMastery().ordinal()) * 100);
+		p.sendActionBar(ColorUtils.chat("&a" + shopRole.getKor() + " 직업 보너스 &f+" + percent + "% &7(" + user.getMastery().name() + ")"));
+	}
 
 	protected void setRecord(int slot, ShopRecord record) {
 		records[slot] = record;
@@ -60,7 +83,8 @@ public abstract class RoleShop {
 		if (amount <= 0) return;
 		if (removePlain(p, material, amount)) {
 			p.playSound(p, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0f, 1.0f);
-			user.addDollars((long) price * amount);
+			user.addDollars(sellValue(user, role(), (long) price * amount));
+			showBonus(p, user, role());
 			Advancements.grant(p, "earn_money");
 			if (user.hasRole()) Advancements.grant(p, "use_role_shop");
 		} else p.playSound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 1.0f, 1.0f);

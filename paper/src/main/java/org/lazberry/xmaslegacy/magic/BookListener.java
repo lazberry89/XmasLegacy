@@ -1,5 +1,7 @@
 package org.lazberry.xmaslegacy.magic;
 
+import org.lazberry.xmaslegacy.utils.ServerUtils;
+
 import io.papermc.paper.registry.data.dialog.ActionButton;
 import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import io.papermc.paper.registry.data.dialog.type.DialogType;
@@ -27,7 +29,7 @@ import org.lazberry.xmaslegacy.utils.ServerTransfer;
 
 import java.util.List;
 
-@Components.Include(type = ServerType.MAIN)
+@Components.Include(type = {ServerType.MAIN, ServerType.WILD})
 public class BookListener implements Listener {
 	private static final String QUESTION = "어디로 이동할까요?";
 
@@ -44,6 +46,12 @@ public class BookListener implements Listener {
 		if (!KeyUtils.hasKey(e.getRightClicked(), MagicBook.key)) return;
 
 		var player = e.getPlayer();
+		// On wild the book is the way back: main is the only place to go.
+		if (ServerUtils.is(ServerType.WILD)) {
+			InfoUtils.info(player, "메인서버(크리아 마을)로 이동합니다..");
+			if (!ServerTransfer.transfer(ServerType.MAIN, player)) InfoUtils.error(player, "서버 이동에 실패하였습니다.");
+			return;
+		}
 		if (FloodgateUtils.isFloodgate(player)) openForm(player);
 		else openDialog(player);
 	}

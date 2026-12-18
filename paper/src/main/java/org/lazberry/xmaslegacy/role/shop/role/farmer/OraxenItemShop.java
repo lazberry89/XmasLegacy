@@ -1,5 +1,7 @@
 package org.lazberry.xmaslegacy.role.shop.role.farmer;
 
+import org.lazberry.xmaslegacy.roles.ServerRoles;
+import org.lazberry.xmaslegacy.role.shop.role.RoleShop;
 import org.lazberry.xmaslegacy.utils.ReadOnlyGui;
 import org.lazberry.xmaslegacy.advancement.Advancements;
 import io.th0rgal.oraxen.api.OraxenItems;
@@ -125,7 +127,9 @@ public class OraxenItemShop implements ReadOnlyGui {
 			remain -= take;
 		}
 		p.getInventory().setStorageContents(storage);
-		user.addDollars((long) e.price() * amount);
+		// Only the crop shop sells, and crops are the farmer's goods.
+		user.addDollars(RoleShop.sellValue(user, ServerRoles.FARMER, (long) e.price() * amount));
+		RoleShop.showBonus(p, user, ServerRoles.FARMER);
 		Advancements.grant(p, "earn_money");
 		if (user.hasRole()) Advancements.grant(p, "use_role_shop");
 		p.playSound(p, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0f, 1.0f);

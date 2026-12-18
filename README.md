@@ -78,6 +78,7 @@ Developed by **Lazberry89**
 | **대장장이** | 어디서든 무기 강화 |
 
 - **직업 숙련도**: `BEGINNER` → `BRONZE` → `SILVER` → `GOLD` → `CRYSTAL` → `EMERALD` → `INSANE` → `IMMORTAL` → `INFINITE`
+- **직업 판매 보너스**: 자기 직업 상점에 팔면 +10%, 숙련도가 한 단계 오를 때마다 +2.5% (INFINITE에서 +30%)
 - **티어**: `VISITOR` → `USER` → `NEIGHBOR` → `CELEBRITY` → `HERO` → `MYTHIC` → `LEGENDARY` → `OVERLORD` → `ETERNAL`
 - **강화**: 강화 재료와 보호 아이템으로 장비를 강화합니다.
 - **랭킹 · 칭호 · 발전과제**: 플레이 기록으로 순위를 겨루고 칭호를 얻습니다.
@@ -249,12 +250,13 @@ Velocity는 첫 실행 때 `plugins/xmaslegacy-velocity/config.yml`이 생성됩
 
 | 명령어 | 설명 |
 | --- | --- |
+| `/도움말` · `/명령어` · `/메뉴` | 유저 명령어 목록 (클릭하면 입력됨) |
+| `/퀘스트` | 필수 퀘스트와 데일리 퀘스트 |
 | `/파티` · `/party` · `/pt` | 파티 생성, 초대, 나가기, 추방 |
 | `/tpa <플레이어>` · `/tpaccept` | 텔레포트 요청과 수락 |
 | `/귓` · `/whisper` · `/w` | 귓말 |
 | `/가방` | 개인 저장공간 열기 |
 | `/문의 <내용>` · `/문의함` | 관리자 문의와 답변 확인 |
-| `/직업선택` | 직업 선택 |
 | `/주식` · `/stock` | 주식 조회와 매매 |
 | `/prefix inv` | 칭호 설정 |
 
@@ -267,8 +269,11 @@ Velocity는 첫 실행 때 `plugins/xmaslegacy-velocity/config.yml`이 생성됩
 | `/구역` · `/zone` · `/mine` · `/portal` | 구역, 사냥터, 광산, 포탈 설정 |
 | `/blueprint` · `/bp` | 설계도 생성과 관리 |
 | `/gacha` · `/casino` · `/goods` | 가챠, 카지노, 상점 상품 설정 |
-| `/rank` · `/log` · `/filter` | 랭킹, 로그 검색, 욕설 필터 |
+| `/rank` · `/filter` | 랭킹, 욕설 필터 |
 | `/vanish` | 관리자 은신 |
+| `/온기구역` | 서 있는 청크(반경 지정 가능)를 영구 온기 구역으로 설정 · 삭제 · 목록 |
+| `/월드리퍼` | 바라보는 신호기를 월드리퍼 장소로 등록 · 삭제 (서버마다 따로) |
+| `/book` | 이동 마법책 설치 (메인: 야생·항구로, 야생: 메인으로) |
 | `donation` (프록시 콘솔) | 웹 상점의 후원 상품 지급 |
 
 ---

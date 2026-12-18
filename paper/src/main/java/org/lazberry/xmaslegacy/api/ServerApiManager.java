@@ -1,5 +1,7 @@
 package org.lazberry.xmaslegacy.api;
 
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import org.bukkit.Bukkit;
 import org.lazberry.xmaslegacy.XmasLegacy;
 import org.lazberry.xmaslegacy.api.wep.WebApiClient;
@@ -45,11 +47,51 @@ public class ServerApiManager {
 		});
 	}
 
+	/** Pages of 100, the most the web gives at once. */
+	static final int PREREG_PAGE = 100;
+	/** 30,000 players: past this the list is surely broken, not long. */
+	private static final int PREREG_MAX_PAGES = 300;
+	private static final long PREREG_CACHE_MILLIS = 5 * 60_000L;
+
+	private Set<UUID> preregCache;
+	private long preregFetchedAt;
+	private CompletableFuture<Set<UUID>> preregLoading;
+
+	/**
+	 * Every page of the list, not only the newest 100, so early registrants count too. The whole list is kept for
+	 * 5 minutes: players who never registered would otherwise read every page on every join.
+	 * False when the web cannot be asked; the reward flag stays unset, so the next join tries again.
+	 */
 	public CompletableFuture<Boolean> isPreregisteredPlayer(UUID uuid) {
-		return WebApiClient.getPreregisteredPlayers(100).handle((list, ex) -> {
-			if (ex != null) return false;
-			return list.stream().anyMatch(preg ->
-					preg.uuid().equals(uuid));
+		return preregisteredUuids().handle((set, ex) -> ex == null && set.contains(uuid));
+	}
+
+	private synchronized CompletableFuture<Set<UUID>> preregisteredUuids() {
+		if (preregCache != null && System.currentTimeMillis() - preregFetchedAt < PREREG_CACHE_MILLIS)
+			return CompletableFuture.completedFuture(preregCache);
+		if (preregLoading != null) return preregLoading;
+		var loading = readPages(0, ConcurrentHashMap.newKeySet());
+		preregLoading = loading;
+		loading.whenComplete((set, ex) -> {
+			synchronized (this) {
+				preregLoading = null;
+				if (ex == null) {
+					preregCache = set;
+					preregFetchedAt = System.currentTimeMillis();
+				}
+			}
+		});
+		return loading;
+	}
+
+	private static CompletableFuture<Set<UUID>> readPages(int page, Set<UUID> found) {
+		return WebApiClient.getPreregisteredPage(page * PREREG_PAGE, PREREG_PAGE).thenCompose(players -> {
+			int before = found.size();
+			players.forEach(p -> found.add(p.uuid()));
+			// A page with nothing new means the web ignores offset: stop instead of asking 300 times.
+			boolean nothingNew = found.size() == before;
+			if (players.size() < PREREG_PAGE || nothingNew || page + 1 >= PREREG_MAX_PAGES) return CompletableFuture.completedFuture(found);
+			return readPages(page + 1, found);
 		});
 	}
 }

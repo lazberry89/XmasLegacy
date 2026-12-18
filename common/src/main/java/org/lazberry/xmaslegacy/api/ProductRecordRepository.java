@@ -188,6 +188,22 @@ public class ProductRecordRepository extends DatabaseProcessor {
         });
     }
 
+    /** How many purchases {@code receiver} has been given in all (the VIP titles count these). */
+    public CompletableFuture<Integer> countGranted(UUID receiver) {
+        return CompletableFuture.supplyAsync(() -> {
+            String query = "SELECT COUNT(*) FROM products WHERE receiver = ? AND granted = TRUE;";
+            try (Connection conn = getConnection();
+                 PreparedStatement stmt = conn.prepareStatement(query)) {
+                stmt.setString(1, receiver.toString());
+                try (var rs = stmt.executeQuery()) {
+                    return rs.next() ? rs.getInt(1) : 0;
+                }
+            } catch (SQLException e) {
+                throw new CompletionException(e);
+            }
+        });
+    }
+
     public CompletableFuture<List<WebProduct>> getAllUngrantedProducts() {
         return CompletableFuture.supplyAsync(() -> {
             List<WebProduct> list = new ArrayList<>();

@@ -1,0 +1,7 @@
+name: VoidGen
+version: 1.0.0
+main: org.lazberry.voidgen.VoidGen
+api-version: '1.21'
+# STARTUP: a default world's generator must come from a plugin enabled before worlds load.
+load: STARTUP
+description: "Empty world generator, for bukkit.yml worlds.<name>.generator = VoidGen"
