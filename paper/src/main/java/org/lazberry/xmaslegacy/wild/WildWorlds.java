@@ -15,6 +15,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.WorldCreator;
+import org.bukkit.block.Biome;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
@@ -24,6 +25,9 @@ import org.lazberry.xmaslegacy.framework.Initiator;
 import org.lazberry.xmaslegacy.framework.ServerType;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
+import org.lazberry.xmaslegacy.wild.frozen.FrozenMist;
+import org.lazberry.xmaslegacy.wild.frozen.FrozenMistBiomes;
+import org.lazberry.xmaslegacy.wild.frozen.FrozenMistIce;
 
 import java.io.File;
 
@@ -47,13 +51,31 @@ public class WildWorlds implements Initiator {
 
 	@Override
 	public void init() {
-		if (Bukkit.getWorld(WILDERNESS) == null) new WorldCreator(WILDERNESS).createWorld(); // made on first start, loaded after
+		openWilderness();
 		// The shop folder was made as another world; this writes its spawn back under the default world's name.
 		World shop = Bukkit.getWorlds().getFirst();
 		shop.setSpawnLocation(shop.getSpawnLocation());
 		File marker = new File(plugin.getDataFolder(), "shop_migration.yml");
 		// After start-up: WorldEdit and the source world must be ready.
 		if (marker.exists()) Bukkit.getScheduler().runTask(plugin, () -> migrate(marker));
+	}
+
+	/** Made on the first start, loaded on every later one: the placement rules are not saved with the world. */
+	private void openWilderness() {
+		Biome mist = FrozenMist.biome();
+		World loaded = Bukkit.getWorld(WILDERNESS);
+		// Multiverse loads the worlds it knows before us, without our rules. Never save one that was read without the biome.
+		if (loaded != null && !Bukkit.unloadWorld(loaded, mist != null)) {
+			log.error("[FrozenMist] {} was already loaded and could not be reopened: new land will have no frozen mist.", WILDERNESS);
+			return;
+		}
+		if (mist == null) {
+			log.error("[FrozenMist] The biome {} is missing (is XmasEnchants installed?). {} stays closed, or its saved biomes would be lost.", FrozenMist.KEY, WILDERNESS);
+			return;
+		}
+		World world = new WorldCreator(WILDERNESS).biomeProvider(new FrozenMistBiomes(mist)).createWorld();
+		if (world == null) log.error("[FrozenMist] Could not open {}.", WILDERNESS);
+		else world.getPopulators().add(new FrozenMistIce()); // the few chunks made before this are at the spawn, which has no mist
 	}
 
 	private void migrate(File marker) {

@@ -39,8 +39,6 @@ import java.util.function.Consumer;
 @Components.Include(type = {ServerType.MAIN, ServerType.WILD})
 public class BookListener implements Listener {
 	private static final String QUESTION = "어디로 이동할까요?";
-	/** x, y, z, yaw, pitch in {@link WildWorlds#WILDERNESS} when the player last left it. */
-	private static final NamespacedKey LAST_WILDERNESS = KeyUtils.get("last_wilderness");
 
 	private final SpawnRepository repository;
 
@@ -63,8 +61,13 @@ public class BookListener implements Listener {
 	public void onLeaveWilderness(PlayerTeleportEvent e) {
 		Location from = e.getFrom();
 		if (!from.getWorld().getName().equals(WildWorlds.WILDERNESS) || from.getWorld().equals(e.getTo().getWorld())) return;
-		e.getPlayer().getPersistentDataContainer().set(LAST_WILDERNESS, PersistentDataType.LIST.doubles(),
+		e.getPlayer().getPersistentDataContainer().set(lastSpot(from.getWorld()), PersistentDataType.LIST.doubles(),
 				List.of(from.getX(), from.getY(), from.getZ(), (double) from.getYaw(), (double) from.getPitch()));
+	}
+
+	/** Holds x, y, z, yaw, pitch where the player last left this land. A regenerated land has a new id: old spots may be inside a hill there. */
+	private static NamespacedKey lastSpot(World wilderness) {
+		return KeyUtils.get("last_wilderness_" + wilderness.getUID());
 	}
 
 	private void choose(Player player, String first, Consumer<Player> onFirst, String second, Consumer<Player> onSecond) {
@@ -115,7 +118,7 @@ public class BookListener implements Listener {
 			InfoUtils.error(player, "야생 월드를 찾을 수 없습니다. 관리자에게 문의해주세요.");
 			return;
 		}
-		List<Double> last = player.getPersistentDataContainer().get(LAST_WILDERNESS, PersistentDataType.LIST.doubles());
+		List<Double> last = player.getPersistentDataContainer().get(lastSpot(world), PersistentDataType.LIST.doubles());
 		Location to = last == null || last.size() != 5 ? world.getSpawnLocation()
 				: new Location(world, last.get(0), last.get(1), last.get(2), last.get(3).floatValue(), last.get(4).floatValue());
 		ServerTransfer.dramaticTeleport(player, to);
