@@ -141,7 +141,7 @@ public class QuestListener implements Listener {
 		Quests.progress(e.getPlayer(), "harvest", e.getHarvestedBlock().getType().name(), 1);
 	}
 
-	@EventHandler(priority = EventPriority.MONITOR)
+	@EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) // cancelled: it rose again
 	public void onKill(EntityDeathEvent e) {
 		Player killer = e.getEntity().getKiller();
 		if (killer == null) return;

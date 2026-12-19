@@ -6,7 +6,7 @@ api-version: '1.21.11'
 load: POSTWORLD
 depend: [floodgate, WorldEdit]
 # Names are case-sensitive. Multiverse-Core first: saved positions in its worlds cannot be read before it loads them.
-softdepend: [XmasEnchants, Oraxen, UltimateAdvancementAPI, LuckPerms, HuskSync, Multiverse-Core, packetevents, TAB]
+softdepend: [XmasEnchants, Oraxen, UltimateAdvancementAPI, LuckPerms, HuskSync, Multiverse-Core, packetevents, TAB, BetterModel]
 commands:
   문의: #0
     usage: /문의 <내용>
@@ -98,6 +98,10 @@ commands:
   서버초기화:
     usage: /서버초기화 → /서버초기화 확인 (코드)
     description: OP가 유저 데이터를 전부 지우고 오픈 전 상태로 되돌린다.
+  프로즌:
+    usage: /프로즌 [빙결화]
+    description: 관리자가 바라보는 곳에 프로즌을 소환한다.
+    permission: xmaslegacy.admin.frozen
   공지방:
     usage: /공지방 <방생성|자리|npc|미리보기>
     description: 관리자가 첫 접속 안내와 공지를 듣는 방을 정한다.

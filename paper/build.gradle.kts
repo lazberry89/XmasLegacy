@@ -20,6 +20,7 @@ dependencies {
     compileOnly("com.frengor:ultimateadvancementapi:2.8.2")
     compileOnly("net.luckperms:api:5.5")
     compileOnly("com.github.retrooper:packetevents-spigot:2.12.0")
+    compileOnly("io.github.toxicity188:bettermodel-bukkit-api:3.7.0")
     testImplementation(platform("org.junit:junit-bom:5.10.0"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
@@ -30,7 +31,17 @@ java {
     toolchain.languageVersion = JavaLanguageVersion.of(21)
 }
 
+// BetterModel's API is Java 25 bytecode: read it with the Java 25 compiler, but keep writing Java 21.
+configurations.compileClasspath {
+    attributes.attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 25)
+}
+
 tasks {
+    compileJava {
+        javaCompiler = project.javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(25) }
+        options.release = 21
+    }
+
     test {
         useJUnitPlatform()
     }
