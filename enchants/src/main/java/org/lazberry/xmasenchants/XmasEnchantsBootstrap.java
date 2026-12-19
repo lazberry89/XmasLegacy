@@ -43,5 +43,14 @@ public class XmasEnchantsBootstrap implements PluginBootstrap {
 				for (var tag : x.tags())
 					e.registrar().addToTag(tag, Set.of(TagEntry.valueEntry(x.key())));
 		});
+
+		// The frozen mist biome. Without it XmasLegacy keeps the wilderness shut, so the enchantments must not fall with it.
+		lifecycle.registerEventHandler(LifecycleEvents.DATAPACK_DISCOVERY, e -> {
+			try {
+				e.registrar().discoverPack(getClass().getResource("/frozen_mist_pack").toURI(), "frozen_mist");
+			} catch (Exception ex) {
+				ctx.getLogger().error("Could not add the frozen mist biome pack", ex);
+			}
+		});
 	}
 }
