@@ -17,6 +17,7 @@ import org.lazberry.xmaslegacy.plugin.Tasks;
 import org.lazberry.xmaslegacy.user.User;
 import org.lazberry.xmaslegacy.user.UserManager;
 import org.lazberry.xmaslegacy.utils.BoardUtils;
+import org.lazberry.xmaslegacy.utils.ServerUtils;
 import org.lazberry.xmaslegacy.utils.FloodgateUtils;
 import org.lazberry.xmaslegacy.utils.UserHandler;
 import org.lazberry.xmaslegacy.XmasLegacy;
@@ -83,10 +84,11 @@ public class UserScoreboard implements Tasks {
 				b.setLine(7, ColorUtils.chat(""));
 				b.setLine(8, ColorUtils.chat("&6&l마스터리&f " + user.getRoleExp() + " &6Rxp"));
 				b.setLine(9, ColorUtils.chat(""));
-				b.setLine(10, IceLogo().appendSpace().append(iceStateBar(user)));
-				b.setLine(11, SinLogo().appendSpace().append(sinStateBar(user)));
+				int line = 10;
+				if (ServerUtils.is(ServerType.WILD)) b.setLine(line++, IceLogo().appendSpace().append(iceStateBar(user))); // the cold is only there
+				b.setLine(line++, SinLogo().appendSpace().append(sinStateBar(user)));
 
-				for (int i = 12; i < 15; i++) {
+				for (int i = line; i < 15; i++) {
 					b.removeLine(i);
 				}
 			});

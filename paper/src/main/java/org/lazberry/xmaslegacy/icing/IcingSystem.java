@@ -19,11 +19,14 @@ import org.lazberry.xmaslegacy.XmasLegacy;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.ServerType;
+import org.lazberry.xmaslegacy.wild.frozen.FrozenMist;
 
 @Slf4j
 @Task
-@Components.Exclude(type = {ServerType.LOBBY, ServerType.WILD})
+@Components.Include(type = ServerType.WILD)
 public class IcingSystem implements Tasks {
+	private static final int FULL = 100, RECOVERY = 5;
+
 	private final @NotNull IcingBossBarManager bar;
 	private final @NotNull UserManager um;
     private @Nullable BukkitTask task;
@@ -35,7 +38,7 @@ public class IcingSystem implements Tasks {
     }
 
 	/**
-	 * This scheduler reduces player's icing state.
+	 * This scheduler reduces player's icing state inside the frozen mist and gives it back outside.
 	 * Built not to be stopped, check if stopped.
 	 * @param plugin Plugin instance.
 	 */
@@ -56,7 +59,14 @@ public class IcingSystem implements Tasks {
                 }
 
                 int amount = user.getIcingState();
-				int nextAmount = Math.max(0, amount - 1);
+				boolean inMist = FrozenMist.isAt(p.getLocation());
+				int nextAmount = nextState(amount, inMist);
+				if (!inMist) {
+					user.setIcingState(nextAmount);
+					if (nextAmount == FULL) bar.removeBar(p);
+					else bar.updateBar(p, nextAmount);
+					return;
+				}
 				var event = new PlayerIcingStateReduceEvent(p, user, amount, nextAmount);
 				Bukkit.getPluginManager().callEvent(event);
 
@@ -69,6 +79,10 @@ public class IcingSystem implements Tasks {
                 sendWarnAndAction(p, resetAmount);
             }), 0L, 20 * 3);
     }
+
+	static int nextState(int amount, boolean inMist) {
+		return inMist ? Math.max(0, amount - 1) : Math.min(FULL, amount + RECOVERY);
+	}
 
 	private void sendWarnAndAction(@NotNull Player player, int nextAmount) {
 		if (nextAmount <= 20) {
