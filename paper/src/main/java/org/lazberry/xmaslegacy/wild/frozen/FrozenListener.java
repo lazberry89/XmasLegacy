@@ -1,10 +1,12 @@
 package org.lazberry.xmaslegacy.wild.frozen;
 
+import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Zombie;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
@@ -65,6 +67,13 @@ public class FrozenListener implements Listener {
 	@EventHandler(ignoreCancelled = true)
 	public void stayFrozen(EntityTransformEvent e) {
 		if (frozen.isFrozen(e.getEntity())) e.setCancelled(true);
+	}
+
+	/** Phantoms come from the sky, not from the biome's empty spawn list. */
+	@EventHandler(ignoreCancelled = true)
+	public void noPhantoms(CreatureSpawnEvent e) {
+		if (e.getEntityType() == EntityType.PHANTOM && e.getSpawnReason() == CreatureSpawnEvent.SpawnReason.NATURAL
+				&& FrozenMist.isAt(e.getLocation())) e.setCancelled(true);
 	}
 
 	@EventHandler(ignoreCancelled = true)
