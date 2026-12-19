@@ -15,6 +15,8 @@ import java.util.function.Function;
 final class RankBoardText {
 	private static final String LINE = "<#2B4A6F><st>                                            </st></#2B4A6F>\n";
 	private static final String[] MEDALS = {"#FFD34E", "#D5DEE8", "#E09A5B"};
+	/** Empty places are filled up to this many rows so the board keeps its size. */
+	static final int MIN_ROWS = 6;
 
 	private RankBoardText() {}
 
@@ -36,7 +38,6 @@ final class RankBoardText {
 				.append(theme.from).append(':').append(theme.to).append('>').append(theme.title)
 				.append("</gradient></b> <white>❄</white>\n<#7F93AD>").append(theme.subtitle).append("</#7F93AD>\n").append(LINE);
 
-		if (ranks.isEmpty()) sb.append("<gray>아직 기록이 없습니다.</gray>\n");
 		for (RankManager.RankData data : ranks) {
 			int rank = data.rank();
 			String color = rank <= MEDALS.length ? MEDALS[rank - 1] : "#8FA3BD";
@@ -47,6 +48,7 @@ final class RankBoardText {
 					.append("  <").append(theme.to).append('>').append(format(type, data.value())).append("</").append(theme.to).append("> ")
 					.append(trend(baseline, data)).append('\n');
 		}
+		for (int rank = ranks.size() + 1; rank <= MIN_ROWS; rank++) sb.append("<gray>").append(rank).append(".  -</gray>\n");
 		sb.append(LINE).append("<#5C7391>변동은 10분 기준  ·  XmasLegacy</#5C7391>\n");
 		return MiniMessage.miniMessage().deserialize(sb.toString());
 	}

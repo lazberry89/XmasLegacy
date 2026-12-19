@@ -22,7 +22,7 @@ import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.ServerType;
 
 @Listeners
-@Components.Exclude(type = ServerType.LOBBY)
+@Components.Include(type = ServerType.WILD)
 public class RegionDeleteConfirmListener implements Listener {
     private final @NotNull RegionManager rm;
     private final @NotNull WarmthManager wm;

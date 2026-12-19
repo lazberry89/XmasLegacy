@@ -17,7 +17,7 @@ import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.region.RegionManager;
 
 @Task
-@Components.Exclude(type = ServerType.LOBBY)
+@Components.Include(type = ServerType.WILD)
 public class IndicatorRotatorTask implements Tasks {
     private static final int PERIOD_TICKS = 2; // 0.1초마다 회전 (부드러운 보간 주기)
     private static final float ROTATION_PER_STEP = (float) Math.toRadians(7); // 1스텝당 7도 (초당 70도, 약 5.1초에 1바퀴)

@@ -10,6 +10,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.inventory.ItemRarity;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
@@ -200,6 +201,11 @@ public class EnchantManager implements Initiator {
 			Double multiplier = Constants.ENCHANT_MULTIPLIERS.get(lvl - 1);
 			if (multiplier == null) multiplier = 1.0;
 
+			// From the vanilla max each time, so re-applying on every level change never stacks.
+			if (meta instanceof Damageable d) {
+				d.setMaxDamage((int) Math.round(type.getMaxDurability() * getDurabilityMultiplier(type)));
+			}
+
 			if (name.endsWith("_SWORD") || name.endsWith("_AXE")) {
 				double baseDamage = getBaseDamage(type);
 				if (baseDamage <= 0) return;
@@ -266,6 +272,14 @@ public class EnchantManager implements Initiator {
 				}
 			}
 		});
+	}
+
+	/** Enhanced armor lasts 1.5x, enhanced tools and weapons 1.2x. */
+	static double getDurabilityMultiplier(Material material) {
+		String name = material.name();
+		boolean armor = name.endsWith("_HELMET") || name.endsWith("_CHESTPLATE")
+				|| name.endsWith("_LEGGINGS") || name.endsWith("_BOOTS");
+		return armor ? 1.5 : 1.2;
 	}
 
 	private double getBaseToughness(Material material) {

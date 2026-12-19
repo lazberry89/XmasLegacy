@@ -17,7 +17,7 @@ import org.lazberry.xmaslegacy.utils.ColorUtils;
 import org.lazberry.xmaslegacy.utils.GlowUtils;
 import org.lazberry.xmaslegacy.utils.KeyUtils;
 
-@Components.Exclude(type = ServerType.LOBBY)
+@Components.Include(type = ServerType.WILD)
 public class RegionDisplayManager {
     public static final NamespacedKey key = KeyUtils.get(Constants.regionKey);
     private final BlockData beacon = Material.BEACON.createBlockData();

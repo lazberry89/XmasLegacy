@@ -30,8 +30,10 @@ class RankBoardTextTest {
 	}
 
 	@Test
-	void emptyBoardRenders() {
-		assertTrue(plain(RankType.EXP, List.of(), Map.of()).contains("아직 기록이 없습니다."));
+	void emptyPlacesAreFilled() {
+		String text = plain(RankType.EXP, List.of(new RankManager.RankData(1, A, 100)), Map.of());
+		assertTrue(text.contains("2.  -") && text.contains(RankBoardText.MIN_ROWS + ".  -"), text);
+		assertFalse(text.contains((RankBoardText.MIN_ROWS + 1) + ".  -"), text);
 	}
 
 	@Test

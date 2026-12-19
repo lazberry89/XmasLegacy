@@ -16,7 +16,7 @@ import java.util.*;
 import java.util.concurrent.CompletableFuture;
 
 @Slf4j
-@Components.Exclude(type = ServerType.LOBBY)
+@Components.Include(type = ServerType.WILD)
 public class RegionConfig implements Initiator {
     private final File dataFolder;
     private final File file;

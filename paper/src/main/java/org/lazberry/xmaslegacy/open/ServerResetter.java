@@ -56,10 +56,38 @@ public final class ServerResetter {
 	private static final List<String> WORLD_PLAYER_DIRS = List.of("playerdata", "stats", "advancements");
 	private static final List<String> PLUGIN_PLAYER_DIRS = List.of("SCore/player_settings", "WorldEdit/sessions",
 			"AdvancedPortals/playerData", "UltraCosmetics/data");
+	/** Voice chat accounts and Discord links. */
+	private static final List<String> PLUGIN_PLAYER_FILES = List.of("SimpleVoice-Geyser/accounts.json", "DiscordSRV/accounts.aof");
 	/** In XmasLegacy's folder: player regions, death boxes, an old bag dump. Recreated empty on load. */
 	private static final List<String> OWN_PLAYER_FILES = List.of("regions.yml", "death_box.yml", "bags.yml");
 
+	/** One backup folder per reset, shared by the onLoad and onEnable steps. */
+	private static File backup;
+
 	private ServerResetter() {}
+
+	private static File backup(JavaPlugin plugin) {
+		if (backup == null) backup = new File(networkRoot(plugin), "backups/server-reset-"
+				+ LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")) + "/" + serverDir(plugin).getName());
+		return backup;
+	}
+
+	private static File serverDir(JavaPlugin plugin) {
+		return plugin.getDataFolder().getAbsoluteFile().getParentFile().getParentFile();
+	}
+
+	/**
+	 * From onLoad, before any plugin is enabled: other plugins' player files go before those plugins read them,
+	 * or they would write what they hold back when they stop. runIfPending repeats it if this fails.
+	 */
+	public static void movePluginFilesIfPending(@NotNull JavaPlugin plugin) {
+		if (!new File(plugin.getDataFolder(), MARKER).exists()) return;
+		try {
+			movePluginPlayerFiles(new File(serverDir(plugin), "plugins"), new File(backup(plugin), "plugins"));
+		} catch (IOException e) {
+			log.error("[ServerReset] Could not move the plugin player files early; retrying on enable.", e);
+		}
+	}
 
 	/** ~/XmasLegacy: the folder holding main, wild, lobby and velocity. */
 	public static @NotNull File networkRoot(@NotNull JavaPlugin plugin) {
@@ -71,11 +99,10 @@ public final class ServerResetter {
 		if (!marker.exists()) return;
 		ServerType type = ServerUtils.getServerType(plugin);
 		File root = networkRoot(plugin);
-		File backup = new File(root, "backups/server-reset-"
-				+ LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")) + "/" + type.getName());
+		File backup = backup(plugin);
 		log.warn("[ServerReset] Wiping the user data of {}. Backup: {}", type.getName(), backup);
 		try {
-			File serverDir = plugin.getDataFolder().getAbsoluteFile().getParentFile().getParentFile();
+			File serverDir = serverDir(plugin);
 			for (World w : Bukkit.getWorlds()) moveWorldPlayerFiles(w.getWorldFolder(), new File(backup, "worlds/" + w.getName()));
 			movePluginPlayerFiles(new File(serverDir, "plugins"), new File(backup, "plugins"));
 			for (String name : OWN_PLAYER_FILES) move(new File(plugin.getDataFolder(), name), new File(backup, "XmasLegacy/" + name));
@@ -106,6 +133,7 @@ public final class ServerResetter {
 
 	private static void movePluginPlayerFiles(File plugins, File to) throws IOException {
 		for (String dir : PLUGIN_PLAYER_DIRS) moveContents(new File(plugins, dir), new File(to, dir));
+		for (String file : PLUGIN_PLAYER_FILES) move(new File(plugins, file), new File(to, file));
 	}
 
 	/** Lobby may be running: its files of offline players are safe to move, its ops and permissions are left. */
@@ -145,7 +173,7 @@ public final class ServerResetter {
 		Bukkit.setWhitelist(true); // closed until the server opens
 	}
 
-	/** Users only: groups and their permissions stay. */
+	/** Users only: groups and their permissions stay. Owned cosmetics are user permissions, so they go too. */
 	private static void wipeLuckPerms(File serverDir, File backup) throws Exception {
 		if (!Bukkit.getPluginManager().isPluginEnabled("LuckPerms")) return;
 		File[] storage = new File(serverDir, "plugins/LuckPerms").listFiles(f -> f.getName().endsWith(".db"));
@@ -154,7 +182,9 @@ public final class ServerResetter {
 		var users = LuckPermsProvider.get().getUserManager();
 		var uuids = users.getUniqueUsers().get(30, TimeUnit.SECONDS);
 		List<CompletableFuture<Void>> deletes = new ArrayList<>();
-		for (UUID uuid : uuids) deletes.add(users.deletePlayerData(uuid));
+		// deletePlayerData alone only forgets the name; the nodes have to be cleared.
+		for (UUID uuid : uuids)
+			deletes.add(users.modifyUser(uuid, user -> user.data().clear()).thenCompose(v -> users.deletePlayerData(uuid)));
 		CompletableFuture.allOf(deletes.toArray(CompletableFuture[]::new)).get(60, TimeUnit.SECONDS);
 		log.warn("[ServerReset] Removed the permissions of {} LuckPerms users.", uuids.size());
 	}

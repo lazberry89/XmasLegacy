@@ -29,7 +29,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Slf4j
-@Components.Exclude(type = ServerType.LOBBY)
+@Components.Include(type = ServerType.WILD)
 public class RegionManager implements Initiator {
 	/** The same chunk coordinates exist in every world. */
 	private record Position(UUID world, long chunk) {}

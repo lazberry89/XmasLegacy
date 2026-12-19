@@ -38,7 +38,7 @@ import org.lazberry.xmaslegacy.utils.KeyUtils;
 import java.util.Objects;
 
 @Listeners
-@Components.Exclude(type = ServerType.LOBBY)
+@Components.Include(type = ServerType.WILD)
 public class RegionSettingListener implements Listener {
 	private final RegionManager regionManager;
 	private final WarmthManager warmthManager;

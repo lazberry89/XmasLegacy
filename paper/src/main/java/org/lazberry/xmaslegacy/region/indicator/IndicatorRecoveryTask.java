@@ -15,7 +15,7 @@ import org.lazberry.xmaslegacy.region.RegionManager;
 import java.util.Collection;
 
 @Task
-@Components.Exclude(type = ServerType.LOBBY)
+@Components.Include(type = ServerType.WILD)
 public class IndicatorRecoveryTask implements Tasks {
     private final RegionManager regionManager;
     private final RegionDisplayManager displayManager;

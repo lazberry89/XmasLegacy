@@ -33,7 +33,7 @@ import org.lazberry.xmaslegacy.region.RegionPermission;
 import org.lazberry.xmaslegacy.utils.Perms;
 
 @Listeners
-@Components.Exclude(type = ServerType.LOBBY)
+@Components.Include(type = ServerType.WILD)
 public class RegionPermissionListener implements Listener {
 	private final @NotNull RegionManager rm;
 

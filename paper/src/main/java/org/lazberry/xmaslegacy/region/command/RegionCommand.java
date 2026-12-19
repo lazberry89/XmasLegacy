@@ -32,7 +32,7 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 @Slf4j
-@Components.Exclude(type = ServerType.LOBBY)
+@Components.Include(type = ServerType.WILD)
 @Commands(command = "구역", aliases = {"region", "rg"})
 public class RegionCommand implements CommandExecutor, TabCompleter {
 	private final @NotNull Map<String, SubCommand> commands = new HashMap<>();

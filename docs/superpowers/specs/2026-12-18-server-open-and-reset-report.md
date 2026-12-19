@@ -59,10 +59,10 @@
 | DB `HuskSync` | husksync_user_data, husksync_users, husksync_map_data, husksync_map_ids, COSMETICDATABASE(코스튬 착용) | main |
 | Redis | `user:*`, `uuid:*`(플레이타임·문의), `user_catalog:*`, `bag:owner:*`, `husksync:*`, `rank:*`(랭킹), `party:*`, `tpa:request:*`, `transfer:location:*`, `inquiry:*`, `id:*-inquiry` | main |
 | 월드 파일 | 모든 월드의 playerdata, stats, advancements | main·wild 각자, lobby는 main이 대신 |
-| 플러그인 파일 | SCore/player_settings, WorldEdit/sessions, AdvancedPortals/playerData, UltraCosmetics/data | main·wild·lobby |
+| 플러그인 파일 | SCore/player_settings, WorldEdit/sessions, AdvancedPortals/playerData, UltraCosmetics/data, SimpleVoice-Geyser/accounts.json(음성채팅 계정), DiscordSRV/accounts.aof(디스코드 연동) — 다른 플러그인이 읽기 전인 onLoad에서 옮김 | main·wild·lobby |
 | XmasLegacy 파일 | regions.yml(유저 구역), death_box.yml(데스박스), bags.yml(옛 가방) | main·wild |
 | PDC | 플레이어 파일(playerdata)에 들어 있으므로 위 월드 파일 이동으로 함께 사라짐 (가방 PDC·공지 본 기록·약관 등) | |
-| 권한 | OP 전원, 화이트리스트 전원, LuckPerms **유저** 데이터 | main·wild 각자 |
+| 권한 | OP 전원, 화이트리스트 전원, LuckPerms **유저** 권한 노드(보유 치장품 `hmccosmetics.cosmetic.*` 포함) | main·wild 각자 |
 
 ### 남김
 - `products`, `product_orders`, `donate` — 실제 결제 기록이라 남김

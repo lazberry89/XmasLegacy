@@ -29,7 +29,7 @@ import org.lazberry.xmaslegacy.utils.KeyUtils;
 import org.lazberry.xmaslegacy.utils.UserHandler;
 
 @Listeners
-@Components.Exclude(type = ServerType.LOBBY)
+@Components.Include(type = ServerType.WILD)
 public class RegionIndicatorListener implements Listener {
 	private final RegionDisplayManager displayManager;
 	private final RegionManager rm;

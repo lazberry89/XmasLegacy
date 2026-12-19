@@ -84,7 +84,7 @@ public abstract class AbstractNpc {
 	private void provideFood(@NotNull Player player) {
 		if (catchKey(player, foodKey)) {
 			ItemStack item = AgeableCrops.SunFlowerBread();
-			item.setAmount(5);
+			item.setAmount(16);
 			InventoryHelper.giveItemOrDrop(player, item);
 			InfoUtils.info(player, "태양초 음식이 제공되었습니다.");
 			InfoUtils.warn(player, "관련 서적도 제공되었습니다. 필히 열람하십시오.");

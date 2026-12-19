@@ -19,7 +19,7 @@ import org.lazberry.xmaslegacy.framework.ServerType;
 import org.lazberry.xmaslegacy.utils.InventoryHelper;
 
 @Listeners
-@Components.Exclude(type = ServerType.LOBBY)
+@Components.Include(type = ServerType.WILD)
 public class RegionCreateListener implements Listener {
 	private final @NotNull RegionManager rm;
 

@@ -23,6 +23,11 @@ public final class XmasLegacy extends JavaPlugin {
 	 * Check ServerInitializer.
 	 */
 	@Override
+	public void onLoad() {
+		ServerResetter.movePluginFilesIfPending(this);
+	}
+
+	@Override
 	public void onEnable() {
 		// Before boot: nothing has loaded player data yet, so nothing can write it back after the wipe.
 		ServerResetter.runIfPending(this);
