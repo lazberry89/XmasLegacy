@@ -5,61 +5,77 @@ import org.bukkit.Material;
 import org.bukkit.generator.BlockPopulator;
 import org.bukkit.generator.LimitedRegion;
 import org.bukkit.generator.WorldInfo;
-import org.bukkit.util.BlockVector;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.HashSet;
 import java.util.Random;
 import java.util.Set;
 
-/** Ice adrift in the air and shards on the ground, placed once as the frozen mist is made. Packed and blue ice never melt. */
+/** Ice crystals adrift in the air and icicles rising from the ground, placed once as the frozen mist is made. Packed and blue ice never melt. */
 public class FrozenMistIce extends BlockPopulator {
-	private static final Set<Material> GROUND = Set.of(Material.GRASS_BLOCK, Material.DIRT, Material.STONE, Material.SNOW_BLOCK);
+	private static final Set<Material> GROUND = Set.of(Material.GRASS_BLOCK, Material.DIRT, Material.COARSE_DIRT, Material.STONE, Material.GRAVEL);
+	/** On a slope an icicle reaches down this far; over a steeper drop that part is left out. */
+	private static final int SLOPE = 4;
 
 	@Override
 	public void populate(@NotNull WorldInfo world, @NotNull Random random, int chunkX, int chunkZ, @NotNull LimitedRegion region) {
-		for (int i = random.nextInt(4); i > 0; i--) shards(world, random, (chunkX << 4) + random.nextInt(16), (chunkZ << 4) + random.nextInt(16), region);
-		if (random.nextInt(5) == 0) drift(world, random, (chunkX << 4) + random.nextInt(16), (chunkZ << 4) + random.nextInt(16), region);
+		int x = chunkX << 4, z = chunkZ << 4;
+		if (random.nextInt(3) == 0) icicles(world, random, x + random.nextInt(16), z + random.nextInt(16), region);
+		if (random.nextInt(8) == 0) crystal(world, random, x + random.nextInt(16), z + random.nextInt(16), region);
 	}
 
-	private void drift(WorldInfo world, Random random, int x, int z, LimitedRegion region) {
-		int y = region.getHighestBlockYAt(x, z, HeightMap.OCEAN_FLOOR) + 12 + random.nextInt(19);
-		int radius = 2 + random.nextInt(4);
-		if (y + radius >= world.getMaxHeight() || !inMist(x, y, z, region)) return;
-		for (BlockVector v : chunkShape(random, radius)) {
-			int bx = x + v.getBlockX(), by = y + v.getBlockY(), bz = z + v.getBlockZ();
-			if (region.isInRegion(bx, by, bz) && region.getType(bx, by, bz).isAir())
-				region.setType(bx, by, bz, random.nextInt(5) == 0 ? Material.BLUE_ICE : Material.PACKED_ICE);
+	/** Two cones joined at their bases, one point up and one down. */
+	private void crystal(WorldInfo world, Random random, int x, int z, LimitedRegion region) {
+		int radius = 3 + random.nextInt(3);
+		int half = radius * 2 + random.nextInt(3);
+		int y = surface(world, x, z, region) + half + 8 + random.nextInt(13);
+		if (y + half >= world.getMaxHeight() || !inMist(x, y, z, region)) return;
+		for (int dx = -radius; dx <= radius; dx++)
+			for (int dz = -radius; dz <= radius; dz++) {
+				int reach = coneHeight(dx, dz, radius, half);
+				for (int dy = -reach; dy <= reach; dy++) ice(random, x + dx, y + dy, z + dz, region);
+			}
+	}
+
+	/** One tall icicle with smaller ones at its foot. */
+	private void icicles(WorldInfo world, Random random, int x, int z, LimitedRegion region) {
+		int radius = 1 + random.nextInt(3);
+		icicle(world, random, x, z, radius, radius * 3 + 1 + random.nextInt(3), region);
+		for (int i = 2 + random.nextInt(4); i > 0; i--) {
+			double angle = random.nextDouble() * 2 * Math.PI, away = radius + 1 + random.nextInt(3);
+			icicle(world, random, x + (int) Math.round(Math.cos(angle) * away), z + (int) Math.round(Math.sin(angle) * away), 1, 2 + random.nextInt(3), region);
 		}
 	}
 
-	/** A squashed ball with a bitten surface, around 0, 0, 0. */
-	static Set<BlockVector> chunkShape(Random random, int radius) {
-		Set<BlockVector> shape = new HashSet<>();
-		double flat = 0.55 + random.nextDouble() * 0.35;
-		for (int x = -radius; x <= radius; x++)
-			for (int y = -radius; y <= radius; y++)
-				for (int z = -radius; z <= radius; z++) {
-					double d = Math.sqrt(x * x + y * y / (flat * flat) + z * z) / radius;
-					if (d < 0.7 || d < 1 && random.nextInt(3) > 0) shape.add(new BlockVector(x, y, z));
-				}
-		return shape;
-	}
-
-	private void shards(WorldInfo world, Random random, int x, int z, LimitedRegion region) {
-		pillar(world, x, z, 1 + random.nextInt(3), Material.PACKED_ICE, region);
-		for (int i = 1 + random.nextInt(4); i > 0; i--)
-			pillar(world, x + random.nextInt(5) - 2, z + random.nextInt(5) - 2, 1, random.nextInt(3) == 0 ? Material.PACKED_ICE : Material.LIGHT_BLUE_STAINED_GLASS_PANE, region);
-	}
-
 	/** On open natural ground only: not on water, trees or other ice. */
-	private void pillar(WorldInfo world, int x, int z, int height, Material material, LimitedRegion region) {
+	private void icicle(WorldInfo world, Random random, int x, int z, int radius, int height, LimitedRegion region) {
+		int foot = surface(world, x, z, region);
+		if (!GROUND.contains(region.getType(x, foot, z)) || !inMist(x, foot, z, region)) return;
+		for (int dx = -radius; dx <= radius; dx++)
+			for (int dz = -radius; dz <= radius; dz++) {
+				int top = foot + 1 + coneHeight(dx, dz, radius, height - 1);
+				if (top <= foot) continue;
+				int ground = surface(world, x + dx, z + dz, region);
+				if (foot - ground > SLOPE || !GROUND.contains(region.getType(x + dx, ground, z + dz))) continue;
+				for (int y = ground + 1; y <= top; y++) ice(random, x + dx, y, z + dz, region);
+			}
+	}
+
+	/** @return how far a cone with its point over 0, 0 rises above its base layer at this column, or a negative number below -1 outside it */
+	static int coneHeight(int dx, int dz, int radius, int height) {
+		double out = Math.hypot(dx, dz) / (radius + 0.5);
+		return out >= 1 ? -2 : (int) Math.round(height * (1 - out));
+	}
+
+	private static void ice(Random random, int x, int y, int z, LimitedRegion region) {
+		if (region.isInRegion(x, y, z) && region.getType(x, y, z).isAir())
+			region.setType(x, y, z, random.nextInt(5) == 0 ? Material.BLUE_ICE : Material.PACKED_ICE);
+	}
+
+	/** The region's own height is the first free block, not the highest one. */
+	private static int surface(WorldInfo world, int x, int z, LimitedRegion region) {
 		int y = region.getHighestBlockYAt(x, z, HeightMap.WORLD_SURFACE);
-		if (!region.isInRegion(x, y, z)) return;
-		while (y > world.getMinHeight() && region.getType(x, y, z).isAir()) y--; // the region's height is the first free block, not the highest one
-		if (region.getType(x, y, z) == Material.SNOW) y--; // stands in the snow, not on it
-		if (!GROUND.contains(region.getType(x, y, z)) || !inMist(x, y, z, region)) return;
-		for (int i = 1; i <= height; i++) region.setType(x, y + i, z, material);
+		while (y > world.getMinHeight() && region.getType(x, y, z).isAir()) y--;
+		return y;
 	}
 
 	private static boolean inMist(int x, int y, int z, LimitedRegion region) {

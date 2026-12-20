@@ -77,7 +77,6 @@ public class FrozenMob {
 		Zombie mob = at.getWorld().spawn(at, Zombie.class, false, z -> { // false: no baby, no chicken, no random gear
 			z.setPersistent(false);
 			z.setSilent(true);
-			z.setShouldBurnInDay(false);
 			z.setCanBreakDoors(false);
 			z.setCanPickupItems(false);
 			z.getEquipment().clear();

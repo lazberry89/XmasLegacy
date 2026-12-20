@@ -7,6 +7,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.CreatureSpawnEvent;
+import org.bukkit.event.entity.EntityCombustEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
@@ -61,6 +62,12 @@ public class FrozenListener implements Listener {
 		}
 		e.getDrops().clear();
 		e.setDroppedExp(frozen.exp());
+	}
+
+	/** Daylight only: lava and fire come as subclasses. Paper 1.21.11 ignores setShouldBurnInDay(false). */
+	@EventHandler(ignoreCancelled = true)
+	public void standDaylight(EntityCombustEvent e) {
+		if (e.getClass() == EntityCombustEvent.class && frozen.isFrozen(e.getEntity())) e.setCancelled(true);
 	}
 
 	/** A zombie under water would turn into a drowned and leave the model behind. */
