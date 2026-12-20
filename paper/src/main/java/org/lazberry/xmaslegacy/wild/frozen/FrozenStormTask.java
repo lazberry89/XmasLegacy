@@ -20,16 +20,16 @@ import org.lazberry.xmaslegacy.plugin.Tasks;
 
 import java.util.concurrent.ThreadLocalRandom;
 
-/** A snowstorm over the whole frozen mist now and then. A biome cannot thicken its fog for a while, so the white wall is particles. */
+/** A snowstorm over the whole frozen mist now and then: many more of the ash flecks that always drift there, driven by a hard wind. */
 @Task
 @Components.Include(type = ServerType.WILD)
 public class FrozenStormTask implements Tasks {
 	private static final int EVERY = 2;
 	private static final int SOONEST = 20 * 60 * 10, LATEST = 20 * 60 * 20;
 	private static final int LASTS = 20 * 60, SWELL = 20 * 5;
-	private static final int PUFFS = 8, FLAKES = 14; // per run and player, at full strength
+	private static final int FLECKS = 40; // per run and player, at full strength
 	private static final int HOWL_EVERY = 160;
-	private static final Particle.DustOptions PUFF = new Particle.DustOptions(Color.fromRGB(0xC6CED2), 4); // the fog's colour, lighter because dust darkens it
+	private static final int ASH = 0xBAB1C2; // the colour of white ash, which itself ignores any speed it is given; a trail is the same fleck
 
 	private @Nullable BukkitTask task;
 	private int wait = nextWait(), left;
@@ -65,7 +65,7 @@ public class FrozenStormTask implements Tasks {
 	/** Starts one now, or starts the one that is blowing over. */
 	void begin() {
 		double angle = ThreadLocalRandom.current().nextDouble(2 * Math.PI);
-		wind = new Vector(Math.cos(angle), -0.12, Math.sin(angle));
+		wind = new Vector(Math.cos(angle), -0.1, Math.sin(angle));
 		left = LASTS;
 		wait = nextWait();
 	}
@@ -87,14 +87,15 @@ public class FrozenStormTask implements Tasks {
 		var random = ThreadLocalRandom.current();
 		Location eye = player.getEyeLocation();
 		double strength = strength(left);
-		for (int i = 0; i < PUFFS * strength; i++) {
-			double angle = random.nextDouble(2 * Math.PI), distance = random.nextDouble(9, 16);
-			player.spawnParticle(Particle.DUST, eye.clone().add(Math.cos(angle) * distance, random.nextDouble(-1, 7), Math.sin(angle) * distance),
-					6, 1.5, 1.2, 1.5, 0, PUFF, true);
+		double light = 0.25 + 0.05 * eye.getBlock().getLightLevel(); // a trail shines by itself, ash does not
+		Color colour = Color.fromRGB((int) ((ASH >> 16) * light), (int) ((ASH >> 8 & 0xFF) * light), (int) ((ASH & 0xFF) * light));
+		for (int i = 0; i < FLECKS * strength; i++) {
+			Vector half = wind.clone().add(new Vector(random.nextDouble(-0.25, 0.25), random.nextDouble(-0.2, 0.2), random.nextDouble(-0.25, 0.25)))
+					.multiply(random.nextDouble(7, 13));
+			Location middle = eye.clone().add(random.nextDouble(-12, 12), random.nextDouble(-3, 7), random.nextDouble(-12, 12));
+			player.spawnParticle(Particle.TRAIL, middle.clone().subtract(half), 1, 0, 0, 0, 0,
+					new Particle.Trail(middle.add(half), colour, random.nextInt(14, 22)), true);
 		}
-		for (int i = 0; i < FLAKES * strength; i++) // count 0: the offset is the direction it flies in
-			player.spawnParticle(Particle.SNOWFLAKE, eye.clone().add(random.nextDouble(-9, 9), random.nextDouble(-1, 6), random.nextDouble(-9, 9)).subtract(wind.clone().multiply(5)),
-					0, wind.getX(), wind.getY(), wind.getZ(), 0.7, null, true);
 	}
 
 	/** It swells in the first seconds and dies down in the last. */

@@ -26,7 +26,7 @@ import java.util.concurrent.ThreadLocalRandom;
 public class FrozenIllusionTask implements Tasks {
 	private static final int EVERY = 5;
 	private static final int ONE_IN = 1200; // each player in the mist sees one about every 5 minutes
-	private static final int NEAREST = 24, FARTHEST = 34, GONE_WITHIN = 13;
+	private static final int NEAREST = 24, FARTHEST = 34, GONE_WITHIN = 10;
 	private static final double ASIDE = Math.toRadians(35);
 	private static final int LASTS = 240;
 	private static final int TRIES = 8;
