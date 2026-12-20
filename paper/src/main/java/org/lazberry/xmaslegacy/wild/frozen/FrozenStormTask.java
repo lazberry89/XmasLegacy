@@ -27,7 +27,7 @@ public class FrozenStormTask implements Tasks {
 	private static final int EVERY = 2;
 	private static final int SOONEST = 20 * 60 * 10, LATEST = 20 * 60 * 20;
 	private static final int LASTS = 20 * 60, SWELL = 20 * 5;
-	private static final int FLECKS = 40; // per run and player, at full strength
+	private static final int FLECKS = 100; // per run and player, at full strength
 	private static final int HOWL_EVERY = 160;
 	private static final int ASH = 0xBAB1C2; // the colour of white ash, which itself ignores any speed it is given; a trail is the same fleck
 
