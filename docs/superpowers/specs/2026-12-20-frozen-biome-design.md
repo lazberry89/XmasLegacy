@@ -60,6 +60,7 @@ A를 고른 이유: 오픈이 가깝고, 바이옴이 자체 규칙대로 배치
 | `visual/fog_start_distance` / `fog_end_distance` | 0 / 56블록 |
 | 잔디 / 잎 / 물 색 | `#B4BABA` / `#A9AFAE` / `#8E9CA3` |
 | 바람소리 `audio/ambient_sounds` | 바닐라 영혼 모래 골짜기 소리 (`ambient.soul_sand_valley.loop`, `.additions`, `.mood`) |
+| 비명소리 | 유저마다 평균 100초에 한 번, 20~40블록 떨어진 무작위 방향에서. 바닐라 여우, 가스트, 염소 비명을 낮게 재생 (`FrozenScreamTask`) |
 | 배경음악 | 없음 (바람소리만 들리게) |
 | 입자 `visual/ambient_particles` | 흰 재 `white_ash`, 옅게 |
 | 온도 | 0.5. 눈이 쌓이거나 물이 얼지 않고, 비가 온다 |
