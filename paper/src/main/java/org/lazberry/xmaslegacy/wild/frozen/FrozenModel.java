@@ -11,6 +11,7 @@ import kr.toxicity.model.api.tracker.TrackerModifier;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
 
 /**
  * The BetterModel side of {@link FrozenMob}, kept apart so nothing here loads when that plugin is missing.
@@ -69,6 +70,16 @@ final class FrozenModel {
 			tracker.animate("death", ONCE, tracker::close);
 			at.getNearbyPlayers(64).forEach(p -> tracker.spawn(BukkitAdapter.adapt(p)));
 		});
+	}
+
+	/** A Frozen without a mob, for one player. @return what takes it away */
+	static Runnable show(Player player, Location at) {
+		return BetterModel.model(BODY).<Runnable>map(r -> {
+			var tracker = r.create(BukkitAdapter.adapt(at));
+			tracker.animate("idle");
+			tracker.spawn(BukkitAdapter.adapt(player));
+			return tracker::close;
+		}).orElse(() -> {});
 	}
 
 	private static Tracker tracker(Entity mob, String model) {

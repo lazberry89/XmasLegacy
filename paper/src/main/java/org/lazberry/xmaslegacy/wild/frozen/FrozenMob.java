@@ -14,13 +14,18 @@ import org.bukkit.SoundCategory;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.enchantments.Enchantment;
+import org.bukkit.entity.BlockDisplay;
+import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Zombie;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.util.Transformation;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import org.lazberry.xmaslegacy.XmasLegacy;
 import org.lazberry.xmaslegacy.framework.ServerType;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
@@ -54,6 +59,7 @@ public class FrozenMob {
 	private static final int SWING_HIT = 15;
 	static final int CHANGE = 56, CHANGE_FREEZE = 20, CHANGE_ROAR = 38;
 	private static final int BURST = 25;
+	private static final int PRINT_LASTS = 120, PRINT_MELTS = 40;
 
 	private final XmasLegacy plugin;
 	private final UserManager um;
@@ -61,7 +67,7 @@ public class FrozenMob {
 	private final Map<UUID, State> mobs = new HashMap<>();
 
 	private static final class State {
-		private boolean ice, changing, swinging, striking;
+		private boolean ice, changing, swinging, striking, leftFoot;
 		private Location last;
 		private int age;
 	}
@@ -124,7 +130,7 @@ public class FrozenMob {
 		return axe;
 	}
 
-	private static boolean modelled() {
+	static boolean modelled() {
 		return Bukkit.getPluginManager().isPluginEnabled("BetterModel");
 	}
 
@@ -145,6 +151,7 @@ public class FrozenMob {
 		now.getWorld().spawnParticle(Particle.SNOWFLAKE, now.clone().add(0, 1.2, 0), state.ice ? 5 : 3, 0.4, 0.8, 0.4, 0.01);
 		now.getWorld().spawnParticle(Particle.WHITE_ASH, now.clone().add(0, 0.3, 0), 6, 0.6, 0.2, 0.6, 0);
 		if (state.changing) return;
+		if (moving && mob.isOnGround()) print(now, state.leftFoot = !state.leftFoot);
 		LivingEntity target = mob.getTarget();
 		if (target != null && inReach(mob, target, START_REACH)) swing(mob, target); // a zombie itself waits until it is closer
 		if (moving && state.age % 2 == 0) {
@@ -156,6 +163,29 @@ public class FrozenMob {
 			play(now, state.ice ? Sound.ENTITY_BREEZE_IDLE_GROUND : Sound.ENTITY_STRAY_AMBIENT, 1f, 0.5f);
 			play(now, Sound.ENTITY_PLAYER_BREATH, 0.6f, 0.5f);
 		}
+	}
+
+	/** A foot of ice left on the ground for a while. A display, so the land itself stays as it is. */
+	private void print(Location at, boolean left) {
+		double yaw = Math.toRadians(at.getYaw()), side = left ? 0.22 : -0.22;
+		Location spot = at.clone().add(Math.cos(yaw) * side, 0.005, Math.sin(yaw) * side);
+		spot.setPitch(0);
+		BlockDisplay print = at.getWorld().spawn(spot, BlockDisplay.class, d -> {
+			d.setPersistent(false);
+			d.setBlock(Material.PACKED_ICE.createBlockData());
+			d.setTransformation(flat(0.3f, 0.5f));
+			d.setBrightness(new Display.Brightness(10, 10)); // glows faintly, like its ice
+		});
+		later(print, PRINT_LASTS, () -> {
+			print.setInterpolationDelay(0);
+			print.setInterpolationDuration(PRINT_MELTS);
+			print.setTransformation(flat(0, 0));
+		});
+		later(print, PRINT_LASTS + PRINT_MELTS, print::remove);
+	}
+
+	private static Transformation flat(float width, float length) {
+		return new Transformation(new Vector3f(-width / 2, 0, -length / 2), new Quaternionf(), new Vector3f(width, 0.02f, length), new Quaternionf());
 	}
 
 	/**

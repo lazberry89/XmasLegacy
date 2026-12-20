@@ -99,8 +99,8 @@ commands:
     usage: /서버초기화 → /서버초기화 확인 (코드)
     description: OP가 유저 데이터를 전부 지우고 오픈 전 상태로 되돌린다.
   프로즌:
-    usage: /프로즌 [빙결화]
-    description: 관리자가 바라보는 곳에 프로즌을 소환한다.
+    usage: /프로즌 [빙결화|눈보라|환영]
+    description: 관리자가 바라보는 곳에 프로즌을 소환하거나 눈보라와 환영을 부른다.
     permission: xmaslegacy.admin.frozen
   공지방:
     usage: /공지방 <방생성|자리|npc|미리보기>

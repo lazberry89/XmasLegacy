@@ -60,20 +60,19 @@ public class FrozenSpawnTask implements Tasks {
 		if (player.isDead() || player.getGameMode() != GameMode.SURVIVAL && player.getGameMode() != GameMode.ADVENTURE) return;
 		if (world.getDifficulty() == Difficulty.PEACEFUL || !FrozenMist.isAt(from)) return;
 		if (world.getNearbyEntitiesByType(Zombie.class, from, COUNTED_WITHIN, frozen::isFrozen).size() >= MOST) return;
-		Location spot = spot(from);
+		var random = ThreadLocalRandom.current();
+		Location spot = spot(from, random.nextDouble(2 * Math.PI), random.nextDouble(NEAREST, FARTHEST));
 		if (spot != null) frozen.spawn(spot, false);
 	}
 
-	/** One try at a random place around; null when nothing can stand there. */
-	static @Nullable Location spot(Location from) {
-		var random = ThreadLocalRandom.current();
+	/** @return the ground that way, or null when a Frozen cannot stand there */
+	static @Nullable Location spot(Location from, double angle, double distance) {
 		World world = from.getWorld();
-		double angle = random.nextDouble(2 * Math.PI), distance = random.nextDouble(NEAREST, FARTHEST);
 		int x = from.getBlockX() + (int) Math.round(Math.cos(angle) * distance), z = from.getBlockZ() + (int) Math.round(Math.sin(angle) * distance);
 		if (!world.isChunkLoaded(x >> 4, z >> 4)) return null;
 		OptionalInt y = floor(h -> isGround(world.getBlockAt(x, h, z).getType()), h -> isFree(world.getBlockAt(x, h, z).getType()), from.getBlockY(), UP_AND_DOWN);
 		if (y.isEmpty()) return null;
-		Location at = new Location(world, x + 0.5, y.getAsInt(), z + 0.5, random.nextFloat() * 360, 0);
+		Location at = new Location(world, x + 0.5, y.getAsInt(), z + 0.5, ThreadLocalRandom.current().nextFloat() * 360, 0);
 		return FrozenMist.isAt(at) && at.getBlock().getLightFromBlocks() == 0 ? at : null;
 	}
 

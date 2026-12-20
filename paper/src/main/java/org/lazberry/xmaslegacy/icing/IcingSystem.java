@@ -20,21 +20,24 @@ import org.lazberry.xmaslegacy.framework.annotation.Inject;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.ServerType;
 import org.lazberry.xmaslegacy.wild.frozen.FrozenMist;
+import org.lazberry.xmaslegacy.wild.frozen.FrozenStormTask;
 
 @Slf4j
 @Task
 @Components.Include(type = ServerType.WILD)
 public class IcingSystem implements Tasks {
-	private static final int FULL = 100, RECOVERY = 5;
+	private static final int FULL = 100, RECOVERY = 5, LOSS = 1, STORM_LOSS = 2;
 
 	private final @NotNull IcingBossBarManager bar;
 	private final @NotNull UserManager um;
+	private final @NotNull FrozenStormTask storm;
     private @Nullable BukkitTask task;
 
 	@Inject
-    public IcingSystem(@NotNull IcingBossBarManager bar, @NotNull UserManager um) {
+    public IcingSystem(@NotNull IcingBossBarManager bar, @NotNull UserManager um, @NotNull FrozenStormTask storm) {
 		this.bar = bar;
 		this.um = um;
+		this.storm = storm;
     }
 
 	/**
@@ -60,7 +63,7 @@ public class IcingSystem implements Tasks {
 
                 int amount = user.getIcingState();
 				boolean inMist = FrozenMist.isAt(p.getLocation());
-				int nextAmount = nextState(amount, inMist);
+				int nextAmount = nextState(amount, inMist, storm.hits(p));
 				if (!inMist) {
 					user.setIcingState(nextAmount);
 					if (nextAmount == FULL) bar.removeBar(p);
@@ -80,8 +83,8 @@ public class IcingSystem implements Tasks {
             }), 0L, 20 * 3);
     }
 
-	static int nextState(int amount, boolean inMist) {
-		return inMist ? Math.max(0, amount - 1) : Math.min(FULL, amount + RECOVERY);
+	static int nextState(int amount, boolean inMist, boolean inStorm) {
+		return inMist ? Math.max(0, amount - (inStorm ? STORM_LOSS : LOSS)) : Math.min(FULL, amount + RECOVERY);
 	}
 
 	private void sendWarnAndAction(@NotNull Player player, int nextAmount) {
