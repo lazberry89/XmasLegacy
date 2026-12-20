@@ -33,6 +33,7 @@ R = {
     "snow": ramp("#9db9d6", "#bcd3e8", "#d8e7f3", "#eef6fb", "#ffffff"),
     "eye": ramp("#8d99a3", "#aab5bb", "#c6cfd1", "#dde3e2", "#f3f6f4"),
 }
+LIT = ("ice", "glow")  # full bright in the dark; the ice body is lit as a whole
 ALPHA = {"ice": 190, "shell": 120, "shard": 185}
 
 
@@ -114,10 +115,10 @@ class Model:
     def group(self, name, origin, parent=None, rot=None):
         self.ops.append({"op": "add-group", "name": name, "origin": list(origin)} | ({"parent": parent} if parent else {}) | ({"rotation": rot} if rot else {}))
 
-    def cube(self, parent, mat, a, b, rot=None, origin=None, glow=0):
+    def cube(self, parent, mat, a, b, rot=None, origin=None):
         self.n += 1
         name = f"{parent}_{self.n}"
-        self.mat[name] = (mat, glow)
+        self.mat[name] = mat
         o = origin or [(x + y) / 2 for x, y in zip(a, b)]
         if parent not in WHOLE:  # each joint holds its materials in bones of their own, so they can come off or grow alone
             layer = self.layer or LAYER.get(mat.split(":")[0], "core")
@@ -146,8 +147,8 @@ class Model:
         sx, sy = w / (tex.get("uv_width") or d["resolution"]["width"]), h / (tex.get("uv_height") or d["resolution"]["height"])
         img = np.zeros((h, w, 4))
         for e in d["elements"]:
-            mat, glow = self.mat[e["name"]]
-            if glow: e["light_emission"] = glow
+            mat = self.mat[e["name"]]
+            if mat in LIT or self.name == "frozen_ice" and mat != "mist": e["light_emission"] = 15
             a, b = np.array(e["from"], float), np.array(e["to"], float)
             for face, f in e["faces"].items():
                 u1, v1, u2, v2 = f["uv"]
@@ -180,22 +181,22 @@ def run(*a):
     if '"ok":true' not in r.stdout.replace(" ", ""): sys.exit(f"{a[0]}: {r.stdout}{r.stderr}")
 
 
-def horns(m, parent, scale, y, mat, glow=0, broken=False):
+def horns(m, parent, scale, y, mat, broken=False):
     """The cosmetic's horns without its fur band: its head is centred on x=z=8."""
     for e in json.loads(HORNS.read_text(encoding="utf-8"))["elements"]:
         if not e["name"].startswith("ice") or (6 < e["from"][0] < 8) or (broken and e["from"][0] < 6 and e["from"][1] > 15): continue
         at = lambda p: [round((p[0] - 8) * scale, 3), round((p[1] - 10.6) * scale + y, 3), round((p[2] - 8) * scale, 3)]
         r = e.get("rotation")
-        m.cube(parent, "glow" if e["name"] == "ice_e" else mat, at(e["from"]), at(e["to"]), [0, 0, r["angle"]] if r else None, at(r["origin"]) if r else None, glow)
+        m.cube(parent, "glow" if e["name"] == "ice_e" else mat, at(e["from"]), at(e["to"]), [0, 0, r["angle"]] if r else None, at(r["origin"]) if r else None)
 
 
-def spike(m, g, mat, at, length, w, rot=(0, 0, 0), steps=3, tip="glow", light=10):
+def spike(m, g, mat, at, length, w, rot=(0, 0, 0), steps=3, tip="glow"):
     """A tapering crystal that grows from `at` along +y, turned by rot."""
     x, y, z = at
     m.layer = "spike" if mat == "shard" else None
     for i in range(steps):
         k, last = w * (1 - i / steps) ** 0.8 / 2, i == steps - 1
-        m.cube(g, tip if last and tip else mat, (x - k, y + length * (i / steps) ** 0.9 - 0.15, z - k * 0.8), (x + k, y + length * ((i + 1) / steps) ** 0.9, z + k * 0.8), list(rot), at, light if last and tip else 0)
+        m.cube(g, tip if last and tip else mat, (x - k, y + length * (i / steps) ** 0.9 - 0.15, z - k * 0.8), (x + k, y + length * ((i + 1) / steps) ** 0.9, z + k * 0.8), list(rot), at)
     m.layer = None
 
 
@@ -266,7 +267,7 @@ def skull(m, bone, cover, brow):
         c("head", brow if s > 0 else cover, (a, 39.75, -3.35), (b, 40.5, -1.4))
         (a, b) = x(0.55, 1.1)
         c("head", bone, (a, 39.2, -3.3), (b, 40.5, -2.4), [0, 0, 9 * s])
-    c("head", "socket", (0.45, 40.5, -2.7), (2.7, 42.8, -1)), c("head", "glow", (0.95, 41.15, -2.95), (2.25, 41.75, -2.65), None, None, 15)
+    c("head", "socket", (0.45, 40.5, -2.7), (2.7, 42.8, -1)), c("head", "glow", (0.95, 41.15, -2.95), (2.25, 41.75, -2.65))
     c("head", cover, (-2.85, 40.1, -3.3), (-0.35, 43, -1)), c("head", cover, (-2.3, 41.1, -3.5), (-0.8, 42.3, -3), [0, 0, -14])
 
 
@@ -275,7 +276,7 @@ def frozen():
     rig(m)
     c = m.cube
     skeleton(m, "bone", "ice")
-    for r, s in ((45, 1.2), (10, 1.0)): c("chest", "glow", (1.6 - s, 29.8 - s * 1.5, -0.4 - s), (1.6 + s, 29.8 + s * 1.5, -0.4 + s), [r, r, 24], None, 15)  # the frozen heart
+    for r, s in ((45, 1.2), (10, 1.0)): c("chest", "glow", (1.6 - s, 29.8 - s * 1.5, -0.4 - s), (1.6 + s, 29.8 + s * 1.5, -0.4 + s), [r, r, 24])  # the frozen heart
     # the half that still has skin: stretched over the ribs, hollow below them
     c("chest", "flesh", (-5.7, 31, -2.9), (-0.3, 35, 2.9)), c("chest", "flesh", (-5.4, 27, -2.6), (-0.7, 31.2, 2.7)), c("chest", "flesh", (-4.6, 24.8, -2.1), (-1.2, 27.2, 2.4)), c("chest", "gore", (-0.9, 25.4, -2), (-0.2, 34, 1.8))
     for y, w in ((32.2, 5.8), (30.1, 5.7), (28.1, 5.4), (26.2, 4.7)): c("chest", "bone", (-w, y, -3.1), (-1.2, y + 0.65, -2.5), [0, 0, -12])
@@ -286,7 +287,7 @@ def frozen():
     c("head", "flesh", (-3.4, 41.6, -2.4), (-2.8, 45.4, 2.8)), c("head", "flesh", (-3.25, 43.6, -3.35), (-0.4, 46.7, 2.8)), c("head", "flesh", (-2.5, 38.7, -3.5), (-1, 39.7, -1.6), [0, 0, -24])
     c("head", "flesh", (-2.45, 37.8, -3.45), (-0.5, 39.5, 0.4)), c("head", "gore", (-0.7, 37.5, -3.4), (-0.2, 39.3, -2.4), [0, 0, 5])  # skin down to the jaw
     for x, z, h, r, a in ((-3.6, -2.2, 15, -5, 0), (-3.55, 0.2, 18, -2, 0), (-3, 3, 19, 0, 1), (-0.6, 3.05, 14, 2, 1)): c("head", "hair:rag", (x, 45.8 - h, z), (x + (2.5 if a else 0.2), 45.8, z + (0.2 if a else 2.5)), [-6, 0, r], (x, 44.8, z))
-    horns(m, "horns", 0.98, 43.6, "ice", 6, broken=True)
+    horns(m, "horns", 0.98, 43.6, "ice", broken=True)
     spike(m, "horns", "ice", (-9.4, 47.6, 0.9), 2.2, 1.7, (0, 0, 24), 2), spike(m, "horns", "ice", (-8.5, 47.6, 0.8), 1.3, 1.1, (0, 0, -22), 2)
     # ice breaking out of the bone shoulder
     for at, L, w, rot in (((7.6, 34, 0), 9.5, 2.5, (6, 0, -26)), ((8.4, 33.6, -1), 6, 1.9, (-18, 0, -52)), ((6, 34.2, 0.8), 6.5, 1.9, (20, 0, -6)), ((8.2, 33, 1), 5, 1.6, (24, 0, -70))): spike(m, "arm_r", "ice", at, L, w, rot)
@@ -326,10 +327,10 @@ def frozen_ice():
     rig(m)
     c = m.cube
     skeleton(m, "ice", "glow", True)
-    for s, r in ((2.4, 45), (2.0, 12)): c("chest", "glow", (-s, 29.4 - s * 1.4, -1 - s), (s, 29.4 + s * 1.4, -1 + s), [r, r, 30], None, 15)
+    for s, r in ((2.4, 45), (2.0, 12)): c("chest", "glow", (-s, 29.4 - s * 1.4, -1 - s), (s, 29.4 + s * 1.4, -1 + s), [r, r, 30])
     skull(m, "ice", "shard", "rim")
     c("head", "shard", (-3.4, 40.6, -0.6), (3.4, 46, 3.4)), c("head", "shard", (-2.2, 45.6, -2.6), (2.2, 47.2, 2.4), [10, 0, 0])
-    horns(m, "horns", 1.05, 43.4, "ice", 6)
+    horns(m, "horns", 1.05, 43.4, "ice")
     for x, L, r in ((0, 6, 0), (-1.7, 4.4, 12), (1.7, 4.4, -12)): spike(m, "head", "shard", (x, 46, -1.6), L, 1.4, (14, 0, r))
     # plates of dark ice over the light, the chest torn open in the middle
     for s, S in ((1, "r"), (-1, "l")):

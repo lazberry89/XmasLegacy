@@ -44,7 +44,7 @@ import java.util.concurrent.ThreadLocalRandom;
 public class FrozenMob {
 	private static final double BODY_HEALTH = 40, ICE_HEALTH = 30;
 	private static final double BODY_DAMAGE = 30, ICE_DAMAGE = 26; // players take half + 1 on easy (16 and 14), 1.5 times on hard
-	private static final double BODY_SPEED = 0.2, ICE_SPEED = 0.27;
+	private static final double BODY_SPEED = 0.2, ICE_SPEED = 0.33; // ice: faster than a walking player, slower than a sprinting one
 	// Blocks between the two hitboxes. The blow reaches further than where it starts: it lands 15 ticks later.
 	private static final double START_REACH = 1.8, HIT_REACH = 2.8;
 	private static final int ATTACK_EVERY = 40;
@@ -82,7 +82,6 @@ public class FrozenMob {
 			z.getEquipment().clear();
 			set(z, Attribute.SCALE, 1.45); // the hitbox reaches the top of the skull
 			set(z, Attribute.SPAWN_REINFORCEMENTS, 0);
-			set(z, Attribute.KNOCKBACK_RESISTANCE, 0.4);
 			set(z, Attribute.FOLLOW_RANGE, 32);
 			shape(z, ice);
 			if (!ice) {
@@ -103,6 +102,7 @@ public class FrozenMob {
 		set(mob, Attribute.MAX_HEALTH, ice ? ICE_HEALTH : BODY_HEALTH);
 		set(mob, Attribute.ATTACK_DAMAGE, ice ? ICE_DAMAGE : BODY_DAMAGE);
 		set(mob, Attribute.MOVEMENT_SPEED, ice ? ICE_SPEED : BODY_SPEED);
+		set(mob, Attribute.KNOCKBACK_RESISTANCE, ice ? 0 : 1); // only the light ice body can be pushed back
 		mob.setHealth(ice ? ICE_HEALTH : BODY_HEALTH);
 		mob.customName(ColorUtils.chat(ice ? "&b빙결화된 프로즌" : "&3프로즌"));
 	}
