@@ -102,7 +102,7 @@ public class FrozenMob {
 		set(mob, Attribute.MAX_HEALTH, ice ? ICE_HEALTH : BODY_HEALTH);
 		set(mob, Attribute.ATTACK_DAMAGE, ice ? ICE_DAMAGE : BODY_DAMAGE);
 		set(mob, Attribute.MOVEMENT_SPEED, ice ? ICE_SPEED : BODY_SPEED);
-		set(mob, Attribute.KNOCKBACK_RESISTANCE, ice ? 0 : 1); // only the light ice body can be pushed back
+		set(mob, Attribute.KNOCKBACK_RESISTANCE, ice ? 0.3 : 1); // only the lighter ice body can be pushed back
 		mob.setHealth(ice ? ICE_HEALTH : BODY_HEALTH);
 		mob.customName(ColorUtils.chat(ice ? "&b빙결화된 프로즌" : "&3프로즌"));
 	}
