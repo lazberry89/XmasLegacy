@@ -8,9 +8,12 @@ import org.bukkit.Bukkit;
 import org.lazberry.xmaslegacy.XmasLegacy;
 import org.lazberry.xmaslegacy.api.ProductRecordManager;
 import org.lazberry.xmaslegacy.api.ProductType;
+import org.lazberry.xmaslegacy.api.donate.action.GachaBoxAction;
 import org.lazberry.xmaslegacy.api.donate.action.ProvideAction;
 import org.lazberry.xmaslegacy.api.donate.action.StarterPackAction;
 import org.lazberry.xmaslegacy.api.donate.action.SupporterAction;
+import org.lazberry.xmaslegacy.gacha.BundleType;
+import org.lazberry.xmaslegacy.gacha.GachaManager;
 import org.lazberry.xmaslegacy.prefix.PrefixManager;
 import org.lazberry.xmaslegacy.framework.Initiator;
 import org.lazberry.xmaslegacy.framework.ServerType;
@@ -29,12 +32,15 @@ public class ProductActionManager implements Initiator {
 	private final PrefixManager prefixes;
 
 	@Inject
-	public ProductActionManager(XmasLegacy plugin, ProductRecordManager recordManager, PrefixManager prefixes) {
+	public ProductActionManager(XmasLegacy plugin, ProductRecordManager recordManager, PrefixManager prefixes, GachaManager gm) {
 		this.plugin = plugin;
 		this.recordManager = recordManager;
 		this.prefixes = prefixes;
 		typeActions.put(ProductType.STARTER_PACK, new StarterPackAction(plugin));
 		typeActions.put(ProductType.SUPPORTER, new SupporterAction(prefixes));
+		typeActions.put(ProductType.GACHA_BOXES, new GachaBoxAction(gm, 10, BundleType.CHROMATIC_BOX));
+		typeActions.put(ProductType.HIGHEND_GACHA_SET, new GachaBoxAction(gm, 5, BundleType.CHROMATIC_BOX, BundleType.CHROMATIC_CHEST));
+		typeActions.put(ProductType.TOOL_SKIN_BUNDLE, new GachaBoxAction(gm, 1, BundleType.EQUIPMENT_SKIN));
 	}
 
 	@Override

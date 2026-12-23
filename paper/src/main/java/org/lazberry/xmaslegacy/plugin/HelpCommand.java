@@ -34,6 +34,7 @@ public class HelpCommand implements CommandExecutor {
 			new Entry("/별칭설정 ", "채팅에 표시될 별칭 신청 (관리자 승인 후 적용)"),
 			new Entry("/문의 ", "관리자에게 문의하기"),
 			new Entry("/문의함", "문의 답변 확인하기"),
+			new Entry("/웹상품", "웹에서 파는 후원 상품 보기"),
 			new Entry("/약관", "이용 약관 다시 보기"));
 
 	@Override

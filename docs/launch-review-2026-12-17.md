@@ -79,7 +79,7 @@
 
 - 도면 건축이 오프라인 중에 끝나면 완공 알림이 가지 않습니다 (`BluePrintManager`의 TODO).
 - 후원 지급이 "지급됨"으로 기록된 뒤 실제 지급에 실패하면 복구하는 처리가 없습니다 (`ProductActionManager`의 TODO). 로그에는 남습니다.
-- 쓰지 않는 빈 클래스가 있습니다: `TranscendenceManager`, `PrefixMission`, `RegionPermissionChangeEvent`(`getHandlers()`가 null을 반환해서 호출하면 오류), `PortalModuleConfig`, `ShopSelectionGui`, `utils`의 `BarCreator`, `FireworkCreator`, `ParseItem`, `ParseUser`, `Spectate`, `Volatile`, `PlaytimeData`.
+- 쓰지 않는 빈 클래스가 있습니다: `TranscendenceManager`, `PrefixMission`, `RegionPermissionChangeEvent`(`getHandlers()`가 null을 반환해서 호출하면 오류), `ShopSelectionGui`, `utils`의 `BarCreator`, `FireworkCreator`, `ParseItem`, `ParseUser`, `Spectate`, `Volatile`, `PlaytimeData`.
 - 주인이 1명인 칭호를 줄 때 DB 오류가 나면, 그 서버는 재시작할 때까지 그 칭호를 "이미 주인이 있음"으로 보고 다시 시도하지 않습니다.
 
 ## 4. 오픈 전 확인할 것 (게임 안에서)

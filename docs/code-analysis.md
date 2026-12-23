@@ -148,7 +148,7 @@
 | `knockout` | 파티원 기절/소생(5회 터치). |
 | `huntingZone` | 사냥터 구역 프레임워크와 ICE_STAGE 몬스터 3종(등급 프레임워크는 준비만 됨). |
 | `infoNpcs`, `magic`, `advancement` | 안내 NPC 대사와 신규 보상, 직업 선택 책/항구 이동, 커스텀 도전과제. |
-| `food`, `player`, `filter`, `scoreboard`, `ghost`, `wild`, `sin` | 태양초 빵/무료 음식, 머리 위 태그, 욕설 설정 명령, 사이드바, OP 투명, WILD 포탈 모듈, 투명화 테스트. |
+| `food`, `player`, `filter`, `scoreboard`, `ghost`, `wild`, `sin` | 태양초 빵/무료 음식, 머리 위 태그, 욕설 설정 명령, 사이드바, OP 투명, 투명화 테스트. |
 | `bags`, `casino`, `api/donate` | 개인 가방(우편함 포함), 카지노(티켓/상점), 후원 상품 지급(스타터 팩 등). 이전 작업에서 검토했다. |
 
 ## 4. 추천 컨텐츠
