@@ -23,7 +23,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
-@Components.Include(type = {ServerType.MAIN, ServerType.WILD})
+@Components.Include(type = ServerType.WILD)
 public class BlueprintPreviewManager implements Initiator {
 	private final XmasLegacy plugin;
 	private final BluePrintManager bluePrintManager;

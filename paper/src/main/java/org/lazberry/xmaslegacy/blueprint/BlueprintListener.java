@@ -9,7 +9,7 @@ import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.ServerType;
 
 @Listeners
-@Components.Include(type = {ServerType.MAIN, ServerType.WILD})
+@Components.Include(type = ServerType.WILD)
 public class BlueprintListener implements Listener {
 	private final BluePrintManager blueprintManager;
 

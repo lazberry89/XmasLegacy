@@ -18,7 +18,7 @@ import org.lazberry.xmaslegacy.utils.InfoUtils;
 import org.lazberry.xmaslegacy.utils.InventoryHelper;
 
 @Listeners
-@Components.Include(type = {ServerType.MAIN, ServerType.WILD})
+@Components.Include(type = ServerType.WILD)
 public class BlueprintShopListener implements Listener {
 	private final BluePrintManager blueprintManager;
 	private final UserManager userManager;

@@ -25,7 +25,7 @@ import java.util.List;
 import java.util.Map;
 
 @Commands(command = "blueprint", aliases = "bp")
-@Components.Include(type = {ServerType.MAIN, ServerType.WILD})
+@Components.Include(type = ServerType.WILD)
 public class BlueprintCommand implements CommandExecutor, TabCompleter {
 	private final Map<String, SubCommand> commands = new HashMap<>();
 	private final BlueprintSelectionManager selectionManager;

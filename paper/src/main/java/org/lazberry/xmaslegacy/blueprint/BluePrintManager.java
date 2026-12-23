@@ -37,7 +37,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
 @Slf4j
-@Components.Include(type = {ServerType.MAIN, ServerType.WILD})
+@Components.Include(type = ServerType.WILD)
 public class BluePrintManager implements Initiator {
     private final Map<String, BluePrint> bluePrints = new ConcurrentHashMap<>();
 	private final Map<UUID, ActiveTask> buildTasks = new ConcurrentHashMap<>();

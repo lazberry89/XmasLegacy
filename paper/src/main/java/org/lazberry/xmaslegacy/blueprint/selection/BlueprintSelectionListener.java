@@ -12,7 +12,7 @@ import org.lazberry.xmaslegacy.framework.ServerType;
 import org.lazberry.xmaslegacy.utils.InfoUtils;
 
 @Listeners
-@Components.Include(type = {ServerType.MAIN, ServerType.WILD})
+@Components.Include(type = ServerType.WILD)
 public class BlueprintSelectionListener implements Listener {
 	private final BlueprintSelectionManager selectionManager;
 
