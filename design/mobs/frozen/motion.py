@@ -234,7 +234,9 @@ def write(rig, name, loop, frames):
         for ch, (label, rest) in enumerate((("position", 0), ("rotation", 0), ("scale", 1))):
             v = np.array([f[n][ch] if n in f else np.full(3, rest) for f in frames]).round(3) + 0.0
             if np.abs(v - rest).max() < 0.02: continue
-            keep = [i for i in range(len(v)) if i in (0, len(v) - 1) or np.abs(v[i - 1] + v[i + 1] - 2 * v[i]).max() > 0.004]
+            keep = [0]
+            for i in range(1, len(v)):  # a client turns the short way from key to key: never more than a sixth of a turn at once
+                if i == len(v) - 1 or np.abs(v[i - 1] + v[i + 1] - 2 * v[i]).max() > 0.004 or label == "rotation" and np.abs(v[i + 1] - v[keep[-1]]).max() > 60: keep.append(i)
             keys += [{"channel": label, "data_points": [dict(zip("xyz", v[i].tolist()))], "uuid": str(uuid.uuid5(uuid.NAMESPACE_OID, f"{name}{n}{label}{i}")), "time": round(i * STEP, 3), "color": -1, "interpolation": "linear"} for i in keep]
         if keys: anim["animators"][rig.groups[n]["uuid"]] = {"name": n, "type": "bone", "keyframes": keys}
     rig.d.setdefault("animations", []).append(anim)

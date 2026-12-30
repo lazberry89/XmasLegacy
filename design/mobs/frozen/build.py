@@ -148,7 +148,7 @@ class Model:
         img = np.zeros((h, w, 4))
         for e in d["elements"]:
             mat = self.mat[e["name"]]
-            if mat in LIT or self.name == "frozen_ice" and mat != "mist": e["light_emission"] = 15
+            if mat.split(":")[0] in LIT or self.name.endswith("_ice") and mat != "mist": e["light_emission"] = 15
             a, b = np.array(e["from"], float), np.array(e["to"], float)
             for face, f in e["faces"].items():
                 u1, v1, u2, v2 = f["uv"]

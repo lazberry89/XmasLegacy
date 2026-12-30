@@ -1,0 +1,140 @@
+diff --git a/paper/src/main/java/org/lazberry/xmaslegacy/wild/frozen/FrozenCommand.java b/paper/src/main/java/org/lazberry/xmaslegacy/wild/frozen/FrozenCommand.java
+index 63d88b1..631019a 100644
+--- a/paper/src/main/java/org/lazberry/xmaslegacy/wild/frozen/FrozenCommand.java
++++ b/paper/src/main/java/org/lazberry/xmaslegacy/wild/frozen/FrozenCommand.java
+@@ -16,21 +16,23 @@ import org.lazberry.xmaslegacy.utils.Perms;
+ 
+ import java.util.List;
+ 
+-/** Admin: /프로즌 [빙결화] puts one on the block the admin looks at; /프로즌 눈보라 and /프로즌 환영 bring on what else comes by chance. */
++/** Admin: /프로즌 [빙결화] puts one on the block the admin looks at; /프로즌 눈보라, 환영 and 시야 bring on what else comes by chance. */
+ @Commands(command = "프로즌")
+ @Components.Include(type = ServerType.WILD)
+ public class FrozenCommand implements CommandExecutor, TabCompleter {
+-	private static final String ICE = "빙결화", STORM = "눈보라", ILLUSION = "환영";
++	private static final String ICE = "빙결화", STORM = "눈보라", ILLUSION = "환영", SIGHT = "시야";
+ 
+ 	private final FrozenMob frozen;
+ 	private final FrozenStormTask storm;
+ 	private final FrozenIllusionTask illusion;
++	private final FrozenSightTask sight;
+ 
+ 	@Inject
+-	public FrozenCommand(FrozenMob frozen, FrozenStormTask storm, FrozenIllusionTask illusion) {
++	public FrozenCommand(FrozenMob frozen, FrozenStormTask storm, FrozenIllusionTask illusion, FrozenSightTask sight) {
+ 		this.frozen = frozen;
+ 		this.storm = storm;
+ 		this.illusion = illusion;
++		this.sight = sight;
+ 	}
+ 
+ 	@Override
+@@ -49,6 +51,10 @@ public class FrozenCommand implements CommandExecutor, TabCompleter {
+ 			if (!illusion.appear(p)) InfoUtils.error(p, "환영이 설 자리가 없거나 이미 나와 있습니다. 안개 땅에서 트인 쪽을 보고 쳐 주세요.");
+ 			return true;
+ 		}
++		if (what.equals(SIGHT)) {
++			if (!sight.begin(p)) InfoUtils.error(p, "지금은 볼 수 없습니다. 안개 땅의 트인 곳에서 땅을 딛고 서서 쳐 주세요.");
++			return true;
++		}
+ 		var block = p.getTargetBlockExact(30);
+ 		if (block == null) {
+ 			InfoUtils.error(p, "30칸 안의 바닥을 바라보고 쳐 주세요.");
+@@ -62,6 +68,6 @@ public class FrozenCommand implements CommandExecutor, TabCompleter {
+ 
+ 	@Override
+ 	public List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String @NotNull [] args) {
+-		return args.length == 1 && Perms.admin(sender, "frozen") ? List.of(ICE, STORM, ILLUSION) : List.of();
++		return args.length == 1 && Perms.admin(sender, "frozen") ? List.of(ICE, STORM, ILLUSION, SIGHT) : List.of();
+ 	}
+ }
+diff --git a/paper/src/main/java/org/lazberry/xmaslegacy/wild/frozen/FrozenListener.java b/paper/src/main/java/org/lazberry/xmaslegacy/wild/frozen/FrozenListener.java
+index d7b221b..58d9160 100644
+--- a/paper/src/main/java/org/lazberry/xmaslegacy/wild/frozen/FrozenListener.java
++++ b/paper/src/main/java/org/lazberry/xmaslegacy/wild/frozen/FrozenListener.java
+@@ -1,7 +1,11 @@
+ package org.lazberry.xmaslegacy.wild.frozen;
+ 
++import com.destroystokyo.paper.event.player.PlayerStartSpectatingEntityEvent;
++import com.destroystokyo.paper.event.player.PlayerStopSpectatingEntityEvent;
++import org.bukkit.entity.Entity;
+ import org.bukkit.entity.EntityType;
+ import org.bukkit.entity.LivingEntity;
++import org.bukkit.entity.Player;
+ import org.bukkit.entity.Zombie;
+ import org.bukkit.event.EventHandler;
+ import org.bukkit.event.EventPriority;
+@@ -83,6 +87,26 @@ public class FrozenListener implements Listener {
+ 				&& FrozenMist.isAt(e.getLocation())) e.setCancelled(true);
+ 	}
+ 
++	/** Also fires when going straight from one mob to another. */
++	@EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
++	public void seeThroughIt(PlayerStartSpectatingEntityEvent e) {
++		leave(e.getPlayer(), e.getCurrentSpectatorTarget());
++		if (!frozen.isFrozen(e.getNewSpectatorTarget())) return;
++		FrozenSightTask.putOn(e.getPlayer());
++		if (FrozenMob.modelled()) FrozenModel.hideFrom(e.getNewSpectatorTarget(), e.getPlayer());
++	}
++
++	@EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
++	public void seeAsBefore(PlayerStopSpectatingEntityEvent e) {
++		leave(e.getPlayer(), e.getSpectatorTarget());
++	}
++
++	/** Whatever it was: a Frozen that just died is no longer known as one. */
++	private static void leave(Player player, Entity target) {
++		FrozenSightTask.takeOff(player);
++		if (FrozenMob.modelled()) FrozenModel.showTo(target, player);
++	}
++
+ 	@EventHandler(ignoreCancelled = true)
+ 	public void stayHere(EntityPortalEvent e) {
+ 		if (frozen.isFrozen(e.getEntity())) e.setCancelled(true);
+diff --git a/paper/src/main/java/org/lazberry/xmaslegacy/wild/frozen/FrozenMob.java b/paper/src/main/java/org/lazberry/xmaslegacy/wild/frozen/FrozenMob.java
+index ffbb141..56e451d 100644
+--- a/paper/src/main/java/org/lazberry/xmaslegacy/wild/frozen/FrozenMob.java
++++ b/paper/src/main/java/org/lazberry/xmaslegacy/wild/frozen/FrozenMob.java
+@@ -76,6 +76,7 @@ public class FrozenMob {
+ 	public void spawn(@NotNull Location at, boolean ice) {
+ 		Zombie mob = at.getWorld().spawn(at, Zombie.class, false, z -> { // false: no baby, no chicken, no random gear
+ 			z.setPersistent(false);
++			z.setBodyYaw(at.getYaw()); // or every body starts facing south
+ 			z.setSilent(true);
+ 			z.setCanBreakDoors(false);
+ 			z.setCanPickupItems(false);
+@@ -142,6 +143,8 @@ public class FrozenMob {
+ 		boolean moving = now.getWorld() == state.last.getWorld() && now.distanceSquared(state.last) > 0.04;
+ 		state.last = now;
+ 		state.age++;
++		if (modelled())
++			for (Player seer : mob.getTrackedBy()) if (mob.equals(seer.getSpectatorTarget())) FrozenModel.hideFrom(mob, seer);
+ 		now.getWorld().spawnParticle(Particle.SNOWFLAKE, now.clone().add(0, 1.2, 0), state.ice ? 5 : 3, 0.4, 0.8, 0.4, 0.01);
+ 		now.getWorld().spawnParticle(Particle.WHITE_ASH, now.clone().add(0, 0.3, 0), 6, 0.6, 0.2, 0.6, 0);
+ 		if (state.changing) return;
+diff --git a/paper/src/main/java/org/lazberry/xmaslegacy/wild/frozen/FrozenModel.java b/paper/src/main/java/org/lazberry/xmaslegacy/wild/frozen/FrozenModel.java
+index b067f06..e8af0d3 100644
+--- a/paper/src/main/java/org/lazberry/xmaslegacy/wild/frozen/FrozenModel.java
++++ b/paper/src/main/java/org/lazberry/xmaslegacy/wild/frozen/FrozenModel.java
+@@ -82,6 +82,21 @@ final class FrozenModel {
+ 		}).orElse(() -> {});
+ 	}
+ 
++	/** From inside its head the model would be in the way. Called again and again: changing puts on a new model. */
++	static void hideFrom(Entity mob, Player player) {
++		for (String model : new String[]{BODY, ICE}) {
++			var tracker = tracker(mob, model);
++			if (tracker != null && !tracker.isHide(BukkitAdapter.adapt(player))) tracker.hide(BukkitAdapter.adapt(player));
++		}
++	}
++
++	static void showTo(Entity mob, Player player) {
++		for (String model : new String[]{BODY, ICE}) {
++			var tracker = tracker(mob, model);
++			if (tracker != null) tracker.show(BukkitAdapter.adapt(player));
++		}
++	}
++
+ 	private static Tracker tracker(Entity mob, String model) {
+ 		var registry = BetterModel.registryOrNull(mob.getUniqueId());
+ 		return registry == null ? null : registry.tracker(model);

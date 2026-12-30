@@ -1,0 +1,226 @@
+package org.lazberry.xmaslegacy.wild.frozen;
+
+import com.github.retrooper.packetevents.PacketEvents;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerCamera;
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.Equippable;
+import io.papermc.paper.datacomponent.item.ResolvableProfile;
+import net.kyori.adventure.key.Key;
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Sound;
+import org.bukkit.SoundCategory;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.ItemDisplay;
+import org.bukkit.entity.Mannequin;
+import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.Vector;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import org.lazberry.xmaslegacy.LazberryRegistryFramework.annotation.Task;
+import org.lazberry.xmaslegacy.XmasLegacy;
+import org.lazberry.xmaslegacy.framework.ServerType;
+import org.lazberry.xmaslegacy.framework.annotation.Components;
+import org.lazberry.xmaslegacy.framework.annotation.Inject;
+import org.lazberry.xmaslegacy.plugin.Tasks;
+import org.lazberry.xmaslegacy.user.UserManager;
+import org.lazberry.xmaslegacy.utils.FloodgateUtils;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
+
+/**
+ * Now and then a player who is well and alone in the mist sees, for a moment, themselves through the eyes of a Frozen
+ * standing behind them. Only their own screen changes: the server still has them where they stand.
+ */
+@Task
+@Components.Include(type = ServerType.WILD)
+public class FrozenSightTask implements Tasks {
+	private static final int SOONEST = 20 * 60 * 10, LATEST = 20 * 60 * 20;
+	private static final int LASTS = 40;
+	private static final int SETTLE = 3; // ticks for the client to learn of the eye before looking through it
+	private static final int NEAREST = 12, FARTHEST = 18, TRIES = 10;
+	private static final double ASIDE = Math.toRadians(50);
+	private static final double EYE = 2.5, CREEP = 1.5;
+	private static final int ALONE_WITHIN = 32;
+	private static final double WELL_HEALTH = 0.7;
+	private static final int WELL_FOOD = 7, WELL_WARMTH = 50;
+
+	private static final class Vision {
+		private ItemDisplay eye;
+		private @Nullable Mannequin self;
+		private double health;
+		private int age;
+	}
+
+	private final UserManager um;
+	private final Map<Player, Vision> visions = new HashMap<>();
+	private final Map<UUID, Integer> due = new HashMap<>();
+	private @Nullable XmasLegacy plugin;
+	private @Nullable BukkitTask task;
+
+	@Inject
+	public FrozenSightTask(UserManager um) {
+		this.um = um;
+	}
+
+	@Override
+	public void startTask(@NotNull XmasLegacy plugin) {
+		this.plugin = plugin;
+		if (task == null) task = Bukkit.getScheduler().runTaskTimer(plugin, this::run, 1, 1);
+	}
+
+	@Override
+	public void stopTask() {
+		if (task == null) return;
+		task.cancel();
+		task = null;
+		visions.forEach(FrozenSightTask::end);
+		visions.clear();
+	}
+
+	private void run() {
+		visions.entrySet().removeIf(e -> {
+			if (goOn(e.getKey(), e.getValue())) return false;
+			end(e.getKey(), e.getValue());
+			return true;
+		});
+		int now = Bukkit.getCurrentTick();
+		if (now % 20 != 0) return;
+		for (Player player : Bukkit.getOnlinePlayers()) {
+			if (!FrozenMist.isAt(player.getLocation())) continue;
+			int at = due.computeIfAbsent(player.getUniqueId(), id -> now + next());
+			if (now >= at && isWell(player) && isAlone(player) && begin(player)) due.put(player.getUniqueId(), now + next());
+		}
+	}
+
+	private static int next() {
+		return ThreadLocalRandom.current().nextInt(SOONEST, LATEST);
+	}
+
+	private boolean isWell(Player player) {
+		if (player.getGameMode() != GameMode.SURVIVAL && player.getGameMode() != GameMode.ADVENTURE) return false;
+		var max = player.getAttribute(Attribute.MAX_HEALTH);
+		if (max == null || player.getHealth() < max.getValue() * WELL_HEALTH || player.getFoodLevel() < WELL_FOOD || player.getFireTicks() > 0) return false;
+		var user = um.getUser(player.getUniqueId());
+		return user != null && user.getIcingState() >= WELL_WARMTH;
+	}
+
+	private static boolean isAlone(Player player) {
+		return player.getLocation().getNearbyLivingEntities(ALONE_WITHIN, e -> e != player && !(e instanceof ArmorStand)).isEmpty();
+	}
+
+	/** @return false when the player cannot be taken away right now, or a Frozen could not see them from anywhere behind */
+	boolean begin(@NotNull Player player) {
+		if (plugin == null || visions.containsKey(player) || !Bukkit.getPluginManager().isPluginEnabled("packetevents")) return false;
+		if (FloodgateUtils.isFloodgate(player) || player.isDead() || player.getGameMode() == GameMode.SPECTATOR) return false;
+		if (player.isFlying() || player.isGliding() || player.isInsideVehicle() || player.isInWater() || player.isSleeping()) return false;
+		if (player.getFallDistance() > 0 || player.getVelocity().getY() > 0) return false; // in the air: it would hang there
+		var open = player.getOpenInventory().getType();
+		if (open != InventoryType.CRAFTING && open != InventoryType.CREATIVE) return false;
+		Location from = eye(player);
+		if (from == null) return false;
+
+		Vision vision = new Vision();
+		vision.health = player.getHealth();
+		vision.eye = from.getWorld().spawn(from, ItemDisplay.class, d -> {
+			d.setVisibleByDefault(false);
+			d.setPersistent(false);
+			d.setTeleportDuration(LASTS);
+		});
+		player.showEntity(plugin, vision.eye);
+		visions.put(player, vision);
+		return true;
+	}
+
+	/** Somewhere behind the player with nothing in between, looking at them. */
+	private static @Nullable Location eye(Player player) {
+		var random = ThreadLocalRandom.current();
+		Location stood = player.getLocation();
+		for (int i = 0; i < TRIES; i++) {
+			double angle = Math.toRadians(stood.getYaw() - 90) + random.nextDouble(-ASIDE, ASIDE); // yaw 0 looks along +z
+			Location at = FrozenSpawnTask.spot(stood, angle, random.nextDouble(NEAREST, FARTHEST));
+			if (at == null) continue;
+			at.add(0, EYE, 0);
+			Vector there = stood.toVector().setY(stood.getY() + 1.2).subtract(at.toVector());
+			if (at.getWorld().rayTraceBlocks(at, there, there.length()) == null) return at.setDirection(there);
+		}
+		return null;
+	}
+
+	private boolean goOn(Player player, Vision vision) {
+		if (!player.isOnline() || player.isDead() || player.getWorld() != vision.eye.getWorld() || !vision.eye.isValid()) return false;
+		if (player.getHealth() < vision.health) return false; // something is at them: give them their eyes back at once
+		vision.age++;
+		if (vision.age == SETTLE) {
+			vision.self = standIn(player);
+			player.showEntity(plugin, vision.self);
+			look(player, vision.eye);
+			putOn(player);
+			Location ahead = vision.eye.getLocation();
+			vision.eye.teleport(ahead.add(ahead.getDirection().multiply(CREEP)));
+			player.playSound(player, Sound.ENTITY_PLAYER_BREATH, SoundCategory.AMBIENT, 1, 0.5f);
+			player.playSound(player, Sound.ENTITY_WARDEN_HEARTBEAT, SoundCategory.AMBIENT, 1, 0.6f);
+			player.playSound(player, Sound.BLOCK_GLASS_HIT, SoundCategory.AMBIENT, 0.5f, 0.5f);
+		}
+		return vision.age < SETTLE + LASTS;
+	}
+
+	/** A client does not draw its own player while it looks through another's eyes, so this stands there instead. */
+	private static Mannequin standIn(Player player) {
+		return player.getWorld().spawn(player.getLocation(), Mannequin.class, m -> {
+			m.setVisibleByDefault(false);
+			m.setPersistent(false);
+			m.setInvulnerable(true);
+			m.setImmovable(true);
+			m.setCollidable(false);
+			m.setSilent(true);
+			m.setAI(false);
+			m.setDescription(null);
+			m.setProfile(ResolvableProfile.resolvableProfile(player.getPlayerProfile()));
+			m.setMainHand(player.getMainHand());
+			m.setBodyYaw(player.getBodyYaw());
+			m.setPose(player.getPose(), true);
+			for (EquipmentSlot slot : List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.HAND, EquipmentSlot.OFF_HAND))
+				m.getEquipment().setItem(slot, player.getInventory().getItem(slot), true);
+		});
+	}
+
+	private static void end(Player player, Vision vision) {
+		if (player.isOnline()) {
+			look(player, player);
+			takeOff(player);
+		}
+		vision.eye.remove();
+		if (vision.self != null) vision.self.remove();
+	}
+
+	private static void look(Player player, Entity through) {
+		PacketEvents.getAPI().getPlayerManager().sendPacket(player, new WrapperPlayServerCamera(through.getEntityId()));
+	}
+
+	/**
+	 * Frozen's sight over the whole screen. The client draws it for anything worn that has one; the body slot is a
+	 * horse's, so a player's is always free, and only this client is told.
+	 */
+	static void putOn(@NotNull Player player) {
+		ItemStack sight = new ItemStack(Material.ICE);
+		sight.setData(DataComponentTypes.EQUIPPABLE, Equippable.equippable(EquipmentSlot.BODY).cameraOverlay(Key.key("xmaslegacy/frozen_sight")).build());
+		player.sendEquipmentChange(player, EquipmentSlot.BODY, sight);
+	}
+
+	static void takeOff(@NotNull Player player) {
+		player.sendEquipmentChange(player, EquipmentSlot.BODY, ItemStack.empty());
+	}
+}
