@@ -2,6 +2,7 @@ package org.lazberry.xmaslegacy.casino.versus;
 
 import java.util.Map;
 import java.util.HashMap;
+import org.lazberry.xmaslegacy.party.PartyPvpListener;
 import org.lazberry.xmaslegacy.advancement.Advancements;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -20,6 +21,7 @@ import org.lazberry.xmaslegacy.casino.versus.event.VersusResetEvent;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.ServerType;
+import org.lazberry.xmaslegacy.quest.Quests;
 import org.lazberry.xmaslegacy.utils.InfoUtils;
 import org.lazberry.xmaslegacy.utils.OptionalUtils;
 import org.lazberry.xmaslegacy.utils.ServerTransfer;
@@ -42,6 +44,7 @@ public class VersusGameListener implements Listener {
     @Inject
     public VersusGameListener(VersusManager vm, XmasLegacy plugin) {
         this.vm = vm;
+        PartyPvpListener.duel = (a, b) -> vm.getField().filter(f -> f.isRunning() && f.isFighter(a) && f.isFighter(b)).isPresent();
         this.plugin = plugin;
     }
 
@@ -126,6 +129,7 @@ public class VersusGameListener implements Listener {
             streaks.remove(loser);
             int streak = streaks.merge(winner, 1, Integer::sum);
             Advancements.grant(Bukkit.getPlayer(winner), "casino_versus");
+            Quests.progress(Bukkit.getPlayer(loser), "casino", "VERSUS_LOSE", 1);
             if (streak >= STREAK_GOAL) Advancements.grant(Bukkit.getPlayer(winner), "casino_versus_streak");
 
             f.setCanStart(false);

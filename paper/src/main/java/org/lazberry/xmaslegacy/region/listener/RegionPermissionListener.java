@@ -46,8 +46,8 @@ public class RegionPermissionListener implements Listener {
 	private boolean denied(@Nullable Player p, @Nullable Location loc, RegionPermission permission) {
 		if (p == null || loc == null) return false;
 		Region region = rm.getRegionAt(loc);
-		if (region == null || region.isAllowed(permission)) return false;
-		return !(Perms.admin(p, "region") || region.getOwner().equals(p.getUniqueId()));
+		if (region == null || region.allows(p.getUniqueId(), permission)) return false;
+		return !Perms.admin(p, "region");
 	}
 
 	private void check(Player p, Location loc, RegionPermission permission, Cancellable e) {

@@ -7,15 +7,11 @@ import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import io.papermc.paper.registry.data.dialog.type.DialogType;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.bukkit.event.EventPriority;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
-import org.bukkit.event.player.PlayerTeleportEvent;
-import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.inventory.EquipmentSlot;
 import org.geysermc.cumulus.form.SimpleForm;
 import org.geysermc.floodgate.api.FloodgateApi;
@@ -32,6 +28,7 @@ import org.lazberry.xmaslegacy.utils.InfoUtils;
 import org.lazberry.xmaslegacy.utils.KeyUtils;
 import org.lazberry.xmaslegacy.utils.ServerTransfer;
 import org.lazberry.xmaslegacy.wild.WildWorlds;
+import org.lazberry.xmaslegacy.wild.WildernessReturn;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -55,19 +52,6 @@ public class BookListener implements Listener {
 		var player = e.getPlayer();
 		if (ServerUtils.is(ServerType.WILD)) choose(player, "야생", this::moveToWilderness, "메인", this::moveToMain);
 		else choose(player, "야생서버", this::moveToWild, "항구", this::moveToPort);
-	}
-
-	@EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-	public void onLeaveWilderness(PlayerTeleportEvent e) {
-		Location from = e.getFrom();
-		if (!from.getWorld().getName().equals(WildWorlds.WILDERNESS) || from.getWorld().equals(e.getTo().getWorld())) return;
-		e.getPlayer().getPersistentDataContainer().set(lastSpot(from.getWorld()), PersistentDataType.LIST.doubles(),
-				List.of(from.getX(), from.getY(), from.getZ(), (double) from.getYaw(), (double) from.getPitch()));
-	}
-
-	/** Holds x, y, z, yaw, pitch where the player last left this land. A regenerated land has a new id: old spots may be inside a hill there. */
-	private static NamespacedKey lastSpot(World wilderness) {
-		return KeyUtils.get("last_wilderness_" + wilderness.getUID());
 	}
 
 	private void choose(Player player, String first, Consumer<Player> onFirst, String second, Consumer<Player> onSecond) {
@@ -118,9 +102,9 @@ public class BookListener implements Listener {
 			InfoUtils.error(player, "야생 월드를 찾을 수 없습니다. 관리자에게 문의해주세요.");
 			return;
 		}
-		List<Double> last = player.getPersistentDataContainer().get(lastSpot(world), PersistentDataType.LIST.doubles());
-		Location to = last == null || last.size() != 5 ? world.getSpawnLocation()
-				: new Location(world, last.get(0), last.get(1), last.get(2), last.get(3).floatValue(), last.get(4).floatValue());
+		Location last = WildernessReturn.spot(player);
+		Location to = last != null ? last : world.getSpawnLocation().add(0.5, 0, 0.5); // the middle of the block, not its corner
+		WildernessReturn.holdPortal(player);
 		ServerTransfer.dramaticTeleport(player, to);
 	}
 

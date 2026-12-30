@@ -1,5 +1,6 @@
 package org.lazberry.xmaslegacy.casino.games.SlotMachine;
 
+import org.lazberry.xmaslegacy.balance.Balance;
 import org.lazberry.xmaslegacy.advancement.Advancements;
 import lombok.Data;
 import org.bukkit.Location;
@@ -12,6 +13,7 @@ import org.lazberry.xmaslegacy.casino.Casino;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.ServerType;
+import org.lazberry.xmaslegacy.quest.Quests;
 import org.lazberry.xmaslegacy.utils.InfoUtils;
 
 import java.util.Map;
@@ -30,14 +32,6 @@ public class SlotMachineManager {
 	private final Map<String, SlotAnimationController> controllers = new ConcurrentHashMap<>();
 	private final Set<String> activeRunningMachines = ConcurrentHashMap.newKeySet();
 	private final XmasLegacy plugin;
-
-	// Relative weights per reel (they don't need to sum to 100). With all four at 0 every reel
-	// lands on NO_LUCK and each spin just refunds the stake, so they need real defaults.
-	// Three-of-a-kind odds with these: diamond 0.0125%, gold 0.34%, silver 2.7%, no-luck 12.5%.
-	private double diamondChance = 5;
-	private double goldChance = 15;
-	private double silverChance = 30;
-	private double noLuckChance = 50;
 
 	@Inject
 	public SlotMachineManager(XmasLegacy plugin) {
@@ -132,6 +126,7 @@ public class SlotMachineManager {
 				} else {
 					var loc = player.getLocation();
 					Casino.sendIconAlert(player, "매치 실패! 코인을 잃었습니다.");
+					Quests.progress(player, "casino", "SLOT_LOSE", 1);
 					player.spawnParticle(Particle.EXPLOSION_EMITTER, loc, 1);
 					player.playSound(loc, Sound.ENTITY_GENERIC_EXPLODE, 1.0f, 1.0f);
 				}
@@ -143,6 +138,8 @@ public class SlotMachineManager {
 	}
 
 	private Symbol drawRandomSymbol() {
+		double diamondChance = Balance.SLOT_DIAMOND.getAsDouble(), goldChance = Balance.SLOT_GOLD.getAsDouble();
+		double silverChance = Balance.SLOT_SILVER.getAsDouble(), noLuckChance = Balance.SLOT_NO_LUCK.getAsDouble();
 		double totalChance = diamondChance + goldChance + silverChance + noLuckChance;
 		double rand = ThreadLocalRandom.current().nextDouble() * totalChance;
 

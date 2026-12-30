@@ -32,7 +32,7 @@ public class CatalogSelectInterface implements InventoryHolder {
 									: (complete ? "&a완성! " : "&7등록 ") + "&f" + manager.registered(type, progress) + " &7/ " + total),
 							ColorUtils.chat("&7도감에서 아이템을 클릭해 등록하고,"),
 							ColorUtils.chat("&7Shift+클릭으로 한번에 등록하세요."),
-							ColorUtils.chat("&f완성 보상: " + (total == 0 ? "&8미정" : "&6" + CatalogManager.REWARD_TEXT)
+							ColorUtils.chat("&f완성 보상: " + (total == 0 ? "&8미정" : "&6" + CatalogManager.rewardText())
 									+ (progress.isRewardGranted(type) ? " &a(받음)" : ""))
 					)
 					.hideAllFlags()

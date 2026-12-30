@@ -77,7 +77,7 @@ public class UserSaveManager implements Initiator {
 			loaded = new User(uuid, ServerRoles.USER, name);
 			loaded.setNewUser(true);
 			loaded.setMobile(isFloodgate);
-			// Starting money is given once, on the first join (UserHandler, Constants.BASIC_MONEY_*).
+			// Starting money is given once, on the first join (UserHandler, balance.yml).
 
 			synchronized (loaded.getLock()) {
 				try {

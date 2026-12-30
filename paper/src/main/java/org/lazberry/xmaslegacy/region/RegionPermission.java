@@ -8,7 +8,7 @@ import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.Set;
 
-/** What visitors (not the owner) may do inside a region. */
+/** What visitors or friends (not the owner) may do inside a region. */
 @Getter
 public enum RegionPermission {
 	ENTRY("입장", Material.IRON_BOOTS, "구역 안으로 들어올 수 있습니다."),
@@ -35,6 +35,11 @@ public enum RegionPermission {
 	/** What a new region allows: the old default was entry only. */
 	public static Set<RegionPermission> defaults() {
 		return EnumSet.of(ENTRY);
+	}
+
+	/** What a new friend may do until the owner changes it: walk around and use things, but not build, open chests or attack. */
+	public static Set<RegionPermission> friendDefaults() {
+		return EnumSet.of(ENTRY, USE, ENTITY_INTERACT, ITEM_PICKUP);
 	}
 
 	/** Matches the Korean name (spaces and · ignored) or the enum name, for the command. */

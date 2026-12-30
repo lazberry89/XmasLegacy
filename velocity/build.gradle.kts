@@ -44,11 +44,4 @@ tasks {
     build {
         dependsOn(shadowJar)
     }
-
-    processResources {
-        val props = mapOf("version" to version )
-        filesMatching("velocity-plugin.json") {
-            expand(props)
-        }
-    }
 }

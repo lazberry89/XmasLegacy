@@ -14,6 +14,8 @@ import org.bukkit.util.Transformation;
 import org.joml.AxisAngle4f;
 import org.joml.Vector3f;
 import org.lazberry.xmaslegacy.XmasLegacy;
+import org.lazberry.xmaslegacy.enchant.transcend.TranscendInterface;
+import org.lazberry.xmaslegacy.enchant.transcend.Transcendence;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.Initiator;
@@ -69,11 +71,11 @@ public class EnchantifyEffectManager implements Initiator {
 				name.contains("LEGGINGS") || name.contains("BOOTS");
 	}
 
-	private ItemDisplay createEffectDisplay(ItemStack item, Location loc) {
+	private ItemDisplay createEffectDisplay(ItemStack item, Location loc, NamedTextColor glow) {
 		int axis = isArmor(item) ? 0 : -45;
 		return loc.getWorld().spawn(loc.clone().add(0, 1.3, 0), ItemDisplay.class, d -> {
 			d.setPersistent(false);
-			GlowUtils.glow(d, NamedTextColor.AQUA);
+			GlowUtils.glow(d, glow);
 			d.setItemStack(item);
 			Transformation transformation = new Transformation(
 					new Vector3f(0, 0, 0),
@@ -112,12 +114,17 @@ public class EnchantifyEffectManager implements Initiator {
 			log.error("Enchantify Effect Location is Missing!");
 			return false;
 		}
-		if (enchantManager.isEnchantable(item)) {
+		if (Transcendence.isTranscended(item)) {
+			player.openInventory(new TranscendInterface(player).getInventory());
+			return true;
+		}
+		boolean transcend = Transcendence.canBegin(item, enchantManager.getEnchantLevel(item));
+		if (!transcend && enchantManager.isEnchantable(item)) {
 			enchantManager.openInterface(player);
 			return true;
 		}
 		// Enhancement or enchantments, never both (EnhancedEnchantBlockListener keeps enchantments off enhanced gear).
-		if (!item.getEnchantments().isEmpty()) {
+		if (!transcend && !item.getEnchantments().isEmpty()) {
 			InfoUtils.error(player, "마법부여된 장비는 강화할 수 없어요. 숫돌로 마법부여를 지운 뒤 다시 시도해주세요.");
 			return false;
 		}
@@ -130,7 +137,7 @@ public class EnchantifyEffectManager implements Initiator {
 		ItemStack cloned = item.clone();
 		cloned.setAmount(1);
 
-		var display = createEffectDisplay(cloned, loc);
+		var display = createEffectDisplay(cloned, loc, transcend ? NamedTextColor.LIGHT_PURPLE : NamedTextColor.AQUA);
 		item.setAmount(item.getAmount() - 1);
 		// By UUID: the player may leave, even rejoin, during the 5 seconds.
 		var owner = player.getUniqueId();
@@ -152,9 +159,15 @@ public class EnchantifyEffectManager implements Initiator {
 			public void run() {
 				if (display.isDead() || ticks >= maxTicks) {
 					if (ticks >= maxTicks) {
-						boolean result = enchantManager.setEnchantable(cloned);
+						boolean result = transcend || enchantManager.setEnchantable(cloned);
 						if (result) {
 							playEndEffect(loc);
+							if (transcend) {
+								Transcendence.begin(cloned);
+								world.spawnParticle(Particle.REVERSE_PORTAL, loc.clone().add(0, 1.3, 0), 80, 0.2, 0.2, 0.2, 0.3);
+								world.playSound(loc, Sound.BLOCK_END_PORTAL_SPAWN, 0.5f, 1.6f);
+								InfoUtils.info(player, "장비가 초월했어요! 다시 들고 강화대를 클릭해 초월석을 써보세요.");
+							}
 						} else {
 							InfoUtils.error(player, "해당 무기에 강화를 시작할 수 없어요!");
 							world.playSound(loc, Sound.BLOCK_BEACON_DEACTIVATE, 1.0f, 1.0f);

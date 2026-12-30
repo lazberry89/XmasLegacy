@@ -18,6 +18,7 @@ public class CoinFlipInterface implements InventoryHolder {
 	public static final int HEADS_SLOT = 3;
 	public static final int STAKE_SLOT = 4;
 	public static final int TAILS_SLOT = 5;
+	public static final int MAX_STAKE = 10;
 
 	private final Inventory inv;
 	private final @Getter String machineId;
@@ -36,7 +37,8 @@ public class CoinFlipInterface implements InventoryHolder {
 		return ItemBuilder.of(plugin, icon)
 				.setName(ColorUtils.chat(name))
 				.setLore(ColorUtils.chat("&7가운데 칸에 코인을 올리고 클릭하세요."),
-						ColorUtils.chat("&7맞히면 코인을 2배로 돌려받습니다."))
+						ColorUtils.chat("&7맞히면 코인을 2배로 돌려받습니다."),
+						ColorUtils.chat("&7한 번에 최대 " + MAX_STAKE + "개까지 걸 수 있습니다."))
 				.hideAllFlags()
 				.build();
 	}

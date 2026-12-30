@@ -20,6 +20,8 @@ public final class ServerState {
 	public static final String MSG_OPEN = "OPEN";
 	public static final String MSG_CLOSE = "CLOSE";
 	public static final String MSG_RESET = "RESET";
+	/** Only wild stops, to make its land again on the next start. */
+	public static final String MSG_LAND_RESET = "LAND_RESET";
 
 	private ServerState() {}
 

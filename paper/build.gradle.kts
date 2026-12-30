@@ -18,13 +18,16 @@ dependencies {
     compileOnly("com.sk89q.worldedit:worldedit-bukkit:7.3.0")
     compileOnly("io.th0rgal:oraxen:1.213.0")
     compileOnly("com.frengor:ultimateadvancementapi:2.8.2")
+    compileOnly("net.momirealms:custom-crops:3.6.45.1") { isTransitive = false }
     compileOnly("net.luckperms:api:5.5")
     compileOnly("com.github.retrooper:packetevents-spigot:2.12.0")
     compileOnly("io.github.toxicity188:bettermodel-bukkit-api:3.7.0")
+    compileOnly("de.maxhenkel.voicechat:voicechat-api:2.6.0")
     testImplementation(platform("org.junit:junit-bom:5.10.0"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     testImplementation("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
+    testImplementation("net.luckperms:api:5.5")
 }
 
 java {

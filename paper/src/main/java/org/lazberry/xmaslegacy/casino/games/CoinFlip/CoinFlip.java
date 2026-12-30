@@ -15,7 +15,6 @@ import org.lazberry.xmaslegacy.utils.KeyUtils;
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
 public class CoinFlip {
     public static final NamespacedKey key = KeyUtils.get("CoinFlip");
-    private final double chanceUserWin = 0.48;
     @EqualsAndHashCode.Include
     private final String id;
     private final Location location;

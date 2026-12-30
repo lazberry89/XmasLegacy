@@ -101,7 +101,8 @@ public class AirdropManager implements Initiator {
 		BlockDisplay display = spawnAirdropDisplay(spawnLoc);
 		onWorldStands.add(stand);
 		onBlockDisplays.add(display);
-
+		Chunk below = spawnLoc.getChunk();
+		below.addPluginChunkTicket(plugin); // or it is lost when nobody is near
 
 		new BukkitRunnable() {
 			final Location reuse = new Location(world, 0, 0, 0);
@@ -111,6 +112,7 @@ public class AirdropManager implements Initiator {
 				runningTasks.add(this);
 
 				if (!stand.isValid() || !display.isValid()) {
+					below.removePluginChunkTicket(plugin);
 					runningTasks.remove(this);
 					this.cancel();
 					return;
@@ -123,6 +125,7 @@ public class AirdropManager implements Initiator {
 				}
 
 				if (hasReached(stand)) {
+					below.removePluginChunkTicket(plugin);
 					runningTasks.remove(this);
 					onWorldStands.remove(stand);
 					onBlockDisplays.remove(display);
@@ -164,7 +167,6 @@ public class AirdropManager implements Initiator {
 		block.setType(chestMaterial, false);
 
 		if (block.getState() instanceof Chest supplyChest) {
-			supplyChest.setLockItem(new ItemStack(Material.OMINOUS_TRIAL_KEY));
 			supplyChest.customName(ColorUtils.chat("&c보급상자"));
 			supplyChest.getPersistentDataContainer().set(key, PersistentDataType.BOOLEAN, true);
 			supplyChest.update();

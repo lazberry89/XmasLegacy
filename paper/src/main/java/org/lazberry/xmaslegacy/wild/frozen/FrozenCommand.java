@@ -16,21 +16,21 @@ import org.lazberry.xmaslegacy.utils.Perms;
 
 import java.util.List;
 
-/** Admin: /프로즌 [빙결화] puts one on the block the admin looks at; /프로즌 눈보라 and /프로즌 환영 bring on what else comes by chance. */
+/** Admin: /프로즌 wakes the boss on the block the admin looks at, /프로즌 심장 [수] gives what players wake him with, /프로즌 조각 [수] what they craft it from, /프로즌 마력 [수] what he leaves, /프로즌 망령 the wraith that drops it, /프로즌 검객 the frost swordsman, /프로즌 눈보라 the storm that else comes by chance. */
 @Commands(command = "프로즌")
-@Components.Include(type = ServerType.WILD)
+@Components.Include(type = {ServerType.MAIN, ServerType.WILD})
 public class FrozenCommand implements CommandExecutor, TabCompleter {
-	private static final String ICE = "빙결화", STORM = "눈보라", ILLUSION = "환영";
+	private static final String HEART = "심장", SHARD = "조각", POWER = "마력", STORM = "눈보라", WRAITH = "망령", SWORDSMAN = "검객";
 
-	private final FrozenMob frozen;
+	private final FrozenBoss boss;
+	private final FrozenWraiths wraiths;
 	private final FrozenStormTask storm;
-	private final FrozenIllusionTask illusion;
 
 	@Inject
-	public FrozenCommand(FrozenMob frozen, FrozenStormTask storm, FrozenIllusionTask illusion) {
-		this.frozen = frozen;
+	public FrozenCommand(FrozenBoss boss, FrozenWraiths wraiths, FrozenStormTask storm) {
+		this.boss = boss;
+		this.wraiths = wraiths;
 		this.storm = storm;
-		this.illusion = illusion;
 	}
 
 	@Override
@@ -45,8 +45,14 @@ public class FrozenCommand implements CommandExecutor, TabCompleter {
 			storm.begin();
 			return true;
 		}
-		if (what.equals(ILLUSION)) {
-			if (!illusion.appear(p)) InfoUtils.error(p, "환영이 설 자리가 없거나 이미 나와 있습니다. 안개 땅에서 트인 쪽을 보고 쳐 주세요.");
+		if (what.equals(HEART) || what.equals(SHARD) || what.equals(POWER)) {
+			int amount = args.length > 1 && args[1].matches("[1-9]\\d?") ? Math.min(64, Integer.parseInt(args[1])) : 1;
+			var item = switch (what) {
+				case HEART -> FrozenHeart.heart(amount);
+				case SHARD -> FrozenHeart.shard(amount);
+				default -> FrozenHeart.power(amount);
+			};
+			p.getInventory().addItem(item).values().forEach(i -> p.getWorld().dropItem(p.getLocation(), i));
 			return true;
 		}
 		var block = p.getTargetBlockExact(30);
@@ -56,12 +62,22 @@ public class FrozenCommand implements CommandExecutor, TabCompleter {
 		}
 		Location at = block.getLocation().add(0.5, 1, 0.5);
 		at.setYaw(p.getLocation().getYaw() + 180);
-		frozen.spawn(at, what.equals(ICE));
+		at.setPitch(0);
+		if (what.equals(WRAITH)) {
+			if (wraiths.isUnwelcome(at)) InfoUtils.error(p, "평화로움 난이도이거나 프로즌이 싸우는 곳에는 망령이 나오지 않습니다.");
+			else wraiths.spawn(at);
+			return true;
+		}
+		boolean duel = what.equals(SWORDSMAN);
+		String why = boss.refuse(at, duel ? "서리 검객" : "프로즌");
+		if (why != null) InfoUtils.error(p, why);
+		else if (duel) boss.duel(at, p);
+		else boss.begin(at, p);
 		return true;
 	}
 
 	@Override
 	public List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String @NotNull [] args) {
-		return args.length == 1 && Perms.admin(sender, "frozen") ? List.of(ICE, STORM, ILLUSION) : List.of();
+		return args.length == 1 && Perms.admin(sender, "frozen") ? List.of(HEART, SHARD, POWER, WRAITH, SWORDSMAN, STORM) : List.of();
 	}
 }

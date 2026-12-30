@@ -6,7 +6,7 @@ api-version: '1.21.11'
 load: POSTWORLD
 depend: [floodgate, WorldEdit]
 # Names are case-sensitive. Multiverse-Core first: saved positions in its worlds cannot be read before it loads them.
-softdepend: [XmasEnchants, Oraxen, UltimateAdvancementAPI, LuckPerms, HuskSync, Multiverse-Core, packetevents, TAB, BetterModel]
+softdepend: [XmasEnchants, Oraxen, UltimateAdvancementAPI, LuckPerms, HuskSync, Multiverse-Core, packetevents, TAB, BetterModel, voicechat, CustomCrops]
 commands:
   문의: #0
     usage: /문의 <내용>
@@ -36,7 +36,7 @@ commands:
     description: 욕설 필터 목록 설정
 
   구역: #0
-    usage: /구역 <ID> <설정> <값>
+    usage: /구역 <ID> <설정|친구추가|친구삭제> <값|닉네임>
     description: 구역 설정
 
   vanish: #0
@@ -96,11 +96,25 @@ commands:
     usage: /서버오픈 <상태|열기|닫기>
     description: OP가 서버 오픈 상태를 보거나 직접 열고 닫는다. 평소에는 웹 주소 공개 시 자동으로 열린다.
   서버초기화:
-    usage: /서버초기화 → /서버초기화 확인 (코드)
-    description: OP가 유저 데이터를 전부 지우고 오픈 전 상태로 되돌린다.
+    usage: /서버초기화 [야생] → /서버초기화 확인 (코드)
+    description: OP가 유저 데이터를 전부 지우고 오픈 전 상태로 되돌리거나, 야생 땅만 새로 만든다.
+  거래:
+    usage: /거래 <닉네임>
+    description: 같은 서버의 유저와 물건을 주고받는다.
+  출금:
+    usage: /출금 <금액>
+    description: 잔액을 현금 아이템으로 바꾼다.
+  특수지급:
+    usage: /특수지급
+    description: 관리자가 아이템을 올리고 전체 서버 접속자 중에서 골라 한꺼번에 지급한다.
+    permission: xmaslegacy.admin.grant
+  복구:
+    usage: /복구 <닉네임> [날짜] [시각]
+    description: 관리자가 자동 저장된 기록에서 유저의 아이템과 유저 정보를 되돌린다.
+    permission: xmaslegacy.admin.restore
   프로즌:
-    usage: /프로즌 [빙결화|눈보라|환영]
-    description: 관리자가 바라보는 곳에 프로즌을 소환하거나 눈보라와 환영을 부른다.
+    usage: /프로즌 [심장|조각|마력|망령|검객|눈보라]
+    description: 관리자가 바라보는 곳에 보스 프로즌이나 서리 검객, 망령을 부르거나, 소환 아이템과 조각을 받고, 눈보라를 부른다.
     permission: xmaslegacy.admin.frozen
   공지방:
     usage: /공지방 <방생성|자리|npc|미리보기>
@@ -173,6 +187,10 @@ commands:
   display:
     description: spawning stock indicating display
 
+  밸런스:
+    usage: /밸런스 리로드
+    description: 가격과 보상 같은 밸런스 수치 파일을 다시 읽습니다. (관리자)
+
   mine:
     description: setting mine
 
@@ -198,7 +216,6 @@ commands:
   grant:
   supply:
   board:
-  ability:
   whisper:
   귓:
   w:

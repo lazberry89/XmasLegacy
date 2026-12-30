@@ -20,7 +20,7 @@ import org.lazberry.xmaslegacy.utils.ReadOnlyGui;
 import java.util.Arrays;
 
 public class RegionSettingInterface implements ReadOnlyGui {
-    public static final int PERMISSION_SLOT = 3, WARMTH_SLOT = 5, DELETE_SLOT = 8;
+    public static final int FRIEND_SLOT = 2, PERMISSION_SLOT = 3, FRIEND_PERMISSION_SLOT = 4, WARMTH_SLOT = 5, DELETE_SLOT = 8;
 
     private final XmasLegacy plugin = XmasLegacy.getInstance();
     private final Region region;
@@ -46,8 +46,25 @@ public class RegionSettingInterface implements ReadOnlyGui {
             case PERMISSION_SLOT -> {
                 long allowed = Arrays.stream(RegionPermission.values()).filter(region::isAllowed).count();
                 yield ItemBuilder.of(plugin, Material.TRIPWIRE_HOOK)
-                        .name(ColorUtils.chat("&6&l권한 설정"))
+                        .name(ColorUtils.chat("&6&l방문자 권한 설정"))
                         .lore(ColorUtils.chat("&7방문자가 구역에서 할 수 있는 일을 정합니다."),
+                                ColorUtils.chat("&7허용됨: &a" + allowed + "&7/" + RegionPermission.values().length),
+                                ColorUtils.chat("&e클릭하여 열기"))
+                        .hideAllFlags()
+                        .build();
+            }
+            case FRIEND_SLOT -> ItemBuilder.of(plugin, Material.PLAYER_HEAD)
+                    .name(ColorUtils.chat("&6&l친구 관리"))
+                    .lore(ColorUtils.chat("&7이 구역의 친구를 추가하거나 삭제합니다."),
+                            ColorUtils.chat("&7친구: &a" + region.getFriends().size() + "&7/" + Region.MAX_FRIENDS),
+                            ColorUtils.chat("&e클릭하여 열기"))
+                    .hideAllFlags()
+                    .build();
+            case FRIEND_PERMISSION_SLOT -> {
+                long allowed = Arrays.stream(RegionPermission.values()).filter(region::isFriendAllowed).count();
+                yield ItemBuilder.of(plugin, Material.NAME_TAG)
+                        .name(ColorUtils.chat("&6&l친구 권한 설정"))
+                        .lore(ColorUtils.chat("&7친구가 구역에서 할 수 있는 일을 따로 정합니다."),
                                 ColorUtils.chat("&7허용됨: &a" + allowed + "&7/" + RegionPermission.values().length),
                                 ColorUtils.chat("&e클릭하여 열기"))
                         .hideAllFlags()

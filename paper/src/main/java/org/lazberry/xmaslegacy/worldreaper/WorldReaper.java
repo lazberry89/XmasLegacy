@@ -1,5 +1,6 @@
 package org.lazberry.xmaslegacy.worldreaper;
 
+import org.lazberry.xmaslegacy.balance.Balance;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
@@ -20,7 +21,7 @@ public final class WorldReaper {
 				.name(ColorUtils.chat("&b&l월드리퍼"))
 				.lore(ColorUtils.chat("&f우클릭 &7- 해금한 장소로 이동"),
 						ColorUtils.chat("&7신호기 근처에 가면 그 장소가 해금됩니다."),
-						ColorUtils.chat("&8야생에서는 1회 1000원, 재사용 대기 5분"))
+						ColorUtils.chat("&8야생에서는 재사용 대기 " + Balance.REAPER_SECONDS.getAsInt() + "초"))
 				.setMaxStackSize(1)
 				.glint(true)
 				.setTag(KeyUtils.get(TAG), TAG)

@@ -12,6 +12,7 @@ import com.sk89q.worldedit.session.ClipboardHolder;
 import com.sk89q.worldedit.util.SideEffectSet;
 import lombok.extern.slf4j.Slf4j;
 import org.bukkit.Bukkit;
+import org.bukkit.GameRules;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.WorldCreator;
@@ -21,6 +22,8 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.util.BoundingBox;
 import org.lazberry.xmaslegacy.XmasLegacy;
+import org.lazberry.xmaslegacy.framework.InitiatePriority;
+import org.lazberry.xmaslegacy.framework.annotation.Priority;
 import org.lazberry.xmaslegacy.framework.Initiator;
 import org.lazberry.xmaslegacy.framework.ServerType;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
@@ -50,8 +53,12 @@ public class WildWorlds implements Initiator {
 	}
 
 	@Override
+	@Priority(InitiatePriority.FAST) // positions the others read before it is reopened would point into the closed one
 	public void init() {
 		openWilderness();
+		for (World world : Bukkit.getWorlds()) {
+			world.setGameRule(GameRules.PLAYERS_SLEEPING_PERCENTAGE, 0); // 0: one sleeper is always enough
+		}
 		// The shop folder was made as another world; this writes its spawn back under the default world's name.
 		World shop = Bukkit.getWorlds().getFirst();
 		shop.setSpawnLocation(shop.getSpawnLocation());

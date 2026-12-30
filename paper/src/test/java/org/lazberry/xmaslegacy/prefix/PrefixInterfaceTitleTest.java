@@ -25,18 +25,34 @@ class PrefixInterfaceTitleTest {
 
 	@Test
 	void pagedTitlePutsButtonsOnSlots45And53AndTextBackAtTheStart() {
-		int[] r = walk(PrefixInterface.title(true), "paged_menu", "cosmetics_prev", "cosmetics_next");
+		int[] r = walk(PrefixInterface.title(true, "칭호관리"), "paged_menu", "cosmetics_prev", "cosmetics_next");
 		assertEquals(8, r[0]);
 		assertEquals(0, r[1]);
 		assertEquals(7, r[2]); // slot 45 frame
 		assertEquals(7 + 8 * 18, r[3]); // slot 53 frame
 	}
 
+	/** The mission title list: first page has only "next", last page only "previous". */
+	@Test
+	void eachButtonOnlyWhenThereIsAPageThatWay() {
+		int[] first = walk(PrefixInterface.title(false, true, "미션 칭호"), "paged_menu", "cosmetics_next");
+		assertEquals(8, first[0]);
+		assertEquals(7 + 8 * 18, first[2]);
+		assertFalse(PrefixInterface.title(false, true, "미션 칭호").contains("cosmetics_prev"));
+
+		int[] last = walk(PrefixInterface.title(true, false, "미션 칭호"), "paged_menu", "cosmetics_prev");
+		assertEquals(8, last[0]);
+		assertEquals(7, last[2]);
+		assertFalse(PrefixInterface.title(true, false, "미션 칭호").contains("cosmetics_next"));
+
+		assertEquals(PrefixInterface.title(true, "칭호관리"), PrefixInterface.title(true, true, "칭호관리"));
+	}
+
 	@Test
 	void singlePageTitleHasNoButtons() {
-		int[] r = walk(PrefixInterface.title(false), "paged_menu");
+		int[] r = walk(PrefixInterface.title(false, "칭호관리"), "paged_menu");
 		assertEquals(8, r[0]);
 		assertEquals(0, r[1]);
-		assertFalse(PrefixInterface.title(false).contains("cosmetics_"));
+		assertFalse(PrefixInterface.title(false, "칭호관리").contains("cosmetics_"));
 	}
 }

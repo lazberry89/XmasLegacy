@@ -17,6 +17,10 @@ import org.lazberry.xmaslegacy.enchant.material.EnchantMaterial;
 import org.lazberry.xmaslegacy.enchant.material.MaterialRecipeManager;
 import org.lazberry.xmaslegacy.framework.ServerType;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
+import org.lazberry.xmaslegacy.utils.KeyUtils;
+import org.lazberry.xmaslegacy.wild.frozen.FrozenHeart;
+
+import java.util.Arrays;
 
 @Listeners
 @Components.Exclude(type = ServerType.LOBBY)
@@ -26,21 +30,14 @@ public class MaterialRecipeListener implements Listener {
 	@EventHandler(priority = EventPriority.HIGHEST)
 	public void onPrepareCraft(PrepareItemCraftEvent event) {
 		NamespacedKey key = keyOf(event.getRecipe());
-		if (key == null) return;
-		if (key.equals(MaterialRecipeManager.KEY_TOTEM) || key.equals(MaterialRecipeManager.KEY_TEN_PERCENT)) {
-			event.getInventory().setResult(resultFor(key, event.getInventory()));
-		}
+		if (key != null && MaterialRecipeManager.BY_TAG.contains(key)) event.getInventory().setResult(resultFor(key, event.getInventory()));
 	}
 
 	/** 결과물을 집어갈 때 위조 방지 최종 검증 */
 	@EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
 	public void onCraftItem(CraftItemEvent event) {
 		NamespacedKey key = keyOf(event.getRecipe());
-		if (key == null) return;
-		if ((key.equals(MaterialRecipeManager.KEY_TOTEM) || key.equals(MaterialRecipeManager.KEY_TEN_PERCENT))
-				&& resultFor(key, event.getInventory()) == null) {
-			event.setCancelled(true);
-		}
+		if (key != null && MaterialRecipeManager.BY_TAG.contains(key) && resultFor(key, event.getInventory()) == null) event.setCancelled(true);
 	}
 
 	private NamespacedKey keyOf(Recipe recipe) {
@@ -48,6 +45,8 @@ public class MaterialRecipeListener implements Listener {
 	}
 
 	private ItemStack resultFor(NamespacedKey key, CraftingInventory inv) {
+		if (key.equals(MaterialRecipeManager.KEY_HEART)) return isHeart(inv.getMatrix()) ? FrozenHeart.heart(1) : null;
+		if (key.equals(MaterialRecipeManager.KEY_EYE)) return Arrays.stream(inv.getMatrix()).anyMatch(i -> KeyUtils.hasKey(i, FrozenHeart.POWER_KEY)) ? new ItemStack(Material.ENDER_EYE) : null;
 		String tag = commonTag(inv.getMatrix());
 		if (tag == null) return null;
 		if (key.equals(MaterialRecipeManager.KEY_TOTEM)) {
@@ -58,6 +57,13 @@ public class MaterialRecipeListener implements Listener {
 			};
 		}
 		return tag.equals("booster_five_percent") ? EnchantMaterial.BoosterTenPercent() : null;
+	}
+
+	/** 짝수 칸(모서리)은 프리즘 조각, 홀수 칸(동서남북)은 심장 조각, 가운데 다이아몬드는 바닐라 매칭이 이미 보장 */
+	private boolean isHeart(ItemStack[] matrix) {
+		for (int i = 0; i < 9; i++)
+			if (i != 4 && !(i % 2 == 0 ? EnchantMaterial.isMaterial(matrix[i]) : KeyUtils.hasKey(matrix[i], FrozenHeart.SHARD_KEY))) return false;
+		return true;
 	}
 
 	/** 비어있지 않은 칸이 전부 같은 태그면 그 태그, 아니면 null (칸 수·모양은 바닐라 레시피 매칭이 이미 보장) */

@@ -32,6 +32,7 @@ public class BleedingManager implements Initiator {
 	static final double[] PERCENT = {0.03, 0.04, 0.05};
 	static final double MIN_DAMAGE = 0.5;
 	static final double BOSS_CAP = 3;
+	private static final double BOSS_HEALTH = 500;
 	private static final float CHARGED = 0.9f;
 	private static final Set<EntityType> BOSSES = Set.of(EntityType.ENDER_DRAGON, EntityType.WITHER, EntityType.WARDEN, EntityType.ELDER_GUARDIAN);
 	private static final Particle.DustOptions BLOOD = new Particle.DustOptions(Color.fromRGB(150, 0, 0), 1.1f);
@@ -114,7 +115,7 @@ public class BleedingManager implements Initiator {
 		boolean pvp = victim instanceof Player;
 		var maxHealth = victim.getAttribute(Attribute.MAX_HEALTH);
 		double max = maxHealth == null ? victim.getHealth() : maxHealth.getValue();
-		double amount = damage(victim.getHealth(), max, bleed.level, pvp, BOSSES.contains(victim.getType()));
+		double amount = damage(victim.getHealth(), max, bleed.level, pvp, isBoss(victim.getType(), max));
 		if (amount <= 0) return;
 
 		LivingEntity attacker = Bukkit.getEntity(bleed.attacker) instanceof LivingEntity living ? living : null;
@@ -137,6 +138,11 @@ public class BleedingManager implements Initiator {
 		victim.getWorld().spawnParticle(Particle.DUST, victim.getLocation().add(0, victim.getHeight() * 0.6, 0),
 				8, 0.25, 0.3, 0.25, BLOOD);
 		victim.getWorld().playSound(victim.getLocation(), Sound.BLOCK_POINTED_DRIPSTONE_DRIP_LAVA, 0.6f, 0.7f);
+	}
+
+	/** By health too: Frozen is a zombie to the server, and a share of his 1000 health killed him in seconds. */
+	static boolean isBoss(EntityType type, double maxHealth) {
+		return BOSSES.contains(type) || maxHealth >= BOSS_HEALTH;
 	}
 
 	/** Damage of one bleed tick, a share of max health. Players take half and are never brought below 1 health by bleeding. */

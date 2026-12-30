@@ -1,5 +1,7 @@
 package org.lazberry.xmaslegacy.temperature;
 
+import lombok.AccessLevel;
+import org.lazberry.xmaslegacy.balance.Balance;
 import lombok.Getter;
 import org.bukkit.Material;
 
@@ -19,14 +21,19 @@ public enum WarmthLevel {
     private final int additionalWarmth;
     private final String displayName;
     private final Material icon;
-    /** Per {@link #SUBSCRIPTION_MILLIS}. shortcut: a constant, move to config if prices get tuned often. */
-    private final int price;
+    /** Per {@link #SUBSCRIPTION_MILLIS}. */
+    @Getter(AccessLevel.NONE)
+    private final Balance.Num price;
 
     WarmthLevel(double additionalRegeneration, int additionalWarmth, String displayName, Material icon, int price) {
         this.additionalRegeneration = additionalRegeneration;
         this.additionalWarmth = additionalWarmth;
         this.displayName = displayName;
         this.icon = icon;
-        this.price = price;
+        this.price = Balance.of("warmth-subscription." + name(), price);
+    }
+
+    public int getPrice() {
+        return price.getAsInt();
     }
 }

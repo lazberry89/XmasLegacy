@@ -63,6 +63,12 @@ public class DeathBoxConfig implements Initiator {
                 .build();
     }
 
+    public void reload() {
+        synchronized (this) {
+            this.config = YamlConfiguration.loadConfiguration(file);
+        }
+    }
+
     public int getBoxCost() {
         return config.getInt("box_cost", 12000);
     }

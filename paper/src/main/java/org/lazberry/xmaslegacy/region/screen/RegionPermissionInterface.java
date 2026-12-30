@@ -13,17 +13,21 @@ import org.lazberry.xmaslegacy.utils.ColorUtils;
 import org.lazberry.xmaslegacy.utils.ItemBuilder;
 import org.lazberry.xmaslegacy.utils.ReadOnlyGui;
 
-/** One toggle per {@link RegionPermission}, in enum order from slot 0. */
+import java.util.List;
+
+/** One toggle per {@link RegionPermission}, in enum order from slot 0: for every visitor, or for friends only. */
 public class RegionPermissionInterface implements ReadOnlyGui {
     public static final int BACK_SLOT = 17;
 
     private final XmasLegacy plugin = XmasLegacy.getInstance();
     private final Region region;
+    private final boolean friends;
     private final Inventory inv;
 
-    public RegionPermissionInterface(Region region) {
+    public RegionPermissionInterface(Region region, boolean friends) {
         this.region = region;
-        this.inv = Bukkit.createInventory(this, 18, ColorUtils.chat("&6&l구역 권한 설정"));
+        this.friends = friends;
+        this.inv = Bukkit.createInventory(this, 18, ColorUtils.chat(friends ? "&6&l친구 권한 설정" : "&6&l구역 권한 설정"));
         refresh();
     }
 
@@ -36,15 +40,24 @@ public class RegionPermissionInterface implements ReadOnlyGui {
     }
 
     private ItemStack toggle(RegionPermission permission) {
-        boolean allowed = region.isAllowed(permission);
+        boolean allowed = friends ? region.isFriendAllowed(permission) : region.isAllowed(permission);
+        // Blocking friends alone does nothing while every visitor may do it.
+        boolean open = friends && !allowed && region.isAllowed(permission);
         return ItemBuilder.of(plugin, permission.getIcon())
                 .name(ColorUtils.chat("&6&l" + permission.getDisplayName()))
                 .lore(ColorUtils.chat("&7" + permission.getDescription()),
                         ColorUtils.chat(allowed ? "&9&l▶ 허용" : "&7▶ 허용"),
                         ColorUtils.chat(allowed ? "&7▶ 차단" : "&c&l▶ 차단"))
+                .addLore(open ? List.of(ColorUtils.chat("&e방문자 권한에서 허용되어 친구도 할 수 있습니다.")) : List.of())
                 .hideAllFlags()
                 .setGlint(allowed)
                 .build();
+    }
+
+    public void toggleAt(@NotNull RegionPermission permission) {
+        if (friends) region.toggleFriend(permission);
+        else region.toggle(permission);
+        refresh();
     }
 
     public @Nullable RegionPermission permissionAt(int slot) {

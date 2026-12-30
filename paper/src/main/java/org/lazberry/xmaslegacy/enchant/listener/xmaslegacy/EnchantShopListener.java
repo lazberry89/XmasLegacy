@@ -90,7 +90,6 @@ public class EnchantShopListener implements Listener {
 
         if (slot == 1 || slot == 4 || slot == 7) {
             int price = shop.getPriceBySlot(slot);
-            if (price == 0) return;
             ItemStack giveItem = switch (slot) {
                 case 1 -> EnchantMaterial.InfoBook();
                 case 4 -> EnchantMaterial.DowngradeProtector();

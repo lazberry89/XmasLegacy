@@ -104,9 +104,10 @@ public final class InfoUtils {
         mobileProcess(p, txt);
     }
 
-    private Component parseMessage(@NotNull String message) {
+    Component parseMessage(@NotNull String message) {
         if (message.isEmpty()) return Component.empty();
-        String converted = convertLegacyToMiniMessage(message);
+        // Colored mob names from Entity#getName carry section codes, which MiniMessage throws on.
+        String converted = convertLegacyToMiniMessage(message.replaceAll("\u00A7.", ""));
         return ColorUtils.minimessage(converted);
     }
 

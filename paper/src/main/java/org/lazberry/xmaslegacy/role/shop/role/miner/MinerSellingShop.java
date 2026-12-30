@@ -4,11 +4,9 @@ import org.lazberry.xmaslegacy.utils.ReadOnlyGui;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
-import org.lazberry.xmaslegacy.XmasLegacy;
 import org.lazberry.xmaslegacy.role.shop.role.RoleShop;
-import org.lazberry.xmaslegacy.role.shop.role.RoleShopManager;
+import org.lazberry.xmaslegacy.XmasLegacy;
 import org.lazberry.xmaslegacy.utils.ColorUtils;
 import org.lazberry.xmaslegacy.utils.InventoryHelper;
 import org.lazberry.xmaslegacy.utils.ItemBuilder;
@@ -16,11 +14,11 @@ import org.lazberry.xmaslegacy.utils.ItemBuilder;
 import java.util.Objects;
 
 public class MinerSellingShop extends RoleShop implements ReadOnlyGui {
-	private final Inventory inv;
-	private final XmasLegacy plugin;
+	static final int BUY_BUTTON = 8;
 
-	public MinerSellingShop(XmasLegacy plugin, RoleShopManager.Miner miner) {
-		this.plugin = plugin;
+	private final Inventory inv;
+
+	public MinerSellingShop() {
 		this.inv = Bukkit.createInventory(this, 36, ColorUtils.chat("광부상점"));
 
 		var bg = InventoryHelper.background();
@@ -36,36 +34,29 @@ public class MinerSellingShop extends RoleShop implements ReadOnlyGui {
 			inv.setItem(i, null);
 		}
 		this.inv.setItem(0, InventoryHelper.back());
-		createRecordAndSet(10, Material.COBBLESTONE, miner.getCobbleStonePrice());
-		createRecordAndSet(11, Material.COBBLED_DEEPSLATE, miner.getCobbledDeepslatePrice());
-		createRecordAndSet(12, Material.COAL, miner.getCoalPrice());
-		createRecordAndSet(13, Material.REDSTONE, miner.getRedstonePrice());
-		createRecordAndSet(14, Material.LAPIS_LAZULI, miner.getLapisPrice());
-		createRecordAndSet(15, Material.QUARTZ, miner.getQuartzPrice());
-		createRecordAndSet(16, Material.RAW_IRON, miner.getRawIronPrice());
-		createRecordAndSet(19, Material.IRON_INGOT, miner.getIronPrice());
-		createRecordAndSet(20, Material.RAW_GOLD, miner.getRawGoldPrice());
-		createRecordAndSet(21, Material.GOLD_INGOT, miner.getGoldPrice());
-		createRecordAndSet(22, Material.DIAMOND, miner.getDiamondPrice());
-		createRecordAndSet(23, Material.EMERALD, miner.getEmeraldPrice());
-		createRecordAndSet(24, Material.NETHERITE_SCRAP, miner.getNetheriteScrapPrice());
-		createRecordAndSet(25, Material.NETHERITE_INGOT, miner.getNetheriteIngotPrice());
-	}
-
-	private void createRecordAndSet(int slot, Material material, int price) {
-		ItemStack item = ItemBuilder.of(plugin, material)
-				.lore(
-						ColorUtils.chat("&7클릭하여 판매하세요!"),
-						ColorUtils.chat(String.format("&7가격: &6%,d$", price))
-				)
-				.hideAllFlags()
-				.build();
-		this.inv.setItem(slot, item);
-		setRecord(slot, new ShopRecord(material, price));
+		this.inv.setItem(BUY_BUTTON, ItemBuilder.of(XmasLegacy.getInstance(), Material.CHEST)
+				.name(ColorUtils.chat("&6&l광물 구매"))
+				.lore(ColorUtils.chat("&7석탄, 철, 다이아몬드 같은"), ColorUtils.chat("&7광물을 구매합니다."))
+				.hideAllFlags().build());
+		goods(10, Material.COBBLESTONE, 2);
+		goods(11, Material.COBBLED_DEEPSLATE, 3);
+		goods(12, Material.COAL, 130);
+		goods(13, Material.REDSTONE, 100);
+		goods(14, Material.LAPIS_LAZULI, 100);
+		goods(15, Material.QUARTZ, 210);
+		goods(16, Material.RAW_IRON, 510);
+		goods(19, Material.IRON_INGOT, 640);
+		goods(20, Material.RAW_GOLD, 850);
+		goods(21, Material.GOLD_INGOT, 1060);
+		goods(22, Material.DIAMOND, 4250);
+		goods(23, Material.EMERALD, 6800);
+		goods(24, Material.NETHERITE_SCRAP, 19000);
+		goods(25, Material.NETHERITE_INGOT, 85000);
 	}
 
 	@Override
 	public @NotNull Inventory getInventory() {
+		drawGoods(inv);
 		return inv;
 	}
 

@@ -1,6 +1,10 @@
 package org.lazberry.xmaslegacy.role.general;
 
 import org.bukkit.Material;
+import org.lazberry.xmaslegacy.utils.InfoUtils;
+import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.NotNull;
+import org.bukkit.entity.Player;
 import org.bukkit.NamespacedKey;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.ItemStack;
@@ -66,6 +70,18 @@ public class RoleTool {
 				.setTag(key, PersistentDataType.STRING, "BLACKSMITH")
 				.glint(true)
 				.build();
+	}
+
+	/** A blacksmith without the tool gets one: on choosing the job, and on joining for those who chose it before or lost it. */
+	public void giveIfMissing(@NotNull Player p, @Nullable Role role) {
+		if (role != ServerRoles.BLACKSMITH) return;
+		for (ItemStack item : p.getInventory().getContents()) if (KeyUtils.hasKey(item, key)) return;
+		if (p.getInventory().firstEmpty() < 0) {
+			InfoUtils.error(p, "인벤토리가 가득 차서 대장장이 도구를 받지 못했습니다. 한 칸을 비우고 다시 접속해주세요.");
+			return;
+		}
+		p.getInventory().addItem(getRoleItem(role).clone());
+		InfoUtils.info(p, "&6대장장이의 대장간&f을 받았습니다. 우클릭하면 강화창, 웅크리고 우클릭하면 재료 상점이 열립니다.");
 	}
 
 	public ItemStack getRoleItem(Role role) {

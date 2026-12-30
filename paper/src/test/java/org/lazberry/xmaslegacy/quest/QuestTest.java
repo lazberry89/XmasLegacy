@@ -72,7 +72,7 @@ class QuestTest {
 
 		var copy = new Gson().fromJson(new Gson().toJson(data), QuestData.class);
 		assertTrue(copy.isStarterDone("TALK_NPC"));
-		assertEquals(3, copy.daily().getFirst().progress());
+		assertEquals(data.daily().getFirst().progress(), copy.daily().getFirst().progress()); // a drawn quest may need less than 3
 		assertEquals(data.dailyDate(), copy.dailyDate());
 
 		var empty = new Gson().fromJson("{}", QuestData.class);

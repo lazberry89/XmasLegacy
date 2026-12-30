@@ -1,5 +1,6 @@
 package org.lazberry.xmaslegacy.icing;
 
+import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -36,6 +37,14 @@ public class IcingListener implements Listener {
 		Player p = e.getPlayer();
 		var user = um.getUser(p.getUniqueId());
 		if (user != null) user.setIcingState(100);
+	}
+
+	/** Like vanilla's freezing death by someone, with the curse as the attacker. */
+	@EventHandler(ignoreCancelled = true)
+	public void cursedDeathMessage(PlayerDeathEvent e) {
+		var type = e.getDamageSource().getDamageType();
+		if (type != FrostCurse.TYPE || e.deathMessage() == null) return;
+		e.deathMessage(Component.textOfChildren(e.getPlayer().teamDisplayName(), Component.text("님이 빙결 저주에 의해 얼어 죽었습니다.")));
 	}
 
 	@EventHandler

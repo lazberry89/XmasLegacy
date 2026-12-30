@@ -33,8 +33,8 @@ public class PartyManager implements Initiator {
 		}
 	}
 
-	public void setOnPartyChange(@NotNull BiConsumer<UUID, UUID> onPartyChange) {
-		this.onPartyChange = onPartyChange;
+	public void addOnPartyChange(@NotNull BiConsumer<UUID, UUID> listener) {
+		this.onPartyChange = this.onPartyChange.andThen(listener);
 	}
 
 	public void removeUserPartyMapping(UUID uuid) {
@@ -104,7 +104,8 @@ public class PartyManager implements Initiator {
 		Party party = getPartyById(UUID.fromString(partyIdStr));
 		if (party == null || !party.getLeader().equals(leaderUuid)) return false;
 
-		if (party.joinParty(joinUuid)) {
+		// Already listed but without a mapping: an earlier join stopped halfway, so finish it.
+		if (party.isInParty(joinUuid) || party.joinParty(joinUuid)) {
 			saveParty(party);
 			return true;
 		}

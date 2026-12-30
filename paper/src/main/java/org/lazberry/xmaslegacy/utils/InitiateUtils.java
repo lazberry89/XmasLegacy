@@ -1,7 +1,6 @@
 package org.lazberry.xmaslegacy.utils;
 
 import org.lazberry.xmaslegacy.framework.LrfInitializer;
-import org.lazberry.xmaslegacy.party.PartyManager;
 import org.lazberry.xmaslegacy.prefix.PrefixManager;
 import org.lazberry.xmaslegacy.bags.BagMailbox;
 import org.lazberry.xmaslegacy.bags.BagManager;
@@ -14,7 +13,6 @@ import org.lazberry.xmaslegacy.framework.ServerType;
 
 @Components.Exclude(type = ServerType.LOBBY)
 public class InitiateUtils implements LrfInitializer {
-	private final PartyManager pm;
 	private final UserManager um;
 	private final UserSaveManager us;
 	private final PrefixManager pfm;
@@ -22,8 +20,7 @@ public class InitiateUtils implements LrfInitializer {
 	private final BagMailbox mailbox;
 
 	@Inject
-    public InitiateUtils(PartyManager pm, UserManager um, UserSaveManager us, PrefixManager pfm, BagManager bm, BagMailbox mailbox) {
-        this.pm = pm;
+    public InitiateUtils(UserManager um, UserSaveManager us, PrefixManager pfm, BagManager bm, BagMailbox mailbox) {
         this.um = um;
         this.us = us;
         this.pfm = pfm;
@@ -33,7 +30,6 @@ public class InitiateUtils implements LrfInitializer {
 
     @Override
 	public void afterPropertiesSet() throws NotValidInitializeTimingException {
-		ServerTransfer.setPm(pm);
 		ServerTransfer.setUm(um);
 		UserHandler.setUs(us);
 		InventoryHelper.setBm(bm);

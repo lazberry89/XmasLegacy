@@ -42,7 +42,7 @@ public class EconomyManager {
         if (amount <= 0) return false;
         if (withdraw(sender.getUniqueId(), amount)) {
             // long: amount * 97 overflows int above about 22 million
-            deposit(target.getUniqueId(), (long) amount * (100 - Constants.TAX_RATE) / 100);
+            deposit(target.getUniqueId(), (long) amount * (100 - Constants.transferTaxPercent) / 100);
             return true;
         }
         return false;

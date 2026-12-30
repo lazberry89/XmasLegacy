@@ -10,6 +10,7 @@ import org.lazberry.xmaslegacy.prefix.RoleMastery;
 import org.lazberry.xmaslegacy.framework.ServerType;
 import org.lazberry.xmaslegacy.prefix.ServerPrefix;
 import org.lazberry.xmaslegacy.prefix.Tier;
+import org.lazberry.xmaslegacy.prefix.UnknownPrefix;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -61,7 +62,7 @@ public class UserEmergencyDump {
         props.setProperty("icingState", String.valueOf(user.getIcingState()));
         props.setProperty("showBoard", String.valueOf(user.isShowBoard()));
         props.setProperty("isMobile", String.valueOf(user.isMobile()));
-        props.setProperty("availablePrefix", new com.google.gson.Gson().toJson(user.getAvailablePrefix()));
+        props.setProperty("availablePrefix", GSON.toJson(user.getAvailablePrefix()));
         props.setProperty("equipPrefix", user.getEquipPrefix() != null ? user.getEquipPrefix().name() : "");
         props.setProperty("quests", GSON.toJson(user.getQuests()));
         props.setProperty("eula", String.valueOf(user.isEula()));
@@ -125,13 +126,12 @@ public class UserEmergencyDump {
                         prefixJson,
                         new com.google.gson.reflect.TypeToken<List<ServerPrefix>>(){}.getType()
                 );
-                recoveredUser.getAvailablePrefix().clear();
-                recoveredUser.getAvailablePrefix().addAll(prefixes);
+                recoveredUser.setAvailablePrefix(prefixes);
             }
 
             String equipName = props.getProperty("equipPrefix");
             if (equipName != null && !equipName.isEmpty()) {
-                ServerPrefix equip = ServerPrefix.parse(equipName, Tier.VISITOR);
+                ServerPrefix equip = ServerPrefix.parse(equipName, new UnknownPrefix(equipName));
                 recoveredUser.setEquipPrefix(equip);
             } else {
                 recoveredUser.setEquipPrefix(null);

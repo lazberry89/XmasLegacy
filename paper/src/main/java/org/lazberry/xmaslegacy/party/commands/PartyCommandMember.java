@@ -11,6 +11,7 @@ import org.lazberry.xmaslegacy.user.User;
 import org.lazberry.xmaslegacy.user.UserManager;
 import org.lazberry.xmaslegacy.settings.Alert;
 import org.lazberry.xmaslegacy.utils.InfoUtils;
+import org.lazberry.xmaslegacy.utils.ProxyBukkit;
 import org.lazberry.xmaslegacy.utils.SubCommand;
 
 import java.util.List;
@@ -50,8 +51,8 @@ public class PartyCommandMember implements SubCommand {
     }
 
 	private String getNameByUUID(UUID uuid) {
-		var player = Bukkit.getOfflinePlayer(uuid);
-		return player.hasPlayedBefore() ? player.getName() : "&k???";
+		var name = ProxyBukkit.nameOf(uuid);
+		return name != null ? name : "&k???";
 	}
 
     private @NotNull Component memberShowcase(@NotNull Party party) {

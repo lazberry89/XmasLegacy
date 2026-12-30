@@ -54,9 +54,11 @@ public class FarmerShopListener implements Listener {
 			e.setCancelled(true);
 
 			OraxenItemShop target = switch (slot) {
-				case 2 -> farmer.getToolShop();
-				case 4 -> farmer.getSeedShop();
+				case 1 -> farmer.getToolShop();
+				case 3 -> farmer.getSeedShop();
+				case 4 -> farmer.getVanillaSeedShop();
 				case 6 -> farmer.getCropShop();
+				case 7 -> farmer.getVanillaCropShop();
 				default -> null;
 			};
 			if (target != null) {

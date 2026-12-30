@@ -18,7 +18,6 @@ import org.geysermc.floodgate.api.FloodgateApi;
 import org.jetbrains.annotations.CheckReturnValue;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
-import org.lazberry.xmaslegacy.party.PartyManager;
 import org.lazberry.xmaslegacy.user.UserManager;
 import org.lazberry.xmaslegacy.XmasLegacy;
 import org.lazberry.xmaslegacy.settings.Alert;
@@ -30,10 +29,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * This class handles Server to Server transfer through the proxy (see {@link org.lazberry.xmaslegacy.transfer.ServerTransfer}). Also handles Party logics like moving another members if target player
- * is party leader. Also have option to hide where to go, force or not player to move.
+ * This class handles Server to Server transfer through the proxy (see {@link org.lazberry.xmaslegacy.transfer.ServerTransfer}). Moves only that player: their party stays as it is, wherever its members are. Also have option to hide where to go, force or not player to move.
  * @see org.bukkit.plugin.messaging.Messenger
- * @see org.lazberry.xmaslegacy.party.Party
  * @see org.bukkit.Server
  * @see org.lazberry.xmaslegacy.user.User
  */
@@ -42,7 +39,6 @@ import java.util.UUID;
 public final class ServerTransfer {
 	private static final Set<UUID> transferring = new HashSet<>();
 	private static @Setter UserManager um;
-	private static @Setter PartyManager pm;
 
     /**
      * Lazy-Initialize of plugin instance. Due to static class, there would be possibility that
@@ -120,7 +116,7 @@ public final class ServerTransfer {
 	}
 
     public boolean transfer(@NotNull ServerType toServer, @NotNull Player... players) {
-        return Arrays.stream(players).allMatch(p -> requestTransfer(toServer, p));
+        return Arrays.stream(players).allMatch(p -> transfer(toServer, p));
     }
 
     public boolean transfer(@NotNull ServerType toServer, @NotNull Player player, boolean force, boolean hide) {
@@ -133,55 +129,12 @@ public final class ServerTransfer {
     }
 
     /**
-     * Main transport logic. Transfers target player to intended server. Also, when player is in party, two cases.
-     * First, as general member, leaves {@link org.lazberry.xmaslegacy.party.Party} and transfers server. Second, as Leader of a party, brings all party member with him/her.
-     * But fails when user info is not loaded, not sending any notice.(Should handle this case.)
-     * <pre>{@code
-     * if (ServerTransfer.transfer(ServerType.HUNTING, p)) {
-     *     p.sendMessage("Transfer successful.");
-     * } else {
-     *     p.sendMessage("Transfer failed!");
-     * }
-     * }</pre>
-     * @param toServer target server as destination
-     * @param player target player to move
-     * @return false when fails, true.
-     * @see org.lazberry.xmaslegacy.party.Party
-     * @see org.lazberry.xmaslegacy.user.User
-     * @see ServerTransfer#transfer(ServerType, Player, boolean, boolean)
-     * @see ServerTransfer#transfer(ServerType, Player...)
-     */
-    @CheckReturnValue
-    public boolean transfer(@NotNull ServerType toServer, @NotNull Player player) {
-        UUID uuid = player.getUniqueId();
-        if (!pm.isInParty(uuid)) return requestTransfer(toServer, player);
-
-        if (pm.isLeader(uuid)) {
-            var party = pm.getParty(uuid);
-            if (party == null) return requestTransfer(toServer, player);
-
-            party.getMembers().stream()
-                    .map(Bukkit::getPlayer)
-                    .filter(p -> p != null && p.isOnline())
-                    .forEach(p -> {
-                        if (!p.equals(player)) p.sendMessage(ColorUtils.chat(Alert.GREEN + " 방장을 따라 서버를 이동합니다!"));
-                        requestTransfer(toServer, p);
-                    });
-            return true;
-        }
-
-        pm.leaveParty(uuid);
-        player.sendMessage(ColorUtils.chat(Alert.YELLOW + " 파티에서 탈퇴되어 단독으로 서버를 이동합니다."));
-
-        return requestTransfer(toServer, player);
-    }
-
-    /**
      * Asks the proxy to move the player through {@link org.lazberry.xmaslegacy.transfer.ServerTransfer}.
      * The move itself finishes later; a failure is told to the player.
      * @return false if the request could not be sent
      */
-    private boolean requestTransfer(@NotNull ServerType toServer, @NotNull Player player) {
+    @CheckReturnValue
+    public boolean transfer(@NotNull ServerType toServer, @NotNull Player player) {
         org.lazberry.xmaslegacy.transfer.ServerTransfer.transfer(player.getUniqueId(), toServer.getName()).thenAccept(result -> {
             if (result == org.lazberry.xmaslegacy.transfer.TransferResult.SUCCESS) return;
             log.error("Failed to transfer {} to {}: {}", player.getName(), toServer, result);

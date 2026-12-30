@@ -1,5 +1,6 @@
 package org.lazberry.xmaslegacy.utils;
 
+import org.lazberry.xmaslegacy.balance.Balance;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import net.kyori.adventure.text.Component;
@@ -161,9 +162,9 @@ public final class UserHandler {
                 player.spawnParticle(Particle.SOUL_FIRE_FLAME, player.getLocation().add(0, 1, 0), 5, 0.5, 1.2, 0.5, 0.01);
 
                 if (FloodgateUtils.isFloodgate(player)) {
-                    user.addDollars(Constants.BASIC_MONEY_MOBILE);
+                    user.addDollars(Balance.FIRST_JOIN_MOBILE.getAsInt());
                     player.sendMessage(ColorUtils.chat(Alert.GREEN + " 모바일 접속 보너스가 지급되었습니다."));
-                } else user.addDollars(Constants.BASIC_MONEY_NORMAL);
+                } else user.addDollars(Balance.FIRST_JOIN.getAsInt());
             } else Bukkit.broadcast(ColorUtils.chat(String.format(Alert.XmasLegacy + "&6&l %s&f 님이 접속했어요!", player.getName())));
             //UserTagManager.createHoverTag(player, user);
             //UserTagManager.updateHoverTag(player, user);

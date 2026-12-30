@@ -22,8 +22,10 @@ import org.lazberry.xmaslegacy.region.event.RegionDeleteEvent;
 import org.lazberry.xmaslegacy.region.event.RegionGenerateEvent;
 import org.lazberry.xmaslegacy.region.indicator.RegionDisplayManager;
 import org.lazberry.xmaslegacy.utils.ColorUtils;
+import org.lazberry.xmaslegacy.utils.InfoUtils;
 import org.lazberry.xmaslegacy.utils.ItemBuilder;
 import org.lazberry.xmaslegacy.utils.KeyUtils;
+import org.lazberry.xmaslegacy.utils.ProxyBukkit;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -161,6 +163,26 @@ public class RegionManager implements Initiator {
 
 	public void save() {
 		config.saveSync(userRegionsMap);
+	}
+
+	/** Tells the player how it went, the window and the command alike. */
+	public void addFriend(@NotNull Player by, @NotNull Region region, @NotNull UUID friend) {
+		String name = ProxyBukkit.nameOf(friend);
+		if (region.addFriend(friend)) {
+			save();
+			InfoUtils.info(by, name + "님을 구역 친구로 추가했습니다.");
+		} else if (friend.equals(region.getOwner())) InfoUtils.error(by, "구역 주인은 친구로 추가할 수 없습니다.");
+		else if (region.isFriend(friend)) InfoUtils.error(by, "이미 친구로 추가된 플레이어입니다.");
+		else InfoUtils.error(by, "친구는 구역마다 " + Region.MAX_FRIENDS + "명까지 추가할 수 있습니다.");
+	}
+
+	public void removeFriend(@NotNull Player by, @NotNull Region region, @NotNull UUID friend) {
+		if (!region.removeFriend(friend)) {
+			InfoUtils.error(by, "이 구역의 친구가 아닙니다.");
+			return;
+		}
+		save();
+		InfoUtils.info(by, ProxyBukkit.nameOf(friend) + "님을 구역 친구에서 삭제했습니다.");
 	}
 
 	public List<Region> getRegion(Player p) {

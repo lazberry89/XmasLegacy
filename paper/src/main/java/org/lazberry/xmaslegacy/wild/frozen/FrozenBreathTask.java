@@ -20,7 +20,7 @@ import java.util.ArrayList;
 
 /** Breath that shows in the cold of the frozen mist, faster the colder the player is. */
 @Task
-@Components.Include(type = ServerType.WILD)
+@Components.Include(type = {ServerType.MAIN, ServerType.WILD})
 public class FrozenBreathTask implements Tasks {
 	private static final int EVERY = 20;
 

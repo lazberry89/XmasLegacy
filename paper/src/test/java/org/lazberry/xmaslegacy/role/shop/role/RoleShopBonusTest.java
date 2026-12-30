@@ -8,6 +8,7 @@ import org.lazberry.xmaslegacy.user.User;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RoleShopBonusTest {
 
@@ -22,6 +23,14 @@ class RoleShopBonusTest {
 		assertEquals(1100, RoleShop.sellValue(user(ServerRoles.MINER, RoleMastery.BEGINNER), ServerRoles.MINER, 1000));
 		assertEquals(1150, RoleShop.sellValue(user(ServerRoles.MINER, RoleMastery.SILVER), ServerRoles.MINER, 1000));
 		assertEquals(1300, RoleShop.sellValue(user(ServerRoles.MINER, RoleMastery.INFINITE), ServerRoles.MINER, 1000));
+	}
+
+	@Test
+	void vanillaSeedsCannotBeResoldAtAProfit() {
+		User best = user(ServerRoles.FARMER, RoleMastery.INFINITE);
+		for (var seed : RoleShopManager.Farmer.VANILLA_SEEDS)
+			for (var crop : RoleShopManager.Farmer.VANILLA_CROPS)
+				if (seed.id().equals(crop.id())) assertTrue(RoleShop.sellValue(best, ServerRoles.FARMER, crop.price()) < seed.price(), seed.id());
 	}
 
 	@Test

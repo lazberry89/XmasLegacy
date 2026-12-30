@@ -18,6 +18,7 @@ import org.lazberry.xmaslegacy.utils.InventorySerializer;
 import redis.clients.jedis.JedisPubSub;
 
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Delivers items to players who are not on the server giving them (offline, or on another server).
@@ -51,7 +52,8 @@ public class BagMailbox extends JedisPubSub implements Initiator {
 	 */
 	public void tryDeliver(Player player) {
 		var uuid = player.getUniqueId();
-		if (bagManager.isLoaded(uuid) && dataReady.isReady(uuid)) deliver(player);
+		// A dead player loses what is given now; they get it on respawn.
+		if (!player.isDead() && bagManager.isLoaded(uuid) && dataReady.isReady(uuid)) deliver(player);
 	}
 
 	@Override
@@ -64,14 +66,22 @@ public class BagMailbox extends JedisPubSub implements Initiator {
 		JedisService.unsubscribe(this);
 	}
 
-	/** Stores the items for this player and tells whichever server they are on to collect them. */
-	public void send(UUID uuid, ItemStack... items) {
-		repository.addToMailbox(uuid, items).thenRun(() -> JedisService.publish(CHANNEL, uuid.toString()))
+	/** Stores the items for this player and tells whichever server they are on to collect them. @return false if that failed */
+	public CompletableFuture<Boolean> send(UUID uuid, ItemStack... items) {
+		return repository.addToMailbox(uuid, items).thenApply(v -> {
+					try {
+						JedisService.publish(CHANNEL, uuid.toString());
+					} catch (RuntimeException e) {
+						// Stored all the same: calling it a failure would make someone send it twice.
+						log.warn("Could not announce mail for {}; they get it on their next join.", uuid, e);
+					}
+					return true;
+				})
 				.exceptionally(ex -> {
 					// Logged with the payload so an admin can restore the items by hand.
 					log.error("Failed to store mailbox items for {}. Lost items: {}",
 							uuid, InventorySerializer.serializeContents(items), ex);
-					return null;
+					return false;
 				});
 	}
 
@@ -82,8 +92,8 @@ public class BagMailbox extends JedisPubSub implements Initiator {
 			if (items.isEmpty()) return;
 			Bukkit.getScheduler().runTask(plugin, () -> {
 				var array = items.toArray(ItemStack[]::new);
-				if (!player.isOnline()) {
-					// Left while claiming: put the items back instead of dropping them.
+				if (!player.isOnline() || player.isDead()) {
+					// Left or died while claiming: put the items back instead of dropping them.
 					send(uuid, array);
 					return;
 				}

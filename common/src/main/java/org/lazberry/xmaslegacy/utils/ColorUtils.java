@@ -58,6 +58,36 @@ public class ColorUtils {
 	}
 
 	/**
+	 * Colors each letter on the way from the first stop to the last, as the {@code &#RRGGBB} text {@link #chat} reads.
+	 * Never makes a color starting with red FE: the resource pack's text shader does not draw those letters.
+	 * @param stops at least two colors like {@code #FF8800}
+	 */
+	public static @NotNull String gradient(@NotNull String text, boolean bold, @NotNull String... stops) {
+		if (stops.length < 2) throw new IllegalArgumentException("A gradient needs two colors: " + text);
+		int[] rgb = new int[stops.length];
+		for (int i = 0; i < stops.length; i++) {
+			if (!stops[i].matches("#[0-9A-Fa-f]{6}")) throw new IllegalArgumentException("Not a color: " + stops[i]);
+			rgb[i] = Integer.parseInt(stops[i].substring(1), 16);
+		}
+		StringBuilder out = new StringBuilder();
+		for (int i = 0; i < text.length(); i++) {
+			double at = text.length() == 1 ? 0 : (double) i * (stops.length - 1) / (text.length() - 1);
+			int from = Math.min((int) at, stops.length - 2);
+			int red = mix(rgb[from] >> 16, rgb[from + 1] >> 16, at - from);
+			out.append(String.format("&#%02X%02X%02X", red == 0xFE ? 0xFD : red,
+					mix(rgb[from] >> 8 & 0xFF, rgb[from + 1] >> 8 & 0xFF, at - from),
+					mix(rgb[from] & 0xFF, rgb[from + 1] & 0xFF, at - from)));
+			if (bold) out.append(BOLD);
+			out.append(text.charAt(i));
+		}
+		return out.toString();
+	}
+
+	private static int mix(int from, int to, double part) {
+		return (int) Math.round(from + (to - from) * part);
+	}
+
+	/**
 	 * Parse minimessage formatted String value to color applied Component message.
 	 * @param message string value to apply.
 	 * @return color applied Component message

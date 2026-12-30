@@ -198,7 +198,6 @@ public final class EulaDialog {
 
 	private static void refuse(Player p) {
 		InfoUtils.error(p, "약관과 서버 규칙에 모두 동의해야 이용할 수 있습니다. 로비로 이동합니다.");
-		// Straight to the proxy: utils.ServerTransfer would take a party leader's whole party along.
 		ServerTransfer.transfer(p.getUniqueId(), ServerType.LOBBY.getName()).thenAccept(result -> {
 			if (result == TransferResult.SUCCESS) return;
 			onMain(p, () -> p.kick(ColorUtils.chat("&c약관과 서버 규칙에 모두 동의해야 이용할 수 있습니다.")));

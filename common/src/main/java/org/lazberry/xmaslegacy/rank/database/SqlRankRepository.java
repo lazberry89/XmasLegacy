@@ -68,4 +68,23 @@ public class SqlRankRepository implements RankRepository {
 			}
 		});
 	}
+
+	@Override
+	public CompletableFuture<Map<UUID, String>> loadDisplayNames() {
+		return CompletableFuture.supplyAsync(() -> {
+			Map<UUID, String> names = new HashMap<>();
+			String query = "SELECT uuid, COALESCE(NULLIF(TRIM(alias), ''), name) AS shown FROM users";
+			try (Connection connection = getConnection();
+			     PreparedStatement preparedStatement = connection.prepareStatement(query);
+			     ResultSet resultSet = preparedStatement.executeQuery()) {
+				while (resultSet.next()) {
+					String shown = resultSet.getString("shown");
+					if (shown != null) names.put(UUID.fromString(resultSet.getString("uuid")), shown);
+				}
+			} catch (Exception e) {
+				log.error("Error while loading display names.", e); // the names already known stay
+			}
+			return names;
+		});
+	}
 }

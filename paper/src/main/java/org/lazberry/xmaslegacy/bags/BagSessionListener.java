@@ -1,5 +1,6 @@
 package org.lazberry.xmaslegacy.bags;
 
+import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent;
 import lombok.extern.slf4j.Slf4j;
 import org.bukkit.Bukkit;
 import org.bukkit.event.EventHandler;
@@ -56,6 +57,11 @@ public class BagSessionListener implements Listener {
     /** The other half of the mailbox gate: whichever of bag load / data sync finishes last delivers. */
     @EventHandler
     public void deliverMailboxWhenDataReady(PlayerDataReadyEvent e) {
+        mailbox.tryDeliver(e.getPlayer());
+    }
+
+    @EventHandler
+    public void deliverMailboxWhenRespawned(PlayerPostRespawnEvent e) {
         mailbox.tryDeliver(e.getPlayer());
     }
 

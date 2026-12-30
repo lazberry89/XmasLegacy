@@ -22,7 +22,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 /** A snowstorm over the whole frozen mist now and then: many more of the ash flecks that always drift there, driven by a hard wind. */
 @Task
-@Components.Include(type = ServerType.WILD)
+@Components.Include(type = {ServerType.MAIN, ServerType.WILD})
 public class FrozenStormTask implements Tasks {
 	private static final int EVERY = 2;
 	private static final int SOONEST = 20 * 60 * 10, LATEST = 20 * 60 * 20;
@@ -83,10 +83,13 @@ public class FrozenStormTask implements Tasks {
 	private void blow(Player player) {
 		boolean outside = underSky(player);
 		if (left % HOWL_EVERY == 0) player.playSound(player, Sound.ITEM_ELYTRA_FLYING, SoundCategory.WEATHER, outside ? 0.7f : 0.2f, 0.6f);
-		if (!outside) return;
+		if (outside) flecks(player, wind, strength(left));
+	}
+
+	/** What one run shows one player. */
+	static void flecks(Player player, Vector wind, double strength) {
 		var random = ThreadLocalRandom.current();
 		Location eye = player.getEyeLocation();
-		double strength = strength(left);
 		double light = 0.25 + 0.05 * eye.getBlock().getLightLevel(); // a trail shines by itself, ash does not
 		Color colour = Color.fromRGB((int) ((ASH >> 16) * light), (int) ((ASH >> 8 & 0xFF) * light), (int) ((ASH & 0xFF) * light));
 		for (int i = 0; i < FLECKS * strength; i++) {

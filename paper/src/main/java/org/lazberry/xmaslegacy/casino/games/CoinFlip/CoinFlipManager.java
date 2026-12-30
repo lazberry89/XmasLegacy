@@ -1,5 +1,6 @@
 package org.lazberry.xmaslegacy.casino.games.CoinFlip;
 
+import org.lazberry.xmaslegacy.balance.Balance;
 import java.util.UUID;
 import org.lazberry.xmaslegacy.advancement.Advancements;
 import org.bukkit.Location;
@@ -14,6 +15,7 @@ import org.lazberry.xmaslegacy.casino.Casino;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.ServerType;
+import org.lazberry.xmaslegacy.quest.Quests;
 import org.lazberry.xmaslegacy.utils.InfoUtils;
 
 import java.util.Map;
@@ -119,6 +121,7 @@ public class CoinFlipManager {
                             Advancements.grant(player, "casino_coinflip_streak");
                     } else {
                         streaks.remove(player.getUniqueId());
+                        Quests.progress(player, "casino", "COIN_LOSE", 1);
                         player.playSound(player.getLocation(), org.bukkit.Sound.ENTITY_VILLAGER_NO, 1.0f, 0.8f);
                         InfoUtils.error(player, "아쉽게도 패배하셨습니다...");
                     }
@@ -150,7 +153,7 @@ public class CoinFlipManager {
     public CoinFlip.State result(CoinFlip machine, CoinFlip.State userSelection) {
         if (userSelection == CoinFlip.State.ROLLING) return CoinFlip.State.ROLLING;
 
-        boolean win = ThreadLocalRandom.current().nextDouble() < machine.getChanceUserWin();
+        boolean win = ThreadLocalRandom.current().nextDouble() < Balance.COIN_FLIP_WIN.getAsDouble();
         return win ? userSelection : userSelection.reverse();
     }
 }

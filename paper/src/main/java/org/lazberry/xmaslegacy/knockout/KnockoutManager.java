@@ -5,11 +5,13 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.lazberry.xmaslegacy.party.PartyManager;
+import org.lazberry.xmaslegacy.quest.Quests;
 import org.lazberry.xmaslegacy.settings.Alert;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.ServerType;
 import org.lazberry.xmaslegacy.utils.ColorUtils;
+import org.lazberry.xmaslegacy.user.UserManager;
 import org.lazberry.xmaslegacy.utils.InfoUtils;
 
 import java.util.*;
@@ -20,13 +22,18 @@ import java.util.concurrent.ConcurrentHashMap;
 public class KnockoutManager {
 	private final Map<UUID, KnockoutPlayer> knockoutPlayers = new ConcurrentHashMap<>();
 	private final PartyManager pm;
+	private final UserManager um;
 
 	private int reviveCount = 5;
-	private double reviveHealth = 3.0;
+	private double reviveHealth = 20.0;
+	private static final int REVIVE_WARMTH = 50;
+	private static final long REVIVE_SAFE_MILLIS = 3000;
+	private final Map<UUID, Long> safeUntil = new ConcurrentHashMap<>();
 
 	@Inject
-	public KnockoutManager(PartyManager pm) {
+	public KnockoutManager(PartyManager pm, UserManager um) {
 		this.pm = pm;
+		this.um = um;
 	}
 
 	public Optional<KnockoutPlayer> getKnockoutPlayer(UUID uuid) {
@@ -39,6 +46,15 @@ public class KnockoutManager {
 
 	protected Collection<KnockoutPlayer> getKnockoutPlayers() {
 		return Collections.unmodifiableCollection(knockoutPlayers.values());
+	}
+
+	/** Just revived: nothing hurts them for a moment, or the next blow knocks them out again. */
+	public boolean isSafe(UUID uuid) {
+		Long until = safeUntil.get(uuid);
+		if (until == null) return false;
+		if (System.currentTimeMillis() < until) return true;
+		safeUntil.remove(uuid);
+		return false;
 	}
 
 	public void removeKnockoutPlayer(Player player) {
@@ -61,6 +77,8 @@ public class KnockoutManager {
 		KnockoutPlayer kp = knockoutPlayers.computeIfAbsent(uuid,
 				u -> new KnockoutPlayer(player, reviveCount, reviveHealth));
 		InfoUtils.warn(player, "기절했습니다! &6({}/{})", kp.getReviveCount(), reviveCount);
+		InfoUtils.warn(player, "바로 사망하려면 아무 아이템이나 버리세요. (아이템은 데스박스에 남습니다)");
+		Quests.progress(player, "knockout", "", 1);
 	}
 
 	public void clickProcess(Player helper, Player downed) {
@@ -82,6 +100,10 @@ public class KnockoutManager {
 				}
 				case REVIVED -> {
 					knockoutPlayers.remove(downedUuid);
+					safeUntil.put(downedUuid, System.currentTimeMillis() + REVIVE_SAFE_MILLIS);
+					var user = um.getUser(downedUuid);
+					if (user != null) user.setIcingState(Math.max(user.getIcingState(), REVIVE_WARMTH)); // or the cold knocks them out again
+					Quests.progress(helper, "revive", "", 1);
 					InfoUtils.info(helper, "&6&l" + downed.getName() + "&f&r님을 소생시켰습니다!");
 					InfoUtils.info(downed, "&6&l" + helper.getName() + "&f&r님에 의해 소생되었습니다!");
 				}

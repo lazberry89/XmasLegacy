@@ -9,13 +9,18 @@ import org.lazberry.xmaslegacy.roles.ServerRoles;
 import org.lazberry.xmaslegacy.roles.Role;
 import org.lazberry.xmaslegacy.framework.annotation.ConsumableClass;
 import org.lazberry.xmaslegacy.framework.annotation.Document;
+import org.lazberry.xmaslegacy.prefix.MissionPrefix;
 import org.lazberry.xmaslegacy.prefix.RoleMastery;
 import org.lazberry.xmaslegacy.prefix.ServerPrefix;
 import org.lazberry.xmaslegacy.prefix.Tier;
+import org.lazberry.xmaslegacy.prefix.UnknownPrefix;
 
 import org.lazberry.xmaslegacy.quest.QuestData;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.UUID;
 
@@ -35,10 +40,10 @@ public class User {
 			)
 			.registerTypeAdapter(Role.class, (JsonDeserializer<Role>) (json, typeOfT, context) ->
 					Role.parseRole(json.getAsString(), ServerRoles.USER))
-			.registerTypeAdapter(ServerPrefix.class, (JsonSerializer<ServerPrefix>) (src, typeOfSrc, context) ->
+			.registerTypeHierarchyAdapter(ServerPrefix.class, (JsonSerializer<ServerPrefix>) (src, typeOfSrc, context) ->
 					new JsonPrimitive(src.name())
 			)
-			.registerTypeAdapter(ServerPrefix.class, (JsonDeserializer<ServerPrefix>) (json, typeOfT, context) -> ServerPrefix.parse(json.getAsString(), Tier.VISITOR))
+			.registerTypeAdapter(ServerPrefix.class, (JsonDeserializer<ServerPrefix>) (json, typeOfT, context) -> ServerPrefix.parse(json.getAsString(), new UnknownPrefix(json.getAsString())))
 			.create();
 
     @EqualsAndHashCode.Include
@@ -97,13 +102,45 @@ public class User {
 		return quests;
 	}
 
+	/** Each title once: older jars saved every title they did not know as another VISITOR. */
+	public void setAvailablePrefix(@NotNull List<ServerPrefix> prefixes) {
+		this.availablePrefix = new ArrayList<>(new LinkedHashSet<>(prefixes));
+	}
+
 	public String toJson() {
 		return GSON.toJson(this);
 	}
 
 	public static User fromJson(String json) {
 		if (json == null || json.isEmpty()) return null;
-		return GSON.fromJson(json, User.class);
+		User user = GSON.fromJson(json, User.class);
+		if (user != null && user.availablePrefix != null) user.setAvailablePrefix(user.availablePrefix);
+		return user;
+	}
+
+	/**
+	 * Overwrites this user with an older state of theirs, in place: other code holds this instance.
+	 * Kept: the name and device, one-time gifts already taken, and one-owner titles won since (nobody else can win them).
+	 */
+	public void restore(@NotNull User saved) {
+		synchronized (lock) {
+			String nameNow = name;
+			boolean mobile = isMobile, agreed = eula, rewarded = preregRewarded;
+			List<ServerPrefix> titles = new ArrayList<>(saved.availablePrefix);
+			availablePrefix.stream().filter(t -> t instanceof MissionPrefix m && !m.isReusable()).forEach(titles::add);
+			try {
+				for (Field f : User.class.getDeclaredFields())
+					if (!Modifier.isStatic(f.getModifiers()) && !Modifier.isFinal(f.getModifiers())) f.set(this, f.get(saved));
+			} catch (IllegalAccessException e) {
+				throw new IllegalStateException(e); // our own fields
+			}
+			name = nameNow;
+			isMobile = mobile;
+			isNewUser = false;
+			eula |= agreed;
+			preregRewarded |= rewarded;
+			setAvailablePrefix(titles);
+		}
 	}
 
 	public void addSinPoints(int amount) {

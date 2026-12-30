@@ -69,6 +69,10 @@ public class CoinFlipListener implements Listener {
 			InfoUtils.error(p, "가운데 칸에 카지노 코인을 올려주세요!");
 			return;
 		}
+		if (stake > CoinFlipInterface.MAX_STAKE) {
+			InfoUtils.error(p, "한 번에 최대 &6{}개&f까지만 걸 수 있습니다.", CoinFlipInterface.MAX_STAKE);
+			return;
+		}
 		CoinFlip.State pick = slot == CoinFlipInterface.HEADS_SLOT ? CoinFlip.State.FRONT : CoinFlip.State.BACK;
 		table.takeStakeSlot();
 		Bukkit.getScheduler().runTask(plugin, () -> p.closeInventory(InventoryCloseEvent.Reason.PLUGIN));

@@ -15,6 +15,7 @@ import org.lazberry.xmaslegacy.XmasLegacy;
 import org.lazberry.xmaslegacy.framework.ServerType;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
+import org.lazberry.xmaslegacy.role.general.RoleTool;
 import org.lazberry.xmaslegacy.roles.ServerRoles;
 import org.lazberry.xmaslegacy.user.UserManager;
 import org.lazberry.xmaslegacy.utils.FloodgateUtils;
@@ -28,11 +29,13 @@ import org.lazberry.xmaslegacy.quest.Quests;
 public class RoleSelectionListener implements Listener {
 	private final XmasLegacy plugin;
 	private final UserManager um;
+	private final RoleTool tools;
 
 	@Inject
-	public RoleSelectionListener(XmasLegacy plugin, UserManager um) {
+	public RoleSelectionListener(XmasLegacy plugin, UserManager um, RoleTool tools) {
 		this.plugin = plugin;
 		this.um = um;
+		this.tools = tools;
 	}
 
 	/** Panel art for Java clients; a plain row of icons for Bedrock (no resource pack) or when Oraxen is off. */
@@ -90,6 +93,7 @@ public class RoleSelectionListener implements Listener {
 		}
 		user.setRole(role);
 		Quests.progress(p, "role", role.name(), 1);
+		tools.giveIfMissing(p, role);
 		InventoryHelper.giveItemOrDrop(p, RoleGuideBook.of(role));
 		InfoUtils.info(p, "&6{}&f(이)가 되었어요! 이제 마법책을 눌러 출발하세요.", role.getKor());
 		p.playSound(p, Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);

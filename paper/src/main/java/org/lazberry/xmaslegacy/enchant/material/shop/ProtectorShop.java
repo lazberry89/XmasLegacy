@@ -1,5 +1,6 @@
 package org.lazberry.xmaslegacy.enchant.material.shop;
 
+import org.lazberry.xmaslegacy.balance.Balance;
 import org.lazberry.xmaslegacy.utils.ReadOnlyGui;
 import org.bukkit.Bukkit;
 import org.bukkit.inventory.Inventory;
@@ -12,7 +13,6 @@ import org.lazberry.xmaslegacy.utils.InventoryHelper;
 import org.lazberry.xmaslegacy.utils.ItemBuilder;
 
 public class ProtectorShop implements ReadOnlyGui {
-    private final int[] priceBySlot = {0, 1, 0, 0, 50000, 0, 0, 200000, 0};
     private final Inventory inv;
 
     public ProtectorShop() {
@@ -21,10 +21,6 @@ public class ProtectorShop implements ReadOnlyGui {
         for (int i = 0; i < inv.getSize(); i++) {
             inv.setItem(i, bg);
         }
-
-        this.inv.setItem(1, showItemBuilder(EnchantMaterial.InfoBook(), 1));
-        this.inv.setItem(4, showItemBuilder(EnchantMaterial.DowngradeProtector(), 50_000));
-        this.inv.setItem(7, showItemBuilder(EnchantMaterial.BreakProtector(), 200_000));
     }
 
     public ItemStack showItemBuilder(ItemStack item, int price) {
@@ -35,12 +31,19 @@ public class ProtectorShop implements ReadOnlyGui {
     }
 
     public int getPriceBySlot(int slot) {
-        if (slot > 8 || slot < 0) return 0;
-        return priceBySlot[slot];
+        return switch (slot) {
+            case 1 -> Balance.INFO_BOOK.getAsInt();
+            case 4 -> Balance.DOWNGRADE_PROTECTOR.getAsInt();
+            case 7 -> Balance.BREAK_PROTECTOR.getAsInt();
+            default -> 0;
+        };
     }
 
     @Override
     public @NotNull Inventory getInventory() {
+        inv.setItem(1, showItemBuilder(EnchantMaterial.InfoBook(), getPriceBySlot(1)));
+        inv.setItem(4, showItemBuilder(EnchantMaterial.DowngradeProtector(), getPriceBySlot(4)));
+        inv.setItem(7, showItemBuilder(EnchantMaterial.BreakProtector(), getPriceBySlot(7)));
         return inv;
     }
 }

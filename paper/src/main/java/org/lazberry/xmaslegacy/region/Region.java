@@ -7,7 +7,9 @@ import lombok.Setter;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.block.Block;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.Player;
@@ -18,11 +20,16 @@ import org.lazberry.xmaslegacy.Constants;
 import org.lazberry.xmaslegacy.utils.IDGenerator;
 
 import java.util.EnumSet;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
 @Getter @Setter
 public class Region {
+	private static final Set<Material> HURTS = Set.of(Material.CACTUS, Material.MAGMA_BLOCK, Material.CAMPFIRE, Material.SOUL_CAMPFIRE, Material.POINTED_DRIPSTONE);
+	/** One page of the friend window. */
+	public static final int MAX_FRIENDS = 45;
 	public static final Gson GSON = new GsonBuilder()
 			.registerTypeHierarchyAdapter(World.class, (JsonSerializer<World>) (world, type, context) ->
 					new JsonPrimitive(world != null ? world.getName() : "world"))
@@ -68,6 +75,11 @@ public class Region {
     private transient @Nullable Interaction interaction;
     @Getter(AccessLevel.NONE) @Setter(AccessLevel.NONE)
     private Set<RegionPermission> permissions = RegionPermission.defaults();
+    /** Null in data saved before friends existed. */
+    @Getter(AccessLevel.NONE) @Setter(AccessLevel.NONE)
+    private Set<UUID> friends;
+    @Getter(AccessLevel.NONE) @Setter(AccessLevel.NONE)
+    private Set<RegionPermission> friendPermissions;
     /** Only in data saved before {@link #permissions} existed; cleared once migrated. */
     @Getter(AccessLevel.NONE) @Setter(AccessLevel.NONE)
     private Boolean allowPublicEntry, allowPublicInteraction;
@@ -132,6 +144,45 @@ public class Region {
         setAllowed(permission, !isAllowed(permission));
     }
 
+    /** What friends may do on top of what every visitor may. */
+    private Set<RegionPermission> friendPermissions() {
+        if (friendPermissions == null) friendPermissions = RegionPermission.friendDefaults();
+        return friendPermissions;
+    }
+
+    public boolean isFriendAllowed(@NotNull RegionPermission permission) {
+        return friendPermissions().contains(permission);
+    }
+
+    public void toggleFriend(@NotNull RegionPermission permission) {
+        if (!friendPermissions().remove(permission)) friendPermissions().add(permission);
+    }
+
+    /** In the order they were added. */
+    public @NotNull List<UUID> getFriends() {
+        return friends == null ? List.of() : List.copyOf(friends);
+    }
+
+    public boolean isFriend(@NotNull UUID uuid) {
+        return friends != null && friends.contains(uuid);
+    }
+
+    /** @return false if they are the owner, a friend already, or the list is full. */
+    public boolean addFriend(@NotNull UUID uuid) {
+        if (uuid.equals(owner) || getFriends().size() >= MAX_FRIENDS) return false;
+        if (friends == null) friends = new LinkedHashSet<>();
+        return friends.add(uuid);
+    }
+
+    public boolean removeFriend(@NotNull UUID uuid) {
+        return friends != null && friends.remove(uuid);
+    }
+
+    /** Whether this player may do it here: the owner always, friends by their own settings or the visitors'. */
+    public boolean allows(@NotNull UUID uuid, @NotNull RegionPermission permission) {
+        return owner.equals(uuid) || isAllowed(permission) || isFriend(uuid) && isFriendAllowed(permission);
+    }
+
 	@Contract("_ -> new")
     public @NotNull Location getTrueCenter(@NotNull Chunk chunk) {
         int minX = chunk.getX() << 4;
@@ -142,6 +193,20 @@ public class Region {
         double centerY = chunk.getWorld().getHighestBlockYAt(minX + 8, minZ + 8) + 1.0;
 
         return new Location(chunk.getWorld(), centerX, centerY, centerZ);
+    }
+    /** The column nearest to the middle whose top block can be stood on; the middle itself if there is none, e.g. open water. */
+    public @NotNull Location safeTop(@NotNull Chunk chunk) {
+        Block best = null;
+        int bestDistance = Integer.MAX_VALUE;
+        for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) {
+            int distance = (x - 8) * (x - 8) + (z - 8) * (z - 8);
+            if (distance >= bestDistance) continue;
+            Block top = chunk.getWorld().getHighestBlockAt((chunk.getX() << 4) + x, (chunk.getZ() << 4) + z);
+            if (!top.isSolid() || HURTS.contains(top.getType())) continue;
+            best = top;
+            bestDistance = distance;
+        }
+        return best != null ? best.getLocation().add(0.5, 1, 0.5) : getBlockCenter(chunk).add(0.5, 1, 0.5);
     }
     public Location getBlockCenter(@NotNull Chunk chunk) {
         int minX = chunk.getX() << 4;

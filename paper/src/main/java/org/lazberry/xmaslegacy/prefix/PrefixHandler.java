@@ -8,6 +8,7 @@ import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
 import org.lazberry.xmaslegacy.settings.Alert;
 import org.lazberry.xmaslegacy.utils.ColorUtils;
+import org.lazberry.xmaslegacy.utils.ProxyBukkit;
 
 import java.util.concurrent.CompletableFuture;
 
@@ -43,9 +44,20 @@ public class PrefixHandler {
 		return prefixManager.releaseUniquePrefix(uuid, prefix);
 	}
 
+	/** Hovering a mission title shows how it is earned; hidden conditions too, as /미션칭호 does once somebody owns it. */
+	static Component withCondition(ServerPrefix prefix) {
+		if (!(prefix instanceof MissionPrefix mission)) return prefix.prefix();
+		return prefix.prefix().hoverEvent(ColorUtils.chat("&e획득 조건\n" + MissionPrefixGui.condition(mission, true, false)));
+	}
+
+	public static void announceOwner(Player owner, ServerPrefix prefix) {
+		ProxyBukkit.broadcast(ColorUtils.chat(Alert.XmasLegacy + " &6" + owner.getName() + "&f님이 단 한 명만 가질 수 있는 칭호 ")
+				.append(withCondition(prefix)).append(ColorUtils.chat("&f를 차지했습니다!")));
+	}
+
 	public static void sendAlertEffect(Player target, ServerPrefix prefix) {
 		Component msg = ColorUtils.chat(Alert.XmasLegacy + " &f칭호 ")
-				.append(prefix.prefix())
+				.append(withCondition(prefix))
 				.append(ColorUtils.chat(" &f가 지급되었습니다. &6'/prefix inv'&f로 확인하세요."));
 		target.sendMessage(msg);
 		target.playSound(target, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0f, 1.0f);

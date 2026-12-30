@@ -24,7 +24,7 @@ public final class XmasLegacy extends JavaPlugin {
 	 */
 	@Override
 	public void onLoad() {
-		ServerResetter.movePluginFilesIfPending(this);
+		ServerResetter.moveFilesIfPending(this);
 	}
 
 	@Override

@@ -51,6 +51,12 @@ public class RegionCommand implements CommandExecutor, TabCompleter {
 		}
 		this.commands.put("delete", delete);
 		this.commands.put("삭제", delete);
+		var addFriend = new RegionCommandFriend(rm, true);
+		var removeFriend = new RegionCommandFriend(rm, false);
+		this.commands.put("addfriend", addFriend);
+		this.commands.put("친구추가", addFriend);
+		this.commands.put("removefriend", removeFriend);
+		this.commands.put("친구삭제", removeFriend);
 	}
 
 	@Override
@@ -118,7 +124,7 @@ public class RegionCommand implements CommandExecutor, TabCompleter {
 		if (args.length == 2) {
 			Stream<String> subCommands = Stream.concat(Arrays.stream(RegionPermission.values())
 					.map(perm -> isEnglish ? perm.name().toLowerCase() : koreanKey(perm)),
-					Stream.of(isEnglish ? "delete" : "삭제"));
+					isEnglish ? Stream.of("delete", "addfriend", "removefriend") : Stream.of("삭제", "친구추가", "친구삭제"));
 
 			return subCommands
 					.filter(sub -> sub.toLowerCase().startsWith(args[1].toLowerCase()))
@@ -128,6 +134,8 @@ public class RegionCommand implements CommandExecutor, TabCompleter {
 		// 3. 허용/차단 값 추천
 		if (args.length == 3) {
 			String subCommand = args[1].toLowerCase();
+
+			if (commands.get(subCommand) instanceof RegionCommandFriend) return null; // player names
 
 			// 💡 유저가 혼용해서 쳤을 때를 대비해 한/영 서브커맨드 둘 다 방어벽에 넣어줍니다.
 			if (RegionPermission.parse(subCommand) != null) {

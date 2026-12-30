@@ -7,6 +7,7 @@ import org.lazberry.xmaslegacy.LazberryRegistryFramework.annotation.Listeners;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.ServerType;
+import org.lazberry.xmaslegacy.quest.Quests;
 
 @Listeners
 @Components.Include(type = ServerType.WILD)
@@ -31,7 +32,10 @@ public class BlueprintListener implements Listener {
 		if (name == null) return;
 
 		blueprintManager.getBluePrint(name).ifPresent(blueprint -> {
-			if (blueprintManager.startBuilding(blueprint.getStructureName(), p, () -> {})) item.setAmount(0);
+			if (blueprintManager.startBuilding(blueprint.getStructureName(), p, () -> {})) {
+				item.setAmount(0);
+				Quests.progress(p, "blueprint", name, 1);
+			}
 		});
 	}
 }

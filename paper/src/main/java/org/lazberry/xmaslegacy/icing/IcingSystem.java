@@ -20,28 +20,31 @@ import org.lazberry.xmaslegacy.framework.annotation.Inject;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.ServerType;
 import org.lazberry.xmaslegacy.wild.frozen.FrozenMist;
+import org.lazberry.xmaslegacy.wild.frozen.FrostDragon;
 import org.lazberry.xmaslegacy.wild.frozen.FrozenStormTask;
 
 @Slf4j
 @Task
-@Components.Include(type = ServerType.WILD)
+@Components.Include(type = {ServerType.MAIN, ServerType.WILD})
 public class IcingSystem implements Tasks {
 	private static final int FULL = 100, RECOVERY = 5, LOSS = 1, STORM_LOSS = 2;
 
 	private final @NotNull IcingBossBarManager bar;
 	private final @NotNull UserManager um;
 	private final @NotNull FrozenStormTask storm;
+	private final @NotNull FrostDragon dragons;
     private @Nullable BukkitTask task;
 
 	@Inject
-    public IcingSystem(@NotNull IcingBossBarManager bar, @NotNull UserManager um, @NotNull FrozenStormTask storm) {
+    public IcingSystem(@NotNull IcingBossBarManager bar, @NotNull UserManager um, @NotNull FrozenStormTask storm, @NotNull FrostDragon dragons) {
 		this.bar = bar;
 		this.um = um;
 		this.storm = storm;
+		this.dragons = dragons;
     }
 
 	/**
-	 * This scheduler reduces player's icing state inside the frozen mist and gives it back outside.
+	 * This scheduler reduces player's icing state inside the frozen mist and near the frost dragon, and gives it back outside.
 	 * Built not to be stopped, check if stopped.
 	 * @param plugin Plugin instance.
 	 */
@@ -62,8 +65,8 @@ public class IcingSystem implements Tasks {
                 }
 
                 int amount = user.getIcingState();
-				boolean inMist = FrozenMist.isAt(p.getLocation());
-				int nextAmount = nextState(amount, inMist, storm.hits(p));
+				boolean inMist = FrozenMist.isAt(p.getLocation()) || dragons.chills(p);
+				int nextAmount = nextState(amount, inMist, storm.hits(p) || dragons.storms(p));
 				if (!inMist) {
 					user.setIcingState(nextAmount);
 					if (nextAmount == FULL) bar.removeBar(p);
@@ -93,7 +96,7 @@ public class IcingSystem implements Tasks {
 			player.sendActionBar(ColorUtils.chat(String.format("&4&l[ 빙결수치 경고 : %d%% ]", nextAmount)));
 
 			if (nextAmount == 0) {
-				player.damage(9.0, DamageSource.builder(DamageType.FREEZE).build());
+				player.damage(9.0, DamageSource.builder(FrostCurse.TYPE == null ? DamageType.FREEZE : FrostCurse.TYPE).build());
 				player.getWorld().playSound(player, Sound.BLOCK_BELL_USE, 1.0f, 0.4f);
 			} else {
 				//p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_HURT_FREEZE, 1.0f, 1.0f);

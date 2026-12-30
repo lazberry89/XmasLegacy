@@ -21,6 +21,7 @@ import org.lazberry.xmaslegacy.LazberryRegistryFramework.annotation.Listeners;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.ServerType;
+import org.lazberry.xmaslegacy.quest.Quests;
 import org.lazberry.xmaslegacy.utils.InfoUtils;
 
 import java.util.List;
@@ -69,6 +70,11 @@ public class DeathBoxListener implements Listener {
 
 		dm.getDeathBox(loc).ifPresent(box -> {
 			e.setCancelled(true);
+			if (!box.getUuid().equals(e.getPlayer().getUniqueId())) {
+				InfoUtils.warn(e.getPlayer(), "시체상자는 주인만 열 수 있습니다.");
+				Quests.progress(e.getPlayer(), "grave", "", 1);
+				return;
+			}
 			e.getPlayer().openInventory(box.getInventory());
 		});
 	}

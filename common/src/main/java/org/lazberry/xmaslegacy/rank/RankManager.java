@@ -110,5 +110,10 @@ public class RankManager implements Initiator {
 		});
 	}
 
+	@NonBlocking
+	public CompletableFuture<Map<UUID, String>> loadDisplayNames() {
+		return rankRepository.loadDisplayNames();
+	}
+
 	public record RankData(int rank, UUID uuid, double value) {}
 }

@@ -17,6 +17,7 @@ import org.lazberry.xmaslegacy.plugin.Tasks;
 import org.lazberry.xmaslegacy.user.User;
 import org.lazberry.xmaslegacy.user.UserManager;
 import org.lazberry.xmaslegacy.utils.BoardUtils;
+import org.lazberry.xmaslegacy.utils.ProxyBukkit;
 import org.lazberry.xmaslegacy.utils.ServerUtils;
 import org.lazberry.xmaslegacy.utils.FloodgateUtils;
 import org.lazberry.xmaslegacy.utils.UserHandler;
@@ -33,6 +34,9 @@ import java.util.UUID;
 @Task
 @Components.Exclude(type = ServerType.LOBBY)
 public class UserScoreboard implements Tasks {
+	/** In a party the own board and the party's take turns, this many ticks each. */
+	private static final int TURN = 20 * 7;
+
 	private final @NotNull PartyManager pm;
 	private final @NotNull UserManager um;
 	private @Nullable BukkitTask task;
@@ -72,7 +76,7 @@ public class UserScoreboard implements Tasks {
 			return;
 		}
 		var party = pm.getParty(player.getUniqueId());
-		if (party == null) {
+		if (party == null || Bukkit.getCurrentTick() / TURN % 2 == 0) {
 			BoardUtils.getOrCreate(player, soloTitle(player), b -> {
 				b.setLine(1, ColorUtils.chat(""));
 				b.setLine(2, ColorUtils.chat("&6&l소지금&f " + user.getDollars() + " &6$"));
@@ -100,13 +104,15 @@ public class UserScoreboard implements Tasks {
 				for (UUID member : partyUsers) {
 					if (line > 14) break;
 					Player memberPlayer = Bukkit.getPlayer(member);
-					String nameStr = (memberPlayer != null) ? memberPlayer.getName() : "&k???";
+					var elsewhere = memberPlayer == null ? ProxyBukkit.find(member) : null;
+					String nameStr = memberPlayer != null ? memberPlayer.getName() : elsewhere != null ? elsewhere.name() : "&k???";
 
 					String leaderPrefix = "";
 					if (member.equals(party.getLeader())) leaderPrefix = "&7&l[&6★&7&l]";
 					b.setLine(line++, ColorUtils.chat(leaderPrefix + "&e" + nameStr));
 
 					if (memberPlayer != null && memberPlayer.isOnline()) b.setLine(line++, healthBar(memberPlayer));
+					else if (elsewhere != null) b.setLine(line++, ColorUtils.chat("&7&l[&b" + serverName(elsewhere.server()) + "&7&l]"));
 					else b.setLine(line++, ColorUtils.chat("&7&l[&c오프라인&7&l]"));
 
 					if (line <= 14) b.setLine(line++, ColorUtils.chat(" "));
@@ -116,6 +122,15 @@ public class UserScoreboard implements Tasks {
 				}
 			});
 		}
+	}
+
+	private static @NotNull String serverName(@NotNull String server) {
+		return switch (ServerType.getServerType(server)) {
+			case MAIN -> "메인";
+			case WILD -> "야생";
+			case LOBBY -> "로비";
+			default -> server;
+		};
 	}
 
 	/**

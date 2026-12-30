@@ -63,6 +63,10 @@ public class InventoryHelper {
             mailbox.send(p.getUniqueId(), items);
             return;
         }
+        if (p.isDead()) { // respawning empties the inventory
+            bm.addAll(p, Arrays.asList(clones(items)));
+            return;
+        }
 
         final var remains = p.getInventory().addItem(clones(items));
         var remainItems = remains.values();

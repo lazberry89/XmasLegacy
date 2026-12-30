@@ -10,11 +10,16 @@ import org.jetbrains.annotations.NotNull;
 import java.util.Random;
 import java.util.Set;
 
-/** Ice crystals adrift in the air and icicles rising from the ground, placed once as the frozen mist is made. Packed and blue ice never melt. */
+/** Ice splinters adrift in the air and icicles rising from the ground, placed once as the frozen mist is made. Packed and blue ice never melt. */
 public class FrozenMistIce extends BlockPopulator {
 	private static final Set<Material> GROUND = Set.of(Material.GRASS_BLOCK, Material.DIRT, Material.COARSE_DIRT, Material.STONE, Material.GRAVEL);
 	/** On a slope an icicle reaches down this far; over a steeper drop that part is left out. */
 	private static final int SLOPE = 4;
+
+	/** Loads the shard's classes now. The world keeps this object when the plugin is reloaded, and loading them after that crashed the server. */
+	public FrozenMistIce() {
+		new IceShard(new Random(), 1, 6, 0, 1);
+	}
 
 	@Override
 	public void populate(@NotNull WorldInfo world, @NotNull Random random, int chunkX, int chunkZ, @NotNull LimitedRegion region) {
@@ -23,17 +28,25 @@ public class FrozenMistIce extends BlockPopulator {
 		if (random.nextInt(8) == 0) crystal(world, random, x + random.nextInt(16), z + random.nextInt(16), region);
 	}
 
-	/** Two cones joined at their bases, one point up and one down. */
+	/** One long cracked splinter with a few small ones broken off around it. */
 	private void crystal(WorldInfo world, Random random, int x, int z, LimitedRegion region) {
-		int radius = 3 + random.nextInt(3);
-		int half = radius * 2 + random.nextInt(3);
-		int y = surface(world, x, z, region) + half + 8 + random.nextInt(13);
-		if (y + half >= world.getMaxHeight() || !inMist(x, y, z, region)) return;
-		for (int dx = -radius; dx <= radius; dx++)
-			for (int dz = -radius; dz <= radius; dz++) {
-				int reach = coneHeight(dx, dz, radius, half);
-				for (int dy = -reach; dy <= reach; dy++) ice(random, x + dx, y + dy, z + dz, region);
-			}
+		var shard = new IceShard(random, 2.2 + random.nextDouble(1.6), 30 + random.nextInt(15), random.nextDouble(0.35), 1 + random.nextInt(2));
+		int y = surface(world, x, z, region) + shard.reach() + 6 + random.nextInt(13);
+		if (y + shard.reach() >= world.getMaxHeight() || !inMist(x, y, z, region)) return;
+		place(random, shard, x, y, z, region);
+		for (int i = 2 + random.nextInt(4); i > 0; i--) {
+			double angle = random.nextDouble() * 2 * Math.PI, away = 6 + random.nextInt(4);
+			place(random, new IceShard(random, 1 + random.nextDouble(0.8), 6 + random.nextInt(8), random.nextDouble(0.6), 0),
+					x + (int) Math.round(Math.cos(angle) * away), y + random.nextInt(-12, 9), z + (int) Math.round(Math.sin(angle) * away), region);
+		}
+	}
+
+	private static void place(Random random, IceShard shard, int x, int y, int z, LimitedRegion region) {
+		int reach = shard.reach(), side = Math.min(reach, 16); // a chunk may write no further than 16 blocks beyond itself
+		for (int dx = -side; dx <= side; dx++)
+			for (int dz = -side; dz <= side; dz++)
+				for (int dy = -reach; dy <= reach; dy++)
+					if (shard.has(dx, dy, dz)) ice(random, x + dx, y + dy, z + dz, region);
 	}
 
 	/** One tall icicle with smaller ones at its foot. */

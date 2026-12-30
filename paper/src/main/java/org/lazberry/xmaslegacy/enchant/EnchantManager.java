@@ -20,6 +20,8 @@ import org.jetbrains.annotations.Range;
 import org.lazberry.xmaslegacy.Constants;
 import org.lazberry.xmaslegacy.enchant.listener.xmaslegacy.EnchantBrokenPreventedEvent;
 import org.lazberry.xmaslegacy.enchant.listener.xmaslegacy.EnchantDowngradePreventEvent;
+import org.lazberry.xmaslegacy.enchant.transcend.TranscendOption;
+import org.lazberry.xmaslegacy.enchant.transcend.Transcendence;
 import org.lazberry.xmaslegacy.framework.Initiator;
 import org.lazberry.xmaslegacy.framework.ServerType;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
@@ -61,6 +63,9 @@ public class EnchantManager implements Initiator {
 				|| name.contains("leggings") || name.contains("boots");
 	}
 
+	/** Weapons get 60% of the level's bonus: enchants' own abilities make up the rest of the gap, so 8강 stays a bit ahead of a fully enchanted sword. */
+	static final double WEAPON_BONUS_SCALE = 0.6;
+
 	private double getMaxRatio(int lvl) {
 		if (lvl < 1 || lvl - 1 >= Constants.ENCHANT_MULTIPLIERS.size()) return 0.0;
 		double multiplier = Constants.ENCHANT_MULTIPLIERS.get(lvl - 1);
@@ -71,10 +76,10 @@ public class EnchantManager implements Initiator {
 		double maxRatio = getMaxRatio(lvl);
 
 		String name = type.name();
-		if (name.endsWith("_CHESTPLATE")) return 20.0 * maxRatio;
-		if (name.endsWith("_LEGGINGS")) return 15.0 * maxRatio;
-		if (name.endsWith("_HELMET")) return 9.35 * maxRatio;
-		if (name.endsWith("_BOOTS")) return 9.35 * maxRatio;
+		if (name.endsWith("_CHESTPLATE")) return 30.0 * maxRatio;
+		if (name.endsWith("_LEGGINGS")) return 22.0 * maxRatio;
+		if (name.endsWith("_HELMET")) return 14.0 * maxRatio;
+		if (name.endsWith("_BOOTS")) return 14.0 * maxRatio;
 		return 0.0;
 	}
 
@@ -82,10 +87,10 @@ public class EnchantManager implements Initiator {
 		double maxRatio = getMaxRatio(lvl);
 
 		String name = type.name();
-		if (name.endsWith("_CHESTPLATE")) return 6.5 * maxRatio;
-		if (name.endsWith("_LEGGINGS")) return 5.5 * maxRatio;
-		if (name.endsWith("_HELMET")) return 4.0 * maxRatio;
-		if (name.endsWith("_BOOTS")) return 4.0 * maxRatio;
+		if (name.endsWith("_CHESTPLATE")) return 18.0 * maxRatio;
+		if (name.endsWith("_LEGGINGS")) return 15.0 * maxRatio;
+		if (name.endsWith("_HELMET")) return 11.0 * maxRatio;
+		if (name.endsWith("_BOOTS")) return 11.0 * maxRatio;
 		return 0.0;
 	}
 
@@ -198,6 +203,7 @@ public class EnchantManager implements Initiator {
 		NamespacedKey modifierKey = KeyUtils.get("enchant_" + name.toLowerCase());
 
 		item.editMeta(meta -> {
+			keepDefaultModifiers(meta, type);
 			Double multiplier = Constants.ENCHANT_MULTIPLIERS.get(lvl - 1);
 			if (multiplier == null) multiplier = 1.0;
 
@@ -214,15 +220,16 @@ public class EnchantManager implements Initiator {
 
 				AttributeModifier modifier = new AttributeModifier(
 						modifierKey,
-						(baseDamage * multiplier) - 1,
+						baseDamage * (1 + (multiplier - 1) * WEAPON_BONUS_SCALE) * (1 + Transcendence.total(meta, TranscendOption.DAMAGE) / 100) - 1,
 						AttributeModifier.Operation.ADD_NUMBER,
 						EquipmentSlotGroup.MAINHAND
 				);
 				meta.addAttributeModifier(Attribute.ATTACK_DAMAGE, modifier);
+				setTranscendPercent(meta, Attribute.ATTACK_SPEED, TranscendOption.ATTACK_SPEED, EquipmentSlotGroup.MAINHAND);
 			}
 			else if (name.endsWith("_PICKAXE") || name.endsWith("_SHOVEL")) {
 				meta.removeAttributeModifier(Attribute.MINING_EFFICIENCY);
-				double bonusMiningSpeed = (multiplier - 1.0) * 35.0;
+				double bonusMiningSpeed = (multiplier - 1.0) * 35.0 * (1 + Transcendence.total(meta, TranscendOption.MINING_SPEED) / 100);
 
 				AttributeModifier modifier = new AttributeModifier(
 						modifierKey,
@@ -260,7 +267,7 @@ public class EnchantManager implements Initiator {
 					));
 				}
 
-				double extraHealth = calculateArmorExtraHealth(type, lvl);
+				double extraHealth = calculateArmorExtraHealth(type, lvl) + Transcendence.total(meta, TranscendOption.HEALTH);
 				if (extraHealth > 0) {
 					AttributeModifier healthModifier = new AttributeModifier(
 							modifierKey,
@@ -270,8 +277,42 @@ public class EnchantManager implements Initiator {
 					);
 					meta.addAttributeModifier(Attribute.MAX_HEALTH, healthModifier);
 				}
+				setTranscendPercent(meta, Attribute.MOVEMENT_SPEED, TranscendOption.MOVE_SPEED, slotGroup);
 			}
 		});
+		Transcendence.render(item);
+	}
+
+	/** Replaces only its own modifier: the attribute may have others. */
+	private static void setTranscendPercent(ItemMeta meta, Attribute attribute, TranscendOption option, EquipmentSlotGroup slot) {
+		NamespacedKey modifierKey = KeyUtils.get("transcend_" + option.name().toLowerCase() + "_" + slot);
+		var current = meta.getAttributeModifiers(attribute);
+		if (current != null) for (var modifier : List.copyOf(current))
+			if (modifier.getKey().equals(modifierKey)) meta.removeAttributeModifier(attribute, modifier);
+		double percent = Transcendence.total(meta, option);
+		if (percent > 0) meta.addAttributeModifier(attribute, new AttributeModifier(modifierKey, percent / 100, AttributeModifier.Operation.ADD_SCALAR, slot));
+	}
+
+	/**
+	 * Setting any attribute modifier drops all the item's own, so this puts back those for attributes it has none of:
+	 * a sword's attack speed, netherite's knockback resistance, a pickaxe's attack damage. The ones enhancement sets
+	 * are removed and replaced afterwards.
+	 */
+	private static void keepDefaultModifiers(ItemMeta meta, Material type) {
+		type.getDefaultAttributeModifiers().forEach((attribute, modifier) -> {
+			var current = meta.getAttributeModifiers(attribute);
+			if (current == null || current.isEmpty()) meta.addAttributeModifier(attribute, modifier);
+		});
+	}
+
+	/** Brings enhanced gear made under older numbers (or before keepDefaultModifiers) up to the current stats; a no-op when already current. */
+	public void refreshEnhancedStats(@Nullable ItemStack item) {
+		if (item == null || item.isEmpty() || !isEnchantable(item)) return;
+		Integer lvl = getEnchantLevel(item);
+		if (lvl == null || lvl <= 0) return;
+		ItemStack fresh = item.clone();
+		updateItemBuffs(fresh, lvl);
+		if (!fresh.isSimilar(item)) item.setItemMeta(fresh.getItemMeta());
 	}
 
 	/** Enhanced armor lasts 1.5x, enhanced tools and weapons 1.2x. */

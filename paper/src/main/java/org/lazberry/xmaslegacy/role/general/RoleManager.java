@@ -1,5 +1,6 @@
 package org.lazberry.xmaslegacy.role.general;
 
+import java.util.concurrent.ThreadLocalRandom;
 import lombok.Data;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.ServerType;
@@ -26,6 +27,14 @@ public class RoleManager {
         private double instantMaxGrowthChance = 0.03;
         private int bonusGrowthMin = 1;
         private int bonusGrowthMax = 2;
+
+        /** How many growth steps a newly planted crop skips, out of {@code max}; mostly none. */
+        public int rollBonusGrowth(int max) {
+            var random = ThreadLocalRandom.current();
+            if (random.nextDouble() >= bonusGrowthChance) return 0;
+            if (random.nextDouble() < instantMaxGrowthChance) return max;
+            return Math.min(max, random.nextInt(bonusGrowthMin, bonusGrowthMax + 1));
+        }
     }
 
     @Data

@@ -16,6 +16,9 @@ import org.lazberry.xmaslegacy.utils.ConfigBuilder;
 @Slf4j
 @Components.Include(type = ServerType.MAIN)
 public class MineConfig extends AbstractDataProcessor {
+	// Not "chance": the files out there hold the richer odds of the opening under that name.
+	private static final String CHANCES = "settings.ore-chance.";
+
 	private final MineManager mm;
 
 	@Inject
@@ -35,7 +38,7 @@ public class MineConfig extends AbstractDataProcessor {
 			@Nullable World world = mm.getWorld();
 			var external = mm.getExternalMine();
 			var internal = mm.getInternalMine();
-			String chancePath = path + "chance.";
+			String chancePath = CHANCES;
 
 			var builder = ConfigBuilder.of(getConfig());
 
@@ -45,7 +48,8 @@ public class MineConfig extends AbstractDataProcessor {
 				builder.set(path + "world", world.getName());
 			}
 
-			builder.set(path + "locations.external.loc1", external == null ? null : external.loc1())
+			builder.set(path + "chance", null)
+					.set(path + "locations.external.loc1", external == null ? null : external.loc1())
 					.set(path + "locations.external.loc2", external == null ? null : external.loc2())
 					.set(path + "locations.internal.loc1", internal == null ? null : internal.loc1())
 					.set(path + "locations.internal.loc2", internal == null ? null : internal.loc2())
@@ -84,7 +88,7 @@ public class MineConfig extends AbstractDataProcessor {
 				mm.forceExternal(new MineField(externalLoc1, externalLoc2));
 			}
 
-			String chancePath = path + "chance.";
+			String chancePath = CHANCES;
 			mm.setChanceOfEmerald(builder.getValue(chancePath + "emerald", mm.getChanceOfEmerald()));
 			mm.setChanceOfDiamond(builder.getValue(chancePath + "diamond", mm.getChanceOfDiamond()));
 			mm.setChanceOfLazuli(builder.getValue(chancePath + "lapis", mm.getChanceOfLazuli()));

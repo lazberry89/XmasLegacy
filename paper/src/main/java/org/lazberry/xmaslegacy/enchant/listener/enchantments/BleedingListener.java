@@ -62,11 +62,11 @@ public class BleedingListener implements Listener {
 	}
 
 	/**
-	 * Bleed ticks keep their own value: weapon abilities (FlameWeaver, SonicHunter), armor upgrades and
+	 * Bleed ticks keep their own value: armor upgrades and
 	 * Magic Protection scale hits earlier, and no protection enchantment (vanilla's MAGIC modifier) cuts them.
 	 */
 	@SuppressWarnings("deprecation") // DamageModifier is the only way to drop vanilla's enchantment protection
-	@EventHandler(priority = EventPriority.HIGHEST)
+	@EventHandler(priority = EventPriority.HIGH) // before KnockoutListener asks whether it kills
 	public void keepTickDamage(EntityDamageEvent e) {
 		double dealing = bleedingManager.dealing();
 		if (dealing < 0 || e.getCause() != EntityDamageEvent.DamageCause.MAGIC) return;

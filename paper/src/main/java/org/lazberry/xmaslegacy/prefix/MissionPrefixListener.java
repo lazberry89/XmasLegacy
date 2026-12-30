@@ -3,6 +3,7 @@ package org.lazberry.xmaslegacy.prefix;
 import lombok.extern.slf4j.Slf4j;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.Sound;
 import org.bukkit.Statistic;
 import org.bukkit.damage.DamageType;
 import org.bukkit.entity.Player;
@@ -11,7 +12,9 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.inventory.InventoryClickEvent;
 import org.jetbrains.annotations.NotNull;
+import org.lazberry.xmaslegacy.icing.FrostCurse;
 import org.lazberry.xmaslegacy.LazberryRegistryFramework.annotation.Listeners;
 import org.lazberry.xmaslegacy.XmasLegacy;
 import org.lazberry.xmaslegacy.api.ServerApiManager;
@@ -20,10 +23,7 @@ import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
 import org.lazberry.xmaslegacy.join.PlayerDataReadyEvent;
 import org.lazberry.xmaslegacy.user.UserManager;
-import org.lazberry.xmaslegacy.utils.ColorUtils;
 import org.lazberry.xmaslegacy.utils.Perms;
-import org.lazberry.xmaslegacy.utils.ProxyBukkit;
-import org.lazberry.xmaslegacy.settings.Alert;
 
 import java.util.EnumSet;
 import java.util.Set;
@@ -31,7 +31,8 @@ import java.util.Set;
 /**
  * Grants the mission titles whose condition {@code /미션칭호} shows: first joiner, digging 1000 dirt, sand and gravel,
  * and the hidden freeze death. One-owner titles go through {@link PrefixHandler#grant}, which lets only one player
- * win across the network. The 10-million title is {@link MissionPrefixTask}; the VIP titles come with web purchases.
+ * win across the network. The 10-million title is {@link MissionPrefixTask}; the VIP titles come with web purchases;
+ * titles with a trigger are counted by {@link MissionPrefixTracker}.
  */
 @Slf4j
 @Listeners
@@ -83,6 +84,15 @@ public class MissionPrefixListener implements Listener {
 		if (prefixes.add(p, MissionPrefix.DIRT_SAND_GRAVEL)) PrefixHandler.sendAlertEffect(p, MissionPrefix.DIRT_SAND_GRAVEL);
 	}
 
+	@EventHandler
+	public void turnPage(InventoryClickEvent e) {
+		if (!(e.getView().getTopInventory().getHolder() instanceof MissionPrefixGui gui)) return;
+		int by = e.getRawSlot() == PrefixInterface.PREV ? -1 : e.getRawSlot() == PrefixInterface.NEXT ? 1 : 0;
+		if (by == 0) return;
+		Player p = (Player) e.getWhoClicked();
+		p.playSound(p, gui.turn(by) ? Sound.ENTITY_ARROW_HIT_PLAYER : Sound.BLOCK_NOTE_BLOCK_BASS, 1.0f, 1.0f);
+	}
+
 	private static int dug(Player p) {
 		int sum = 0;
 		for (Material m : DIG) sum += p.getStatistic(Statistic.MINE_BLOCK, m);
@@ -91,7 +101,8 @@ public class MissionPrefixListener implements Listener {
 
 	@EventHandler(priority = EventPriority.MONITOR)
 	public void frozeToDeath(PlayerDeathEvent e) {
-		if (frozeTaken || e.getDamageSource().getDamageType() != DamageType.FREEZE) return;
+		var type = e.getDamageSource().getDamageType();
+		if (frozeTaken || type != DamageType.FREEZE && type != FrostCurse.TYPE) return;
 		Player p = e.getPlayer();
 		if (!isStaff(p)) grantUnique(p, MissionPrefix.FROZE_TO_DEATH, true);
 	}
@@ -102,9 +113,7 @@ public class MissionPrefixListener implements Listener {
 		PrefixHandler.grant(p, prefix).thenAccept(won -> {
 			if (prefix == MissionPrefix.FIRST_JOINER) firstJoinerTaken = true;
 			if (prefix == MissionPrefix.FROZE_TO_DEATH) frozeTaken = true;
-			if (won && announce)
-				ProxyBukkit.broadcast(ColorUtils.chat(Alert.XmasLegacy + " &6" + p.getName() + "&f님이 단 한 명만 가질 수 있는 칭호 ")
-						.append(prefix.prefix()).append(ColorUtils.chat("&f를 차지했습니다!")));
+			if (won && announce) PrefixHandler.announceOwner(p, prefix);
 		}).exceptionally(ex -> {
 			log.error("Failed to grant mission title {} to {}.", prefix, p.getName(), ex);
 			return null;

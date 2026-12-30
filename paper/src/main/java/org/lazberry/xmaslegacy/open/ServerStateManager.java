@@ -111,7 +111,10 @@ public class ServerStateManager extends JedisPubSub implements Initiator, Listen
 					Bukkit.broadcast(ColorUtils.chat("&a&l서버가 오픈되었습니다! &f크리아에 오신 것을 환영합니다."));
 				}
 				case ServerState.MSG_CLOSE -> applyWhitelist(false);
-				case ServerState.MSG_RESET -> kickAndStop();
+				case ServerState.MSG_RESET -> kickAndStop("서버 초기화가");
+				case ServerState.MSG_LAND_RESET -> {
+					if (!isMain) kickAndStop("야생 땅 초기화가");
+				}
 				default -> {}
 			}
 		});
@@ -168,11 +171,11 @@ public class ServerStateManager extends JedisPubSub implements Initiator, Listen
 	}
 
 	/** Step one of the server reset: everyone out, then stop; the wipe runs on the next start (ServerResetter). */
-	private void kickAndStop() {
+	private void kickAndStop(String what) {
 		Bukkit.setWhitelist(true);
 		for (Player p : Bukkit.getOnlinePlayers())
-			p.kick(ColorUtils.chat("&c서버 초기화가 진행 중입니다.\n&7잠시 후 다시 접속해 주세요."));
-		log.warn("[ServerReset] Everyone was kicked. Stopping in 5 seconds; the data is wiped when this server starts again.");
+			p.kick(ColorUtils.chat("&c" + what + " 진행 중입니다.\n&7잠시 후 다시 접속해 주세요."));
+		log.warn("[ServerReset] Everyone was kicked. Stopping in 5 seconds; the reset runs when this server starts again.");
 		Bukkit.getScheduler().runTaskLater(plugin, Bukkit::shutdown, SHUTDOWN_AFTER_KICK_TICKS);
 	}
 }

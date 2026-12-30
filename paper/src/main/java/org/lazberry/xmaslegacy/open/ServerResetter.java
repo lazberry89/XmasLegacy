@@ -10,6 +10,7 @@ import org.jetbrains.annotations.NotNull;
 import org.lazberry.xmaslegacy.XmasLegacy;
 import org.lazberry.xmaslegacy.framework.ServerType;
 import org.lazberry.xmaslegacy.utils.ServerUtils;
+import org.lazberry.xmaslegacy.wild.WildWorlds;
 import redis.clients.jedis.DefaultJedisClientConfig;
 import redis.clients.jedis.RedisClient;
 import redis.clients.jedis.params.ScanParams;
@@ -30,23 +31,27 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 /**
  * Step two of the server reset ({@link ServerResetCommand}): runs first thing in onEnable, before any manager has
- * loaded data, when this server's folder holds {@link #MARKER}. Everything removed is moved or written to
+ * loaded data, when this server's folder holds {@link #MARKER}. Wild's land goes earlier, in onLoad, and grows back
+ * from the same seed. Everything removed is moved or written to
  * backups/server-reset-(time)/(server) first. Main also wipes the shared DB and Redis, and lobby's player files
  * (lobby runs an older build without this). A failed step leaves the marker, so the next start tries again.
  */
 @Slf4j
 public final class ServerResetter {
 	static final String MARKER = "server_reset.pending";
+	/** In wild's folder: only its land is made again, the users keep everything else. */
+	static final String LAND_MARKER = "land_reset.pending";
 
 	/** Player data. Kept on purpose: products, product_orders, donate (payments), catalog_sample, vote_reward, notices. */
 	private static final List<String> USER_TABLES = List.of("users", "bags", "bag_mailbox", "user_catalog",
-			"unique_prefix", "Advancements", "Players", "Teams", "Unredeemed", "alias_requests", "inquiry_logs", "vote");
+			"unique_prefix", "Advancements", "Players", "Teams", "Unredeemed", "alias_requests", "inquiry_logs", "vote", "player_snapshots");
 	private static final String HUSKSYNC_SCHEMA = "HuskSync";
 	private static final List<String> HUSKSYNC_TABLES = List.of("husksync_user_data", "husksync_users",
 			"husksync_map_data", "husksync_map_ids", "COSMETICDATABASE");
@@ -58,11 +63,18 @@ public final class ServerResetter {
 			"AdvancedPortals/playerData", "UltraCosmetics/data");
 	/** Voice chat accounts and Discord links. */
 	private static final List<String> PLUGIN_PLAYER_FILES = List.of("SimpleVoice-Geyser/accounts.json", "DiscordSRV/accounts.aof");
-	/** In XmasLegacy's folder: player regions, death boxes, an old bag dump. Recreated empty on load. */
-	private static final List<String> OWN_PLAYER_FILES = List.of("regions.yml", "death_box.yml", "bags.yml");
+	/** In XmasLegacy's folder, about places in the land: player regions, death boxes, unfinished buildings. Recreated empty on load. */
+	private static final List<String> LAND_FILES = List.of("regions.yml", "death_box.yml", "build_task.yml");
+	private static final String OLD_BAGS = "bags.yml";
+	private static final String COIN_SALES = "casino_sales.yml"; // money owed to players
+	/** Of wild's land: level.dat holds the seed, game rules and spawn; uid.dat is the world id other plugins know. */
+	private static final Set<String> LAND_KEPT = Set.of("level.dat", "level.dat_old", "uid.dat", "paper-world.yml", "datapacks");
+	private static final String LAND_BORDER = "world_border.dat";
+	private static final String NETHER = "world_nether", END = "world_the_end"; // of wild, reached from its land
 
 	/** One backup folder per reset, shared by the onLoad and onEnable steps. */
 	private static File backup;
+	private static boolean landMoved;
 
 	private ServerResetter() {}
 
@@ -79,14 +91,44 @@ public final class ServerResetter {
 	/**
 	 * From onLoad, before any plugin is enabled: other plugins' player files go before those plugins read them,
 	 * or they would write what they hold back when they stop. runIfPending repeats it if this fails.
+	 * Wild's land goes here too: Multiverse opens it before our onEnable.
 	 */
-	public static void movePluginFilesIfPending(@NotNull JavaPlugin plugin) {
+	public static void moveFilesIfPending(@NotNull XmasLegacy plugin) {
+		resetLandIfPending(plugin);
 		if (!new File(plugin.getDataFolder(), MARKER).exists()) return;
 		try {
 			movePluginPlayerFiles(new File(serverDir(plugin), "plugins"), new File(backup(plugin), "plugins"));
 		} catch (IOException e) {
 			log.error("[ServerReset] Could not move the plugin player files early; retrying on enable.", e);
 		}
+		if (ServerUtils.getServerType(plugin) != ServerType.WILD) return;
+		try {
+			moveLands(serverDir(plugin), backup(plugin));
+			landMoved = true;
+			log.warn("[ServerReset] Moved the land, the Nether and the End of {} away; they are made again.", WildWorlds.WILDERNESS);
+		} catch (IOException e) {
+			log.error("[ServerReset] Could not move the land of {}.", WildWorlds.WILDERNESS, e);
+		}
+	}
+
+	private static void resetLandIfPending(XmasLegacy plugin) {
+		File marker = new File(plugin.getDataFolder(), LAND_MARKER);
+		if (!marker.exists() || ServerUtils.getServerType(plugin) != ServerType.WILD) return;
+		try {
+			resetLand(serverDir(plugin), plugin.getDataFolder(), backup(plugin));
+			Files.move(marker.toPath(), new File(plugin.getDataFolder(), LAND_MARKER + ".done").toPath(), StandardCopyOption.REPLACE_EXISTING);
+			log.warn("[ServerReset] The land of {} is made again from the same seed. Backup: {}", WildWorlds.WILDERNESS, backup(plugin));
+		} catch (IOException e) {
+			log.error("[ServerReset] Could not reset the land of {}; it is tried again on the next start.", WildWorlds.WILDERNESS, e);
+		}
+	}
+
+	/** The new land gets a new id: users keep their data here, and what it says about places in the old land (WildernessReturn) no longer fits. */
+	static void resetLand(File serverDir, File dataFolder, File backup) throws IOException {
+		File world = new File(serverDir, WildWorlds.WILDERNESS), to = new File(backup, "worlds/" + WildWorlds.WILDERNESS);
+		moveLands(serverDir, backup);
+		move(new File(world, "uid.dat"), new File(to, "uid.dat"));
+		for (String name : LAND_FILES) move(new File(dataFolder, name), new File(backup, "XmasLegacy/" + name));
 	}
 
 	/** ~/XmasLegacy: the folder holding main, wild, lobby and velocity. */
@@ -102,10 +144,14 @@ public final class ServerResetter {
 		File backup = backup(plugin);
 		log.warn("[ServerReset] Wiping the user data of {}. Backup: {}", type.getName(), backup);
 		try {
+			// The land is open by now, so it can only go on the next start: keep the marker.
+			if (type == ServerType.WILD && !landMoved) throw new IOException("the land was not moved in onLoad");
 			File serverDir = serverDir(plugin);
 			for (World w : Bukkit.getWorlds()) moveWorldPlayerFiles(w.getWorldFolder(), new File(backup, "worlds/" + w.getName()));
 			movePluginPlayerFiles(new File(serverDir, "plugins"), new File(backup, "plugins"));
-			for (String name : OWN_PLAYER_FILES) move(new File(plugin.getDataFolder(), name), new File(backup, "XmasLegacy/" + name));
+			for (String name : LAND_FILES) move(new File(plugin.getDataFolder(), name), new File(backup, "XmasLegacy/" + name));
+			move(new File(plugin.getDataFolder(), OLD_BAGS), new File(backup, "XmasLegacy/" + OLD_BAGS));
+			move(new File(plugin.getDataFolder(), COIN_SALES), new File(backup, "XmasLegacy/" + COIN_SALES));
 			wipeOpsAndWhitelist(serverDir, backup);
 			wipeLuckPerms(serverDir, backup);
 
@@ -126,6 +172,27 @@ public final class ServerResetter {
 	}
 
 	// ---- files ----
+
+	/** The End goes whole: its level.dat remembers that the dragon is dead. */
+	private static void moveLands(File serverDir, File backup) throws IOException {
+		for (String world : List.of(WildWorlds.WILDERNESS, NETHER)) moveLand(new File(serverDir, world), new File(backup, "worlds/" + world));
+		move(new File(serverDir, END), new File(backup, "worlds/" + END));
+	}
+
+	/** Leaves only what makes the same land again: {@link #LAND_KEPT} and the world border. */
+	static void moveLand(File world, File to) throws IOException {
+		File[] children = world.listFiles();
+		if (children == null) return;
+		for (File child : children) {
+			if (LAND_KEPT.contains(child.getName())) continue;
+			if (!child.getName().equals("data")) {
+				move(child, new File(to, child.getName()));
+				continue;
+			}
+			File[] data = child.listFiles(f -> !f.getName().equals(LAND_BORDER));
+			if (data != null) for (File f : data) move(f, new File(to, "data/" + f.getName()));
+		}
+	}
 
 	private static void moveWorldPlayerFiles(File worldFolder, File to) throws IOException {
 		for (String dir : WORLD_PLAYER_DIRS) moveContents(new File(worldFolder, dir), new File(to, dir));

@@ -1,5 +1,7 @@
 package org.lazberry.xmaslegacy.role.selection;
 
+import org.lazberry.xmaslegacy.balance.Balance;
+import org.lazberry.xmaslegacy.role.passive.listeners.HunterPassiveListener.Bounty;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
@@ -125,10 +127,15 @@ public final class RoleGuideBook {
 					&b■ 입질 알림
 					&8물고기가 미끼를 물면
 					&8소리와 함께 찌가 빛납니다.
+					&8남들보다 빨리 물립니다.
 
 					&b■ 즉석 구이
 					&8대구·연어가 확률적으로
 					&8구워진 채로 낚입니다.
+
+					&b■ 두 마리 낚기
+					&8가끔 생선이 한 번에
+					&8두 마리 낚입니다.
 					""", """
 					&0&l[ 어부 능력 ]
 
@@ -166,17 +173,19 @@ public final class RoleGuideBook {
 					""", """
 					&0&l[ 현상금 표 ]
 
-					&8일반 몬스터: &750~150원
+					&8일반 몬스터: &7{COMMON}원
 					&8엔더맨·마녀·가스트:
-					&7  200~500원
+					&7  {UNCOMMON}원
 					&8블레이즈·위더 스켈레톤·
-					&8파괴수: &7500~1,200원
-					&8워든: &75,000~15,000원
+					&8파괴수: &7{STRONG}원
+					&8워든: &7{WARDEN}원
 					&8엔더드래곤·위더:
-					&7  10,000~30,000원
+					&7  {BOSS}원
 
 					&c※ 스포너 몬스터는 제외
-					""", COMMON};
+					&c※ 보상은 {SECONDS}초에 한 번
+					""".replace("{SECONDS}", String.valueOf(Balance.BOUNTY_SECONDS.getAsInt())).replace("{COMMON}", Bounty.COMMON.moneyText()).replace("{UNCOMMON}", Bounty.UNCOMMON.moneyText())
+					.replace("{STRONG}", Bounty.STRONG.moneyText()).replace("{WARDEN}", Bounty.WARDEN.moneyText()).replace("{BOSS}", Bounty.BOSS.moneyText()), COMMON};
 			case BLACKSMITH -> new String[]{"""
 					&0&l[ &8대장장이&0&l ]
 

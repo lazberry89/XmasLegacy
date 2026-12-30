@@ -14,6 +14,7 @@ import org.lazberry.xmaslegacy.prefix.RoleMastery;
 import org.lazberry.xmaslegacy.quest.QuestData;
 import org.lazberry.xmaslegacy.prefix.ServerPrefix;
 import org.lazberry.xmaslegacy.prefix.Tier;
+import org.lazberry.xmaslegacy.prefix.UnknownPrefix;
 import org.lazberry.xmaslegacy.user.User;
 
 import java.sql.*;
@@ -198,15 +199,14 @@ public class SqlUserRepository extends DatabaseProcessor implements UserReposito
 								prefixJson,
 								new com.google.gson.reflect.TypeToken<List<ServerPrefix>>(){}.getType()
 						);
-						loadedUser.getAvailablePrefix().clear();
-						loadedUser.getAvailablePrefix().addAll(prefixes);
+						loadedUser.setAvailablePrefix(prefixes);
 					} catch (Exception e) {
 						log.warn("Failed to parse availablePrefix for user {}: {}", uuid, e.getMessage());
 					}
 				}
 				String equipName = getStringSafe(rs, "equipPrefix", null);
 				if (equipName != null && !equipName.isEmpty()) {
-					ServerPrefix equip = ServerPrefix.parse(equipName, Tier.VISITOR);
+					ServerPrefix equip = ServerPrefix.parse(equipName, new UnknownPrefix(equipName));
 					loadedUser.setEquipPrefix(equip);
 				} else {
 					loadedUser.setEquipPrefix(null);

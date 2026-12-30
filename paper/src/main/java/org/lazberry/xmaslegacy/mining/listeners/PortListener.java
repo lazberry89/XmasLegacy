@@ -1,5 +1,6 @@
 package org.lazberry.xmaslegacy.mining.listeners;
 
+import org.lazberry.xmaslegacy.balance.Balance;
 import org.lazberry.xmaslegacy.utils.Perms;
 
 import org.bukkit.Bukkit;
@@ -43,9 +44,15 @@ import org.lazberry.xmaslegacy.utils.InfoUtils;
 import org.lazberry.xmaslegacy.utils.OptionalUtils;
 import org.lazberry.xmaslegacy.utils.UserHandler;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
 @Listeners
 @Components.Include(type = ServerType.MAIN)
 public class PortListener implements Listener {
+    private final Map<UUID, Integer> lastMined = new HashMap<>();
+
     private final SpawnRepository sr;
     private final MineManager mm;
     private final UserManager um;
@@ -84,9 +91,14 @@ public class PortListener implements Listener {
             return;
         }
         if (mm.isBreakable(broken.getType()) && mm.isInsideInternalField(brokenLocation)) {
-            Location loc = broken.getLocation();
-            Bukkit.getScheduler().runTask(plugin, () ->
-                loc.getBlock().setType(mm.randomOreByChance()));
+            int now = Bukkit.getCurrentTick();
+            Integer last = lastMined.get(player.getUniqueId());
+            if (last != null && now - last < Balance.MINE_TICKS_PER_BLOCK.getAsInt()) {
+                e.setCancelled(true);
+                return;
+            }
+            lastMined.put(player.getUniqueId(), now);
+            Bukkit.getScheduler().runTask(plugin, () -> broken.setType(mm.randomOreByChance()));
 
             OptionalUtils.ifNotNullOrElse(um.getUser(player.getUniqueId()),
                     u -> em.addExp(player, 1), () -> {

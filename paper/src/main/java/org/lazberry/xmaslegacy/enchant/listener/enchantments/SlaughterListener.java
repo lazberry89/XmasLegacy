@@ -1,14 +1,18 @@
 package org.lazberry.xmaslegacy.enchant.listener.enchantments;
 
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
 import net.kyori.adventure.key.Key;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
+import org.bukkit.damage.DamageType;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.ComplexEntityPart;
 import org.bukkit.entity.Entity;
@@ -20,6 +24,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityRegainHealthEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -46,6 +51,9 @@ public class SlaughterListener implements Listener {
 	private static final Enchantment SLAUGHTER = RegistryAccess.registryAccess()
 			.getRegistry(RegistryKey.ENCHANTMENT)
 			.get(Key.key("xmaslegacy", "slaughter"));
+	public static final DamageType SLAUGHTERED = RegistryAccess.registryAccess()
+			.getRegistry(RegistryKey.DAMAGE_TYPE)
+			.get(Key.key("xmaslegacy", "slaughter"));
 	private static final int COOLDOWN_TICKS = 30 * 20;
 	private static final long NO_HEAL_MS = 5_000;
 	private static final PotionEffect SLOW = new PotionEffect(PotionEffectType.SLOWNESS, 60, 0);
@@ -63,6 +71,33 @@ public class SlaughterListener implements Listener {
 	public SlaughterListener(XmasLegacy plugin, BleedingManager bleedingManager) {
 		this.plugin = plugin;
 		this.bleedingManager = bleedingManager;
+	}
+
+	/** Before the hit's damage source is made. Checked on every hit, so any axe gets it however it was enchanted. */
+	@EventHandler(ignoreCancelled = true)
+	public void markAxe(PrePlayerAttackEntityEvent e) {
+		markDamageType(e.getPlayer().getInventory().getItemInMainHand());
+	}
+
+	/** Makes a Slaughter weapon deal the slaughter damage type, and one that lost the enchantment its own again. */
+	@SuppressWarnings("UnstableApiUsage")
+	public static void markDamageType(ItemStack weapon) {
+		if (SLAUGHTER == null || SLAUGHTERED == null || weapon.isEmpty()) return; // null: XmasEnchants is not installed
+		boolean slaughters = weapon.getEnchantmentLevel(SLAUGHTER) > 0;
+		if (slaughters == SLAUGHTERED.equals(weapon.getData(DataComponentTypes.DAMAGE_TYPE))) return;
+		if (slaughters) weapon.setData(DataComponentTypes.DAMAGE_TYPE, SLAUGHTERED);
+		else weapon.resetData(DataComponentTypes.DAMAGE_TYPE);
+	}
+
+	@EventHandler(ignoreCancelled = true)
+	public void slaughteredMessage(PlayerDeathEvent e) {
+		if (SLAUGHTERED == null || !SLAUGHTERED.equals(e.getDamageSource().getDamageType())) return;
+		if (e.deathMessage() == null) return; // hidden by something else
+		Entity killer = e.getDamageSource().getCausingEntity();
+		e.deathMessage(Component.textOfChildren(
+				e.getPlayer().teamDisplayName(), Component.text("님이 "),
+				killer == null ? Component.empty() : Component.textOfChildren(killer.teamDisplayName(), Component.text("에게 ")),
+				Component.text("도륙당했습니다.")));
 	}
 
 	@EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

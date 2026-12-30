@@ -29,6 +29,7 @@ import org.lazberry.xmaslegacy.framework.Initiator;
 import org.lazberry.xmaslegacy.framework.ServerType;
 import org.lazberry.xmaslegacy.utils.ColorUtils;
 import org.lazberry.xmaslegacy.utils.ItemBuilder;
+import org.lazberry.xmaslegacy.wild.frozen.FrozenHeart;
 
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -230,6 +231,17 @@ public class XmasLegacyAdvancements implements Initiator {
 
 		builder.register("catalog_all", ItemBuilder.of(plugin, Material.KNOWLEDGE_BOOK).setGlint(true).build(), "엘리안을 위하여", AdvancementFrameType.CHALLENGE,
 				4, 6, catalogFirst, "농사·낚시·광물·사냥 도감을", "모두 완성하세요.");
+
+
+		// --- ❄ [보스: 첫 인사에서 아래로 (Y = 11~12)] ---
+		var frozenSummon = builder.register("frozen_summon", FrozenHeart.heart(1), "저주받은 자연", AdvancementFrameType.GOAL,
+				2, 11, talkToNpcBase, "얼어붙은 심장을 안개 낀 땅에 던져", "프로즌을 깨우세요.");
+
+		builder.register("frozen_kill", ItemBuilder.of(plugin, Material.BLUE_ICE).setGlint(true).build(), "녹아내린 저주", AdvancementFrameType.CHALLENGE,
+				3, 11, frozenSummon, "프로즌을 쓰러뜨리세요.", "안개 속의 저주가 잠시 멎습니다.");
+
+		builder.register("frost_dragon_kill", Material.DRAGON_HEAD, "겨울의 끝", AdvancementFrameType.CHALLENGE,
+				2, 12, talkToNpcBase, "엔드의 서리 드래곤을 쓰러뜨리세요.", "남은 것은 조용히 내리는 눈뿐입니다.");
 
 		builder.buildAndRegister(globalTab, root);
 		globalTab.automaticallyShowToPlayers().automaticallyGrantRootAdvancement();

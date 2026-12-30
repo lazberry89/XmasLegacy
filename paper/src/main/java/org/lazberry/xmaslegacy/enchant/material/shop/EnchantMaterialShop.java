@@ -1,5 +1,6 @@
 package org.lazberry.xmaslegacy.enchant.material.shop;
 
+import org.lazberry.xmaslegacy.balance.Balance;
 import org.lazberry.xmaslegacy.utils.ReadOnlyGui;
 import org.bukkit.Bukkit;
 import org.bukkit.inventory.Inventory;
@@ -17,22 +18,32 @@ import java.util.List;
 public class EnchantMaterialShop implements ReadOnlyGui {
     private final List<ItemStack> showItems = new ArrayList<>();
     private final Inventory inv;
+    private final XmasLegacy plugin;
     private int currentSlot;
 
-    private record ShopPlan(int amount, int discountPercent) {
-        public int originalPrice() { return amount * 100; }
-        public int finalPrice() { return originalPrice() * (100 - discountPercent) / 100; }
+    private record ShopPlan(int amount, Balance.Num discount) {
+        public int discountPercent() { return Math.min(100, discount.getAsInt()); }
+        public int originalPrice() { return amount * Balance.PRISM.getAsInt(); }
+        public int finalPrice() { return (int) ((long) originalPrice() * (100 - discountPercent()) / 100); }
     }
 
     private static final List<ShopPlan> PLANS = List.of(
-            new ShopPlan(1, 0),
-            new ShopPlan(5, 5),
-            new ShopPlan(10, 10),
-            new ShopPlan(25, 15),
-            new ShopPlan(50, 20),
-            new ShopPlan(75, 25),
-            new ShopPlan(99, 30)
+            plan(1, 0),
+            plan(5, 5),
+            plan(10, 10),
+            plan(25, 15),
+            plan(50, 20),
+            plan(75, 25),
+            plan(99, 30)
     );
+
+    private static ShopPlan plan(int amount, int discountPercent) {
+        return new ShopPlan(amount, Balance.of("enchant-shop.prism.discount-percent." + amount, discountPercent));
+    }
+
+    public static List<Balance.Num> discounts() {
+        return PLANS.stream().map(ShopPlan::discount).toList();
+    }
 
     public int getAmountBySlot(int slot) {
         var value = PLANS.get(slot - 2);
@@ -51,9 +62,7 @@ public class EnchantMaterialShop implements ReadOnlyGui {
         this.inv = Bukkit.createInventory(this, 9, ColorUtils.chat("&c&l강화재료 상점"));
         this.inv.setItem(0, showItems.getFirst());
         this.inv.setItem(1, InventoryHelper.background());
-        for (int i = 0; i < PLANS.size(); i++) {
-            this.inv.setItem(i + 2, makePrismPlanItem(EnchantMaterial.PrismFractal(), PLANS.get(i), plugin));
-        }
+        this.plugin = plugin;
     }
 
     private ItemStack makePrismPlanItem(ItemStack baseItem, ShopPlan plan, XmasLegacy plugin) {
@@ -90,6 +99,9 @@ public class EnchantMaterialShop implements ReadOnlyGui {
 
     @Override
     public @NotNull Inventory getInventory() {
+        for (int i = 0; i < PLANS.size(); i++) {
+            inv.setItem(i + 2, makePrismPlanItem(EnchantMaterial.PrismFractal(), PLANS.get(i), plugin));
+        }
         return inv;
     }
 }

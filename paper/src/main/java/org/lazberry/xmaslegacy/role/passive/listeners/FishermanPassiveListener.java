@@ -1,11 +1,13 @@
 package org.lazberry.xmaslegacy.role.passive.listeners;
 
 import org.lazberry.xmaslegacy.advancement.Advancements;
+import org.lazberry.xmaslegacy.balance.Balance;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickCallback;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.entity.Item;
@@ -14,7 +16,11 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerFishEvent;
 import org.bukkit.inventory.ItemStack;
+import org.geysermc.cumulus.form.SimpleForm;
+import org.geysermc.floodgate.api.FloodgateApi;
+import org.lazberry.xmaslegacy.XmasLegacy;
 import org.lazberry.xmaslegacy.utils.ColorUtils;
+import org.lazberry.xmaslegacy.utils.FloodgateUtils;
 import org.lazberry.xmaslegacy.LazberryRegistryFramework.annotation.Listeners;
 import org.lazberry.xmaslegacy.roles.ServerRoles;
 import org.lazberry.xmaslegacy.user.User;
@@ -103,6 +109,12 @@ public class FishermanPassiveListener extends PassiveListeners implements Listen
 
         canUsePassive(player, u -> {
             switch (state) {
+                case FISHING -> {
+                    var hook = e.getHook();
+                    double wait = Balance.FISHING_WAIT.getAsDouble();
+                    int min = Math.max(1, (int) (hook.getMinWaitTime() * wait));
+                    hook.setWaitTime(min, Math.max(min, (int) (hook.getMaxWaitTime() * wait)));
+                }
                 case BITE -> {
                     player.playSound(player, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0f, 1.0f);
                     player.sendActionBar(ColorUtils.chat("&6찌를 물었어요!"));
@@ -120,6 +132,10 @@ public class FishermanPassiveListener extends PassiveListeners implements Listen
                             if (ThreadLocalRandom.current().nextDouble() < rm.fisherman().getCookChance()) {
                                 if (material == Material.COD) item.setItemStack(cookedCod.clone());
                                 if (material == Material.SALMON) item.setItemStack(cookedSalmon.clone());
+                            }
+                            if (ThreadLocalRandom.current().nextDouble() < Balance.FISHING_DOUBLE.getAsDouble()) {
+                                item.setItemStack(item.getItemStack().asQuantity(2));
+                                player.sendActionBar(ColorUtils.chat("&b한 번에 두 마리를 낚았어요!"));
                             }
                         } else if (isJunk(caught)) {
                             item.setItemStack(air);
@@ -160,6 +176,7 @@ public class FishermanPassiveListener extends PassiveListeners implements Listen
             }
         }
 
+        expToGive = (int) Math.round(expToGive * Balance.FISHING_EXP.getAsDouble());
         em.addRoleExp(p, expToGive);
         sendExpAlert(p, expToGive);
     }
@@ -168,6 +185,22 @@ public class FishermanPassiveListener extends PassiveListeners implements Listen
         ItemStack item = itemEntity.getItemStack();
 
         AtomicBoolean processed = new AtomicBoolean(false);
+        if (FloodgateUtils.isFloodgate(p)) { // Bedrock cannot click on chat
+            FloodgateApi.getInstance().sendForm(p.getUniqueId(), SimpleForm.builder()
+                    .title("§6§l보물 판매")
+                    .content("§e[보물]§r 등급 아이템을 낚았습니다!\n즉시 판매하시겠습니까?\n\n아이템 : §6" + item.getType().name())
+                    .button("§a§l[ 판매 ]")
+                    .button("§c§l[ 취소 ]")
+                    .validResultHandler(response -> Bukkit.getScheduler().runTask(XmasLegacy.getInstance(), () -> {
+                        if (!p.isOnline()) return;
+                        if (response.clickedButtonId() == 0) sellTreasure(p, itemEntity, item, processed);
+                        else keepTreasure(p, processed);
+                    }))
+                    .closedResultHandler(() -> keepTreasure(p, processed))
+                    .build());
+            return;
+        }
+
         var callbackOptions = ClickCallback.Options.builder()
                 .uses(1)
                 .lifetime(java.time.Duration.ofMinutes(1))
@@ -178,45 +211,47 @@ public class FishermanPassiveListener extends PassiveListeners implements Listen
         Component accept = ColorUtils.chat("&a&l[판매]")
                 .hoverEvent(HoverEvent.showText(ColorUtils.chat("&7클릭 시 보물 아이템을 판매합니다.")))
                 .clickEvent(ClickEvent.callback(audience -> {
-                    if (audience instanceof Player player) {
-                        canUsePassive(player, u -> {
-                            if (!processed.compareAndSet(false, true)) {
-                                InfoUtils.error(player, "이미 처리되었거나 만료된 거래입니다.");
-                                return;
-                            }
-
-                            if (itemEntity.isValid() && !itemEntity.isDead()) {
-                                itemEntity.remove();
-                            }
-                            else if (player.getInventory().containsAtLeast(item, 1)) {
-                                player.getInventory().removeItem(item);
-                            }
-                            else {
-                                InfoUtils.error(player, "판매할 보물 아이템이 존재하지 않습니다.");
-                                return;
-                            }
-
-                            int price = ThreadLocalRandom.current().nextInt(
-                                    rm.fisherman().getTreasureDollarMin(),
-                                    rm.fisherman().getTreasureDollarMax() + 1
-                            );
-                            u.addDollars(price);
-                            Advancements.grant(player, "earn_money");
-                            InfoUtils.info(player, "보물 아이템을 판매했습니다. &6({} -> {}원)", item.getType().name(), price);
-                        });
-                    }
+                    if (audience instanceof Player player) sellTreasure(player, itemEntity, item, processed);
                 }, callbackOptions));
 
         Component deny = ColorUtils.chat(" &c&l[취소]")
                 .hoverEvent(HoverEvent.showText(ColorUtils.chat("&7보물을 아이템 형태로 유지합니다.")))
                 .clickEvent(ClickEvent.callback(audience -> {
-                    if (audience instanceof Player player) {
-                        if (processed.compareAndSet(false, true)) {
-                            InfoUtils.info(player, "보물 판매를 취소했습니다.");
-                        }
-                    }
+                    if (audience instanceof Player player) keepTreasure(player, processed);
                 }, callbackOptions));
 
         p.sendMessage(text.append(accept).append(deny));
+    }
+
+    private void sellTreasure(Player player, Item itemEntity, ItemStack item, AtomicBoolean processed) {
+        canUsePassive(player, u -> {
+            if (!processed.compareAndSet(false, true)) {
+                InfoUtils.error(player, "이미 처리되었거나 만료된 거래입니다.");
+                return;
+            }
+
+            if (itemEntity.isValid() && !itemEntity.isDead()) {
+                itemEntity.remove();
+            }
+            else if (player.getInventory().containsAtLeast(item, 1)) {
+                player.getInventory().removeItem(item);
+            }
+            else {
+                InfoUtils.error(player, "판매할 보물 아이템이 존재하지 않습니다.");
+                return;
+            }
+
+            int price = ThreadLocalRandom.current().nextInt(
+                    rm.fisherman().getTreasureDollarMin(),
+                    rm.fisherman().getTreasureDollarMax() + 1
+            );
+            u.addDollars(price);
+            Advancements.grant(player, "earn_money");
+            InfoUtils.info(player, "보물 아이템을 판매했습니다. &6({} -> {}원)", item.getType().name(), price);
+        });
+    }
+
+    private static void keepTreasure(Player player, AtomicBoolean processed) {
+        if (processed.compareAndSet(false, true)) InfoUtils.info(player, "보물 판매를 취소했습니다.");
     }
 }

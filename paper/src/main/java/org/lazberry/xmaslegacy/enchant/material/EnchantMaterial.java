@@ -8,6 +8,7 @@ import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.inventory.ItemRarity;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
+import org.jetbrains.annotations.Nullable;
 import org.lazberry.xmaslegacy.XmasLegacy;
 import org.lazberry.xmaslegacy.utils.BookUtils;
 import org.lazberry.xmaslegacy.utils.ColorUtils;
@@ -75,7 +76,7 @@ public class EnchantMaterial {
 		ItemStack book = ItemBuilder.of(XmasLegacy.getInstance(), Material.WRITTEN_BOOK)
 				.name(ColorUtils.chat("&e&l강화 설명서"))
 				.lore(
-						ColorUtils.chat("&7강화, 필요재료, 혹은 \"&#C822FF무&#9638F8기 &#3264E9초&#007AE1월\"&7에 관한 자료입니다."),
+						ColorUtils.chat("&7강화와 필요 재료에 관한 자료입니다."),
 						ColorUtils.chat("&7해당 문서에 결제 약관, 규칙, 혹은 배상 조건이 모두 기입되어 있으므로"),
 						ColorUtils.chat("&7미필독으로 인한 피해는 배상하지 않습니다.")
 				)
@@ -130,6 +131,7 @@ public class EnchantMaterial {
                 &88강: 프리즘 15개| &212% &7(&c파괴 3%&7)
                 &89강: 프리즘 30개| &25%  &7(&c파괴 5%&7)
                 &810강: &#C822FF최대 강화 (x3.50)&r
+                &8- 10강 곡괭이: 자동 제련
 
                 &c※ 6강부터 파괴 위험 발생!
                 &c※ 9강 실패 시 2단계 하락!
@@ -137,20 +139,18 @@ public class EnchantMaterial {
                 """),
 
 				ColorUtils.chat("""
-                &0&l[ 무기 초월 시스템 ]
+                &0&l[ 장비 초월 ]
 
-                &8■ &5초월 조건
-                &8- &410강 달성 무기&f만 가능
+                &810강 장비를 들고 강화대를
+                &8클릭하면 초월합니다.
+                &7(실패와 파괴 없음)
 
-                &8■ &5초월 파편 획득처
-                &8- 티어 승급 (1~2개 획득)
-                &8- 상점 구매 (재화/결제)
+                &8초월한 장비를 들고 다시
+                &8클릭한 뒤 &5초월석&8을 올리면
+                &8능력 3개 중 하나를 고릅니다.
 
-                &8■ &5필요 속성 재료
-                &8메아리조각, 화염구, 돌풍구,
-                &8얼음, 엔더진주
-                &7(세부 속성과 능력은 현재
-                &7베일에 싸여 있습니다...)
+                &8최대 10번까지 가능하며, 모두
+                &8채우면 &5완전 초월&8이 됩니다.
                 """),
 
 				ColorUtils.chat("""
@@ -262,6 +262,23 @@ public class EnchantMaterial {
 				.hideAllFlags()
 				.setTag(key, "booster_ten_percent")
 				.build();
+	}
+
+	public static ItemStack TranscendenceStone(int amount) {
+		var oraxen = OraxenItems.getItemById("transcendence_stone");
+		return ItemBuilder.of(XmasLegacy.getInstance(), oraxen == null ? new ItemStack(Material.AMETHYST_SHARD) : oraxen.build())
+				.name(ColorUtils.chat(ColorUtils.gradient("초월석", true, "#C822FF", "#007AE1")))
+				.lore(ColorUtils.chat("&7한계를 넘은 장비만이 품을 수 있는 결정."), ColorUtils.chat(""),
+						ColorUtils.chat("&f초월한 장비를 들고 강화대를 클릭해"), ColorUtils.chat("&f새로운 힘을 하나씩 새길 수 있다."))
+				.setGlint(true)
+				.setRarity(ItemRarity.EPIC)
+				.setTag(key, "transcendence_stone")
+				.setAmount(amount)
+				.build();
+	}
+
+	public static boolean isTranscendenceStone(@Nullable ItemStack item) {
+		return KeyUtils.hasKey(item, key, PersistentDataType.STRING, "transcendence_stone");
 	}
 
 	public static boolean isMaterial(ItemStack item) {

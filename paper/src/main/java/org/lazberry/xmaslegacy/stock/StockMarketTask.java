@@ -7,6 +7,7 @@ import org.bukkit.World;
 import org.bukkit.scheduler.BukkitTask;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.lazberry.xmaslegacy.casino.shop.CoinSales;
 import org.lazberry.xmaslegacy.stock.shop.StockShopManager;
 import org.lazberry.xmaslegacy.utils.ColorUtils;
 import org.lazberry.xmaslegacy.LazberryRegistryFramework.annotation.Task;
@@ -25,16 +26,18 @@ public class StockMarketTask implements Tasks {
 	private final StockConfig sc;
 	private final StockDisplayManager sdm;
 	private final StockShopManager ssm;
+	private final CoinSales coinSales;
 	private @Nullable BukkitTask task;
 	private @Getter boolean isOpen = false;
 	private boolean worldMissingLogged = false;
 
 	@Inject
-	public StockMarketTask(StockManager sm, StockConfig sc, StockDisplayManager sdm, StockShopManager ssm) {
+	public StockMarketTask(StockManager sm, StockConfig sc, StockDisplayManager sdm, StockShopManager ssm, CoinSales coinSales) {
 		this.sm = sm;
         this.sc = sc;
 		this.sdm = sdm;
 		this.ssm = ssm;
+		this.coinSales = coinSales;
 	}
 
 	@Override
@@ -80,9 +83,11 @@ public class StockMarketTask implements Tasks {
 					sc.saveStocks();
 					isOpen = false;
 					sm.setOpen(false);
+					coinSales.settle();
 					Bukkit.broadcast(sm.icon().append(ColorUtils.chat(" 주식 시장이 &c마감&f되었습니다. 다음 날 아침에 개장됩니다.")));
 				}
 			}
+			coinSales.payOut();
 		}, 0L, sc.getSchedulerInterval());
 	}
 

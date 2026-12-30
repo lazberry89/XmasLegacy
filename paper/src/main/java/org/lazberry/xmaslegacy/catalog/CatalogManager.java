@@ -1,5 +1,6 @@
 package org.lazberry.xmaslegacy.catalog;
 
+import org.lazberry.xmaslegacy.balance.Balance;
 import lombok.extern.slf4j.Slf4j;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -47,9 +48,6 @@ import java.util.concurrent.ConcurrentHashMap;
 public class CatalogManager implements Initiator {
 	public static final int SIZE = 27;
 	static final String SAMPLE_CHANNEL = "catalog_sample_updated";
-	private static final long REWARD_MONEY = 300_000;
-	private static final int REWARD_CRYSTALS = 9; // one enchant booster's worth
-	public static final String REWARD_TEXT = String.format("%,d원 + 강화 결정 %d개", REWARD_MONEY, REWARD_CRYSTALS);
 	private static final ItemStack[] EMPTY = new ItemStack[SIZE];
 	/** Catalogs that count towards catalog_all, with the advancement of each. */
 	private static final Map<CatalogType, String> COMPLETE_ADVANCEMENTS = Map.of(
@@ -351,11 +349,11 @@ public class CatalogManager implements Initiator {
 			progresses.put(uuid, paid);
 			progress = paid;
 
-			um.deposit(uuid, REWARD_MONEY);
+			um.deposit(uuid, Balance.CATALOG_MONEY.getAsInt());
 			ItemStack crystals = EnchantMaterial.TotemOfEnchant();
-			crystals.setAmount(REWARD_CRYSTALS);
+			crystals.setAmount(Balance.CATALOG_CRYSTALS.getAsInt());
 			InventoryHelper.giveItemOrKeep(player, crystals);
-			InfoUtils.info(player, "&6{} 완성!&f 보상으로 &6{}&f를 받았습니다.", type.getDisplayName(), REWARD_TEXT);
+			InfoUtils.info(player, "&6{} 완성!&f 보상으로 &6{}&f를 받았습니다.", type.getDisplayName(), rewardText());
 			player.playSound(player, Sound.UI_TOAST_CHALLENGE_COMPLETE, 1.0f, 1.0f);
 		}
 	}
@@ -405,5 +403,9 @@ public class CatalogManager implements Initiator {
 		}
 		progresses.clear();
 		samples.clear();
+	}
+
+	public static String rewardText() {
+		return String.format("%,d원 + 강화 결정 %d개", Balance.CATALOG_MONEY.getAsInt(), Balance.CATALOG_CRYSTALS.getAsInt());
 	}
 }

@@ -57,6 +57,13 @@ public class EnchantCommand implements CommandExecutor {
 		} else if (args.length == 1 && args[0].equalsIgnoreCase("booster")) {
 			InventoryHelper.giveItemOrDrop(p, EnchantMaterial.BoosterFivePercent());
 			InventoryHelper.giveItemOrDrop(p, EnchantMaterial.BoosterTenPercent());
+		} else if (args[0].equalsIgnoreCase("초월석")) {
+			int amount = args.length > 1 && args[1].matches("\\d{1,3}") ? Math.max(1, Integer.parseInt(args[1])) : 1;
+			while (amount > 0) {
+				int stack = Math.min(64, amount);
+				InventoryHelper.giveItemOrDrop(p, EnchantMaterial.TranscendenceStone(stack));
+				amount -= stack;
+			}
 		} else {
 			if (Perms.admin(p, "enchant")) p.getInventory().addItem(EnchantMaterial.PrismFractal());
 		}

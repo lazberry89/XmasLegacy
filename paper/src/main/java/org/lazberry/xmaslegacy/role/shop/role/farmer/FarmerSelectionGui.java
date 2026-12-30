@@ -21,12 +21,16 @@ public class FarmerSelectionGui implements ReadOnlyGui {
         for (int i = 0; i < inv.getSize(); i++) {
             inv.setItem(i, bg);
         }
-		inv.setItem(2, button(plugin, Material.IRON_HOE, "&6&l도구상점",
+		inv.setItem(1, button(plugin, Material.IRON_HOE, "&6&l도구상점",
 				"&7물뿌리개, 스프링클러, 비료, 화분 같은", "&7농사 도구를 구매합니다."));
-		inv.setItem(4, button(plugin, Material.WHEAT_SEEDS, "&6&l씨앗상점",
+		inv.setItem(3, button(plugin, Material.TORCHFLOWER_SEEDS, "&6&l씨앗상점",
 				"&7새로운 작물의 씨앗을 구매하여", "&7농사를 시작해보세요!"));
+		inv.setItem(4, button(plugin, Material.WHEAT_SEEDS, "&6&l바닐라 씨앗상점",
+				"&7밀, 당근, 감자 같은", "&7바닐라 작물의 씨앗을 구매합니다."));
 		inv.setItem(6, button(plugin, Material.GOLDEN_CARROT, "&6&l작물판매",
 				"&7수확한 작물을 판매합니다.", "&7별이 많을수록 비싸게 팔립니다."));
+		inv.setItem(7, button(plugin, Material.WHEAT, "&6&l바닐라 작물판매",
+				"&7밀, 당근, 감자 같은", "&7바닐라 작물을 판매합니다."));
     }
 
     private ItemStack button(XmasLegacy plugin, Material icon, String name, String... lore) {

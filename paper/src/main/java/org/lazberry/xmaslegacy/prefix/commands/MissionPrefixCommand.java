@@ -42,7 +42,7 @@ public class MissionPrefixCommand implements CommandExecutor {
 				InfoUtils.error(p, "칭호 정보를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.");
 				return;
 			}
-			p.openInventory(new MissionPrefixGui(holders, p.getName(), admin).getInventory());
+			p.openInventory(new MissionPrefixGui(holders, p, admin).getInventory());
 		}));
 		return true;
 	}

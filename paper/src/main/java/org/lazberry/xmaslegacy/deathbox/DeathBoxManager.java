@@ -44,8 +44,7 @@ public class DeathBoxManager implements Initiator {
 
     @Override
     public void init() {
-        setExpireTime(config.getExpireTime());
-        setHideName(config.ifHideName());
+        reloadSettings();
         // On the main thread: restoring a box places its chest. Off it every box failed to load and was then
         // erased from the file on shutdown.
         config.loadSync().forEach(d -> {
@@ -53,6 +52,14 @@ public class DeathBoxManager implements Initiator {
             boxQueue.add(d);
         });
         expireClearTask();
+    }
+
+    /** Boxes already standing keep the time they were given. */
+    public void reloadSettings() {
+        config.reload();
+        setExpireTime(config.getExpireTime());
+        setHideName(config.ifHideName());
+        setBoxCost(config.getBoxCost());
     }
 
     @Override

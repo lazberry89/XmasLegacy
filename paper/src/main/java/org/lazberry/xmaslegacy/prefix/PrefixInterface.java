@@ -7,6 +7,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
@@ -45,7 +46,7 @@ public class PrefixInterface implements ReadOnlyGui {
 		boolean mobile = FloodgateUtils.isFloodgate(p);
 		User user = um.getUser(p.getUniqueId());
 		boolean paged = user != null && user.getAvailablePrefix().size() > MAX_SLOTS;
-		this.inv = Bukkit.createInventory(this, 54, mobile ? ColorUtils.chat("&c&l칭호관리") : ColorUtils.minimessage(title(paged)));
+		this.inv = Bukkit.createInventory(this, 54, mobile ? ColorUtils.chat("&c&l칭호관리") : ColorUtils.minimessage(title(paged, "칭호관리")));
 		if (mobile) for (int i = 45; i < 54; i++) this.inv.setItem(i, bg());
 		if (mobile || paged) {
 			this.inv.setItem(PREV, button(previous(), mobile));
@@ -129,9 +130,23 @@ public class PrefixInterface implements ReadOnlyGui {
 	 * then back to the title start (window x 8) for the text. A glyph advances its width + 1, and Minecraft measures
 	 * the width up to the last opaque column: paged_menu's is x=168, so it counts as 169 px, not 176.
 	 */
-	static @NotNull String title(boolean paged) {
-		String buttons = paged ? "<shift:-163><glyph:cosmetics_prev><shift:125><glyph:cosmetics_next><shift:-162>" : "<shift:-162>";
-		return "<white><shift:-8><glyph:paged_menu>" + buttons + "<color:#404040>칭호관리";
+	static @NotNull String title(boolean paged, @NotNull String name) {
+		return title(paged, paged, name);
+	}
+
+	/** Like the cosmetics menu: each button only when there is a page that way. */
+	static @NotNull String title(boolean prev, boolean next, @NotNull String name) {
+		StringBuilder title = new StringBuilder("<white><shift:-8><glyph:paged_menu>");
+		int x = 170; // where the cursor is now, in window px
+		if (prev) {
+			title.append("<shift:").append(7 - x).append("><glyph:cosmetics_prev>");
+			x = 7 + 19;
+		}
+		if (next) {
+			title.append("<shift:").append(151 - x).append("><glyph:cosmetics_next>");
+			x = 151 + 19;
+		}
+		return title.append("<shift:").append(8 - x).append("><color:#404040>").append(name).toString();
 	}
 
 	@Override
@@ -139,30 +154,43 @@ public class PrefixInterface implements ReadOnlyGui {
 		return this.inv;
 	}
 
-	private @NotNull ItemStack previous() {
-		return ItemBuilder.of(plugin, Material.ARROW)
+	static @NotNull ItemStack previous() {
+		return ItemBuilder.of(XmasLegacy.getInstance(), Material.ARROW)
 				.setName(ColorUtils.chat("&a&l이전 페이지"))
 				.setLore(ColorUtils.chat("&7이전 페이지로 이동합니다."))
 				.hideAllFlags()
 				.build();
 	}
 
-	private @NotNull ItemStack next() {
-		return ItemBuilder.of(plugin, Material.ARROW)
+	static @NotNull ItemStack next() {
+		return ItemBuilder.of(XmasLegacy.getInstance(), Material.ARROW)
 				.setName(ColorUtils.chat("&a&l다음 페이지"))
 				.setLore(ColorUtils.chat("&7다음 페이지로 이동합니다."))
 				.hideAllFlags()
 				.build();
 	}
 
+	/**
+	 * An empty 54-slot window in the paged look; the arrows go to {@link #PREV} and {@link #NEXT}. The title draws them and
+	 * can't change while open, so a new page needs a new window.
+	 */
+	public static @NotNull Inventory window(@NotNull InventoryHolder holder, @NotNull Player viewer, boolean prev, boolean next, @NotNull String name) {
+		boolean mobile = FloodgateUtils.isFloodgate(viewer);
+		Inventory inv = Bukkit.createInventory(holder, 54, mobile ? ColorUtils.chat("&8" + name) : ColorUtils.minimessage(title(prev, next, name)));
+		if (mobile) for (int i = PREV; i < 54; i++) inv.setItem(i, bg());
+		if (prev) inv.setItem(PREV, button(previous(), mobile));
+		if (next) inv.setItem(NEXT, button(next(), mobile));
+		return inv;
+	}
+
 	/** On Java the glyph in the title draws the button; vanilla air renders nothing and keeps the tooltip. */
-	private static @NotNull ItemStack button(@NotNull ItemStack arrow, boolean mobile) {
+	public static @NotNull ItemStack button(@NotNull ItemStack arrow, boolean mobile) {
 		if (!mobile) arrow.editMeta(meta -> meta.setItemModel(NamespacedKey.minecraft("air")));
 		return arrow;
 	}
 
-	private @NotNull ItemStack bg() {
-		return ItemBuilder.of(plugin, Material.GRAY_STAINED_GLASS_PANE)
+	public static @NotNull ItemStack bg() {
+		return ItemBuilder.of(XmasLegacy.getInstance(), Material.GRAY_STAINED_GLASS_PANE)
 				.setName(ColorUtils.chat(""))
 				.setLore(ColorUtils.chat(""))
 				.hideAllFlags()

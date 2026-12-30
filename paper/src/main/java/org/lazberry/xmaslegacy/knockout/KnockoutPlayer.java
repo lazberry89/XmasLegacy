@@ -71,7 +71,8 @@ public class KnockoutPlayer {
 
 			cleanup();
 
-			player.setHealth(reviveHealth);
+			var max = player.getAttribute(Attribute.MAX_HEALTH);
+			player.setHealth(max == null ? reviveHealth : Math.min(reviveHealth, max.getValue()));
 
 			var world = player.getWorld();
 			var loc = player.getLocation();

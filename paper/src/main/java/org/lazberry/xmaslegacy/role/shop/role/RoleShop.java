@@ -1,6 +1,12 @@
 package org.lazberry.xmaslegacy.role.shop.role;
 
+import org.bukkit.inventory.Inventory;
+import org.lazberry.xmaslegacy.utils.ItemBuilder;
+import org.lazberry.xmaslegacy.XmasLegacy;
+import java.util.Locale;
+import org.lazberry.xmaslegacy.balance.Balance;
 import org.jetbrains.annotations.NotNull;
+import org.lazberry.xmaslegacy.prefix.RoleMastery;
 import org.lazberry.xmaslegacy.roles.ServerRoles;
 import org.lazberry.xmaslegacy.utils.ColorUtils;
 
@@ -16,7 +22,33 @@ import org.lazberry.xmaslegacy.utils.UserHandler;
 public abstract class RoleShop {
 	private final ShopRecord[] records = new ShopRecord[54];
 
-	public record ShopRecord(Material material, int price) {}
+	private record ShopRecord(Material material, Balance.Num price) {}
+
+	public abstract @NotNull Inventory getInventory();
+
+	/** Puts {@code material} up for sale at the price in balance.yml, {@code price} until it is changed there. */
+	protected void goods(int slot, Material material, int price) {
+		records[slot] = new ShopRecord(material, Balance.of("role-shop." + role().name().toLowerCase(Locale.ROOT) + "." + material.name(), price));
+	}
+
+	/** What this shop pays for {@code material} without any bonus. */
+	public int price(@NotNull Material material) {
+		for (var record : records) if (record != null && record.material == material) return record.price.getAsInt();
+		throw new IllegalArgumentException(material + " is not sold here");
+	}
+
+	protected void drawGoods(Inventory inv) {
+		for (int slot = 0; slot < records.length; slot++) {
+			if (records[slot] == null) continue;
+			inv.setItem(slot, ItemBuilder.of(XmasLegacy.getInstance(), records[slot].material)
+					.lore(
+							ColorUtils.chat("&7클릭하여 판매하세요!"),
+							ColorUtils.chat(String.format("&7가격: &6%,d$", records[slot].price.getAsInt()))
+					)
+					.hideAllFlags()
+					.build());
+		}
+	}
 
 	/** The job whose own goods this shop buys; that job sells here with a bonus (see {@link #sellValue}). */
 	protected abstract ServerRoles role();
@@ -27,22 +59,31 @@ public abstract class RoleShop {
 	 */
 	public static long sellValue(@NotNull User user, @NotNull ServerRoles shopRole, long base) {
 		if (user.getRole() != shopRole) return base;
-		return Math.round(base * (1.10 + 0.025 * user.getMastery().ordinal()));
+		return Math.round(base * (1 + bonus(user)));
+	}
+
+	/** The most {@link #sellValue} pays for goods worth {@code base}. */
+	public static long maxSellValue(long base) {
+		return Math.round(base * (1 + bonus(RoleMastery.values()[RoleMastery.values().length - 1])));
+	}
+
+	private static double bonus(User user) {
+		return bonus(user.getMastery());
+	}
+
+	private static double bonus(RoleMastery mastery) {
+		return Balance.ROLE_BONUS.getAsDouble() + Balance.ROLE_BONUS_PER_MASTERY.getAsDouble() * mastery.ordinal();
 	}
 
 	/** Tells the seller when the job bonus applied. */
 	public static void showBonus(@NotNull Player p, @NotNull User user, @NotNull ServerRoles shopRole) {
 		if (user.getRole() != shopRole) return;
-		int percent = (int) Math.round((0.10 + 0.025 * user.getMastery().ordinal()) * 100);
+		int percent = (int) Math.round(bonus(user) * 100);
 		p.sendActionBar(ColorUtils.chat("&a" + shopRole.getKor() + " 직업 보너스 &f+" + percent + "% &7(" + user.getMastery().name() + ")"));
 	}
 
-	protected void setRecord(int slot, ShopRecord record) {
-		records[slot] = record;
-	}
-
 	/** Custom items share their material with ordinary ones; they must not be sold as those. */
-	private static boolean isPlain(@Nullable ItemStack item, Material material) {
+	public static boolean isPlain(@Nullable ItemStack item, Material material) {
 		return item != null && item.getType() == material && item.getPersistentDataContainer().isEmpty();
 	}
 
@@ -76,7 +117,7 @@ public abstract class RoleShop {
 		if (record == null) return;
 
 		Material material = record.material;
-		int price = record.price;
+		int price = record.price.getAsInt();
 		int amount = 1;
 
 		if (shift) amount = countPlain(p, material);

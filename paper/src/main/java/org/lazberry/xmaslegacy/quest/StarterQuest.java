@@ -1,5 +1,6 @@
 package org.lazberry.xmaslegacy.quest;
 
+import org.lazberry.xmaslegacy.balance.Balance;
 import org.bukkit.Material;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -48,7 +49,7 @@ public enum StarterQuest {
 	private final String trigger;
 	private final @Nullable String subject;
 	private final List<String> description;
-	private final long money;
+	private final Balance.Num money;
 	private final @Nullable Reward item;
 
 	StarterQuest(String title, Material icon, String trigger, @Nullable String subject, List<String> description,
@@ -58,7 +59,7 @@ public enum StarterQuest {
 		this.trigger = trigger;
 		this.subject = subject;
 		this.description = description;
-		this.money = money;
+		this.money = Balance.of("quest.starter-money." + name(), money);
 		this.item = item;
 	}
 
@@ -70,6 +71,6 @@ public enum StarterQuest {
 	public @NotNull String title() { return title; }
 	public @NotNull Material icon() { return icon; }
 	public @NotNull List<String> description() { return description; }
-	public long money() { return money; }
+	public long money() { return money.getAsInt(); }
 	public @Nullable Reward item() { return item; }
 }

@@ -72,6 +72,6 @@ public class VitalityEnchantListener implements Listener {
 		if (current != null) maxHealth.removeModifier(MODIFIER);
 		if (total > 0) maxHealth.addTransientModifier(new AttributeModifier(MODIFIER, total,
 				AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.ANY));
-		if (p.getHealth() > maxHealth.getValue()) p.setHealth(maxHealth.getValue()); // taking armor off
+		// No clamping of health here: any hit fires this event while the worn pieces' own max health is briefly off. The game clamps at the end of the tick.
 	}
 }

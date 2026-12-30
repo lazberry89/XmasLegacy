@@ -25,7 +25,7 @@ public class ServerApiManager {
 		this.apiClient = apiClient;
 		this.plugin = plugin;
 		// Party changes go to the web voice so it connects only party members.
-		partyManager.setOnPartyChange((uuid, partyId) ->
+		partyManager.addOnPartyChange((uuid, partyId) ->
 				apiClient.updatePlayerParty(uuid, Bukkit.getOfflinePlayer(uuid).getName(), partyId));
 	}
 

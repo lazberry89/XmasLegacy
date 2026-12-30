@@ -23,13 +23,13 @@ public class MineManager {
     private volatile MineField externalMine;
     private volatile MineField internalMine;
 
-	private volatile double chanceOfEmerald = 0.002;
-	private volatile double chanceOfDiamond = 0.008;
-	private volatile double chanceOfGold    = 0.020;
-	private volatile double chanceOfIron    = 0.050;
-	private volatile double chanceOfLazuli  = 0.020;
-	private volatile double chanceOfCoal    = 0.070;
-	private volatile double chanceOfStone   = 0.830;
+	private volatile double chanceOfEmerald = 0.0015;
+	private volatile double chanceOfDiamond = 0.006;
+	private volatile double chanceOfGold    = 0.015;
+	private volatile double chanceOfIron    = 0.040;
+	private volatile double chanceOfLazuli  = 0.015;
+	private volatile double chanceOfCoal    = 0.060;
+	private volatile double chanceOfStone   = 0.8625;
 
     @Inject
     public MineManager(XmasLegacy plugin) {

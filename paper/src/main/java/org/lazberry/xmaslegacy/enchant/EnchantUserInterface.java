@@ -81,7 +81,8 @@ public class EnchantUserInterface implements InventoryHolder {
 								ColorUtils.chat("&7현재등급 : "),
 								ecm.getLore(lvl),
 								Component.empty(),
-								ColorUtils.chat("&c최대 등급에 도달했습니다!")
+								ColorUtils.chat("&c최대 등급에 도달했습니다!"),
+								ColorUtils.chat("&d손에 들고 강화대를 클릭하면 초월할 수 있어요.")
 						)
 						.hideAllFlags()
 						.setGlint(false)

@@ -1,5 +1,6 @@
 package org.lazberry.xmaslegacy.role.shop.role.farmer;
 
+import java.util.function.IntSupplier;
 import org.lazberry.xmaslegacy.roles.ServerRoles;
 import org.lazberry.xmaslegacy.role.shop.role.RoleShop;
 import org.lazberry.xmaslegacy.utils.ReadOnlyGui;
@@ -25,7 +26,7 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * A farmer shop page that buys or sells Oraxen items (CustomCrops crops, seeds and tools) by Oraxen id.
+ * A farmer shop page that buys or sells Oraxen items (CustomCrops crops, seeds and tools) by Oraxen id, or vanilla ones.
  * Slot 0 is the back button; entries fill from slot 9. The inventory is built on first open,
  * because Oraxen registers its items after this plugin's components are created.
  */
@@ -33,10 +34,14 @@ import java.util.function.Supplier;
 public class OraxenItemShop implements ReadOnlyGui {
 	public enum Mode { BUY, SELL }
 
-	/** {@code factory} builds a non-Oraxen item (sold only); without it the item is the Oraxen item {@code id}. */
-	public record Entry(String id, int price, @Nullable Supplier<ItemStack> factory) {
-		public Entry(String id, int price) {
-			this(id, price, null);
+	/** {@code factory} builds a non-Oraxen item, which a SELL page takes by its material; without it the item is the Oraxen item {@code id}. */
+	public record Entry(String id, IntSupplier cost, @Nullable Supplier<ItemStack> factory) {
+		public Entry(String id, IntSupplier cost) {
+			this(id, cost, null);
+		}
+
+		public int price() {
+			return cost.getAsInt();
 		}
 	}
 
@@ -47,6 +52,7 @@ public class OraxenItemShop implements ReadOnlyGui {
 	private final List<Entry> entries;
 	private final int size;
 	private Entry[] bySlot;
+	private ItemStack[] icons;
 	private Inventory inv;
 
 	public OraxenItemShop(String title, Mode mode, List<Entry> entries) {
@@ -59,6 +65,7 @@ public class OraxenItemShop implements ReadOnlyGui {
 	@Override
 	public @NotNull Inventory getInventory() {
 		if (inv == null) build();
+		else drawPrices();
 		return inv;
 	}
 
@@ -70,6 +77,7 @@ public class OraxenItemShop implements ReadOnlyGui {
 	private void build() {
 		Inventory built = Bukkit.createInventory(this, size, ColorUtils.chat(title));
 		Entry[] slots = new Entry[size];
+		ItemStack[] icons = new ItemStack[size];
 		var bg = InventoryHelper.background();
 		for (int i = 0; i < size; i++) built.setItem(i, bg);
 		built.setItem(0, InventoryHelper.back());
@@ -82,14 +90,24 @@ public class OraxenItemShop implements ReadOnlyGui {
 				log.warn("Farmer shop '{}': Oraxen item '{}' does not exist, skipped.", title, e.id());
 				continue;
 			}
-			String action = mode == Mode.BUY ? "&7클릭하여 구매하세요." : "&7클릭하여 1개, 쉬프트+클릭하여 전부 판매하세요.";
-			built.setItem(slot, ItemBuilder.of(XmasLegacy.getInstance(), icon)
-					.addLore(ColorUtils.chat(""), ColorUtils.chat(action), ColorUtils.chat(String.format("&7가격: &6%,d$", e.price())))
-					.build());
+			icons[slot] = icon;
 			slots[slot++] = e;
 		}
 		this.bySlot = slots;
+		this.icons = icons;
 		this.inv = built;
+		drawPrices();
+	}
+
+	private void drawPrices() {
+		for (int slot = FIRST_SLOT; slot < size; slot++) {
+			Entry e = bySlot[slot];
+			if (e == null) continue;
+			String action = mode == Mode.BUY ? "&7클릭하여 구매하세요." : "&7클릭하여 1개, 쉬프트+클릭하여 전부 판매하세요.";
+			inv.setItem(slot, ItemBuilder.of(XmasLegacy.getInstance(), icons[slot].clone())
+					.addLore(ColorUtils.chat(""), ColorUtils.chat(action), ColorUtils.chat(String.format("&7가격: &6%,d$", e.price())))
+					.build());
+		}
 	}
 
 	public void buy(Player p, UserManager userManager, Entry e) {
@@ -110,7 +128,7 @@ public class OraxenItemShop implements ReadOnlyGui {
 	public void sell(Player p, User user, Entry e, boolean all) {
 		ItemStack[] storage = p.getInventory().getStorageContents();
 		int owned = 0;
-		for (ItemStack it : storage) if (matches(it, e.id())) owned += it.getAmount();
+		for (ItemStack it : storage) if (matches(it, e)) owned += it.getAmount();
 
 		int amount = all ? owned : 1;
 		if (owned <= 0 || amount <= 0) {
@@ -120,14 +138,14 @@ public class OraxenItemShop implements ReadOnlyGui {
 
 		int remain = amount;
 		for (int i = 0; i < storage.length && remain > 0; i++) {
-			if (!matches(storage[i], e.id())) continue;
+			if (!matches(storage[i], e)) continue;
 			int take = Math.min(remain, storage[i].getAmount());
 			storage[i].setAmount(storage[i].getAmount() - take);
 			if (storage[i].getAmount() <= 0) storage[i] = null;
 			remain -= take;
 		}
 		p.getInventory().setStorageContents(storage);
-		// Only the crop shop sells, and crops are the farmer's goods.
+		// Only the crop shops sell, and crops are the farmer's goods.
 		user.addDollars(RoleShop.sellValue(user, ServerRoles.FARMER, (long) e.price() * amount));
 		RoleShop.showBonus(p, user, ServerRoles.FARMER);
 		Advancements.grant(p, "earn_money");
@@ -139,8 +157,9 @@ public class OraxenItemShop implements ReadOnlyGui {
 		return mode;
 	}
 
-	private static boolean matches(@Nullable ItemStack item, String id) {
-		return item != null && !item.getType().isAir() && id.equals(OraxenItems.getIdByItem(item));
+	private static boolean matches(@Nullable ItemStack item, Entry e) {
+		if (e.factory() != null) return RoleShop.isPlain(item, e.factory().get().getType());
+		return item != null && !item.getType().isAir() && e.id().equals(OraxenItems.getIdByItem(item));
 	}
 
 	private static @Nullable ItemStack item(Entry e) {

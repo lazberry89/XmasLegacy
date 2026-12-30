@@ -25,6 +25,9 @@ import java.util.function.Consumer;
 public class ProxyRankManager implements Initiator {
 	private final Map<RankType, ArrayList<RankManager.RankData>> cachedRanks = new ConcurrentHashMap<>();
 	private final Map<UUID, String> names = new ConcurrentHashMap<>();
+	/** Runs of updateRanks() between two reloads of all names; RankTask runs it every 3 s, so about a minute. */
+	private static final int NAME_RELOAD = 20;
+	private int runs;
 	private final UserManager userManager;
 	private final RankManager rankManager;
 
@@ -91,7 +94,7 @@ public class ProxyRankManager implements Initiator {
 	private void cacheName(UUID uuid) {
 		if (names.containsKey(uuid)) return;
 		User user = userManager.getProxyUser(uuid);
-		String name = user != null ? user.getName() : Bukkit.getOfflinePlayer(uuid).getName();
+		String name = user != null ? user.getDisplayName() : Bukkit.getOfflinePlayer(uuid).getName();
 		if (name != null) names.put(uuid, name);
 	}
 
@@ -111,6 +114,9 @@ public class ProxyRankManager implements Initiator {
 	}
 
 	public void updateRanks() {
+		if (runs++ % NAME_RELOAD == 0) rankManager.loadDisplayNames().thenAccept(loaded -> loaded.forEach((uuid, name) -> {
+			if (userManager.getUser(uuid) == null) names.put(uuid, name); // users on this server are fresher than the database
+		}));
 		Arrays.stream(RankType.values()).forEach(type ->
 			rankManager.getRankByLimit(type, maxUpdateSize).whenComplete((list, ex) -> {
 				if (ex != null) {
@@ -123,7 +129,10 @@ public class ProxyRankManager implements Initiator {
 	}
 
 	public void updateAll() {
-		forEachOnlineUsers(rankManager::updateUser);
+		forEachOnlineUsers(user -> {
+			rankManager.updateUser(user);
+			names.put(user.getUniqueId(), user.getDisplayName());
+		});
 	}
 
 	private void forEachOnlineUsers(Consumer<User> users) {

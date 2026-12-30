@@ -16,6 +16,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.lazberry.xmaslegacy.stock.news.StockNewsQueue;
 import org.lazberry.xmaslegacy.utils.ColorUtils;
+import org.lazberry.xmaslegacy.quest.Quests;
 import org.lazberry.xmaslegacy.user.UserManager;
 import org.lazberry.xmaslegacy.utils.InventoryHelper;
 import org.lazberry.xmaslegacy.utils.KeyUtils;
@@ -185,9 +186,17 @@ public class StockManager {
 
 		user.addDollars(finalRevenue);
 		Advancements.grant(owner, "earn_money");
+		Double bought = KeyUtils.get(certItem, builder.getKeyBuyPrice(), PersistentDataType.DOUBLE);
+		if (bought != null && bought != currentPrice) Quests.progress(owner, "stock", outcome(bought, currentPrice), 1);
 		certItem.setAmount(0);
 
 		return Response.SUCCESS;
+	}
+
+	static String outcome(double bought, double sold) {
+		if (sold >= bought * 2) return "DOUBLE";
+		if (sold <= bought / 2) return "HALF";
+		return sold > bought ? "PROFIT" : "LOSS";
 	}
 
 	public void updateAllPrices() {

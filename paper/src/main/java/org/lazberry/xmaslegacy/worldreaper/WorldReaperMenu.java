@@ -8,27 +8,32 @@ import org.bukkit.inventory.Inventory;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.lazberry.xmaslegacy.XmasLegacy;
+import org.lazberry.xmaslegacy.framework.ServerType;
 import org.lazberry.xmaslegacy.framework.annotation.ConsumableClass;
 import org.lazberry.xmaslegacy.utils.ColorUtils;
 import org.lazberry.xmaslegacy.utils.ItemBuilder;
 import org.lazberry.xmaslegacy.utils.ReadOnlyGui;
+import org.lazberry.xmaslegacy.utils.ServerUtils;
 import org.lazberry.xmaslegacy.worldreaper.WorldReaperManager.Waypoint;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/** Every waypoint in order: unlocked ones as beacons to click, the rest hidden. */
+/** Every waypoint in order: unlocked ones as beacons to click, the rest hidden. The other server (main or wild) comes last, and on wild the player's own regions too, open to all. */
 @ConsumableClass
 public class WorldReaperMenu implements ReadOnlyGui {
 	private final List<Waypoint> slots = new ArrayList<>();
+	private final int serverSlot;
+	private final boolean wild = ServerUtils.is(ServerType.WILD);
 	private final Inventory inv;
 
 	public WorldReaperMenu(@NotNull WorldReaperManager manager, @NotNull Player p) {
 		List<String> unlocked = manager.unlocked(p);
-		// shortcut: one page of 54, add paging if more waypoints are ever registered
-		manager.waypoints().stream().limit(54).forEach(slots::add);
+		// shortcut: one page of 52, the other server and the own regions, add paging if more waypoints are ever registered
+		manager.waypoints().stream().limit(52).forEach(slots::add);
 		long found = slots.stream().filter(w -> unlocked.contains(w.id())).count();
-		int rows = Math.max(1, (slots.size() + 8) / 9);
+		this.serverSlot = slots.size();
+		int rows = Math.max(1, (slots.size() + (wild ? 2 : 1) + 8) / 9);
 		this.inv = Bukkit.createInventory(this, rows * 9, ColorUtils.chat("&8월드리퍼 &7(" + found + "/" + slots.size() + ")"));
 
 		var plugin = XmasLegacy.getInstance();
@@ -38,7 +43,8 @@ public class WorldReaperMenu implements ReadOnlyGui {
 				Location loc = w.beacon();
 				inv.setItem(i, ItemBuilder.of(plugin, Material.BEACON)
 						.name(ColorUtils.chat("&b" + w.name()))
-						.lore(ColorUtils.chat("&7" + loc.getBlockX() + ", " + loc.getBlockY() + ", " + loc.getBlockZ()),
+						.lore(manager.lastSpot(p, w) != null ? ColorUtils.chat("&7마지막으로 있던 위치로 갑니다")
+										: ColorUtils.chat("&7" + loc.getBlockX() + ", " + loc.getBlockY() + ", " + loc.getBlockZ()),
 								ColorUtils.chat("&f클릭 &7- 이동"))
 						.build());
 			} else {
@@ -48,6 +54,25 @@ public class WorldReaperMenu implements ReadOnlyGui {
 						.build());
 			}
 		}
+		inv.setItem(serverSlot, ItemBuilder.of(plugin, wild ? Material.BEACON : Material.GRASS_BLOCK)
+				.name(ColorUtils.chat(wild ? "&b메인 서버" : "&a야생 서버"))
+				.lore(ColorUtils.chat(wild ? "&7크리아 마을" : "&7야생에서 마지막으로 있던 위치로 갑니다"),
+						ColorUtils.chat("&f클릭 &7- 이동"))
+				.build());
+		if (!wild) return;
+		inv.setItem(serverSlot + 1, ItemBuilder.of(plugin, Material.GRASS_BLOCK)
+				.name(ColorUtils.chat("&a내 구역"))
+				.lore(ColorUtils.chat("&7내가 산 구역 목록에서 골라 이동합니다"),
+						ColorUtils.chat("&f클릭 &7- 목록 열기"))
+				.build());
+	}
+
+	public boolean isMyRegions(int rawSlot) {
+		return wild && rawSlot == serverSlot + 1;
+	}
+
+	public boolean isOtherServer(int rawSlot) {
+		return rawSlot == serverSlot;
 	}
 
 	/** The waypoint at a slot of this window, unlocked or not. */

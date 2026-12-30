@@ -1,8 +1,11 @@
 package org.lazberry.xmaslegacy.enchant;
 
+import org.bukkit.entity.EntityType;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BleedingManagerTest {
 	private static final double E = 1e-9;
@@ -22,6 +25,14 @@ class BleedingManagerTest {
 	@Test
 	void bossesAreCapped() {
 		assertEquals(BleedingManager.BOSS_CAP, BleedingManager.damage(500, 500, 3, false, true), E);
+	}
+
+	@Test
+	void frozenIsABossThoughAZombie() {
+		assertTrue(BleedingManager.isBoss(EntityType.ZOMBIE, 1000));
+		assertTrue(BleedingManager.isBoss(EntityType.ZOMBIE, 900));
+		assertTrue(BleedingManager.isBoss(EntityType.WITHER, 300));
+		assertFalse(BleedingManager.isBoss(EntityType.ZOMBIE, 60));
 	}
 
 	@Test

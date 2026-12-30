@@ -19,7 +19,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 /** A scream from somewhere in the frozen mist now and then. A biome has room for one such sound, and the wind has it. */
 @Task
-@Components.Include(type = ServerType.WILD)
+@Components.Include(type = {ServerType.MAIN, ServerType.WILD})
 public class FrozenScreamTask implements Tasks {
 	/** Each player in the mist hears one about every 100 seconds, never sooner than 20 after the last. */
 	private static final int EVERY = 400, ONE_IN = 5;

@@ -18,6 +18,7 @@ import org.bukkit.inventory.ItemStack;
 import org.lazberry.xmaslegacy.LazberryRegistryFramework.annotation.Listeners;
 import org.lazberry.xmaslegacy.roles.ServerRoles;
 import org.lazberry.xmaslegacy.user.UserManager;
+import org.lazberry.xmaslegacy.balance.Balance;
 import org.lazberry.xmaslegacy.exp.ExpManager;
 import org.lazberry.xmaslegacy.role.general.RoleManager;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
@@ -71,6 +72,7 @@ public class FarmerPassiveListener extends PassiveListeners implements Listener 
                 int minExp = rm.farmer().getAdditionalExpMin();
                 int maxExp = rm.farmer().getAdditionalExpMax();
                 int expToGive = ThreadLocalRandom.current().nextInt(minExp, maxExp + 1);
+                expToGive = (int) Math.round(expToGive * Balance.FARMING_EXP.getAsDouble());
 
                 sendExpAlert(p, expToGive);
                 em.addRoleExp(p, expToGive);
@@ -99,24 +101,10 @@ public class FarmerPassiveListener extends PassiveListeners implements Listener 
     }
 
     private void applyBonusGrowth(Player player, Block block, Ageable crop) {
-        double bonusChance = rm.farmer().getBonusGrowthChance();
+        int bonusAge = rm.farmer().rollBonusGrowth(crop.getMaximumAge() - crop.getAge());
+        if (bonusAge <= 0) return;
 
-        if (ThreadLocalRandom.current().nextDouble() >= bonusChance) return;
-
-        int maxAge = crop.getMaximumAge();
-        double instantMaxChance = rm.farmer().getInstantMaxGrowthChance();
-
-        if (ThreadLocalRandom.current().nextDouble() < instantMaxChance) {
-            crop.setAge(maxAge);
-        } else {
-            int currentAge = crop.getAge();
-            int minBonus = rm.farmer().getBonusGrowthMin();
-            int maxBonus = rm.farmer().getBonusGrowthMax();
-            int bonusAge = ThreadLocalRandom.current().nextInt(minBonus, maxBonus + 1);
-
-            crop.setAge(Math.min(currentAge + bonusAge, maxAge));
-        }
-
+        crop.setAge(crop.getAge() + bonusAge);
         block.setBlockData(crop);
 
         Location loc = block.getLocation().add(0.5, 0.5, 0.5);

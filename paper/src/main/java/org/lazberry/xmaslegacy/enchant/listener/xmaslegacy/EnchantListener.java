@@ -12,7 +12,10 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
+import com.destroystokyo.paper.event.player.PlayerArmorChangeEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerItemHeldEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -26,6 +29,7 @@ import org.lazberry.xmaslegacy.enchant.EnchantUserInterface;
 import org.lazberry.xmaslegacy.enchant.EnchantifyEffectManager;
 import org.lazberry.xmaslegacy.enchant.ResultType;
 import org.lazberry.xmaslegacy.enchant.material.EnchantMaterial;
+import org.lazberry.xmaslegacy.quest.Quests;
 import org.lazberry.xmaslegacy.settings.Alert;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
@@ -135,6 +139,7 @@ public class EnchantListener implements Listener {
 				);
 				int lvl = Objects.requireNonNullElse(ecm.getEnchantLevel(item), 1);
 				int diff = lvl - origin;
+				Quests.progress(p, "enhance", result + "_" + (result == ResultType.SUCCEED ? lvl : origin), 1);
 
 				switch (result) {
 					case SUCCEED -> {
@@ -191,7 +196,23 @@ public class EnchantListener implements Listener {
 		}
 	}
 
+	// Enhanced gear made before the fix lacks attack speed and knockback resistance: fixed when it is carried or used.
 	@EventHandler
+	public void restoreOnJoin(PlayerJoinEvent e) {
+		for (ItemStack item : e.getPlayer().getInventory().getContents()) ecm.refreshEnhancedStats(item);
+	}
+
+	@EventHandler
+	public void restoreOnHold(PlayerItemHeldEvent e) {
+		ecm.refreshEnhancedStats(e.getPlayer().getInventory().getItem(e.getNewSlot()));
+	}
+
+	@EventHandler
+	public void restoreOnWear(PlayerArmorChangeEvent e) {
+		ecm.refreshEnhancedStats(e.getPlayer().getInventory().getItem(e.getSlot()));
+	}
+
+	@EventHandler(ignoreCancelled = true)
 	public void enchantDamager(EntityDamageByEntityEvent e) {
 		if (!(e.getDamager() instanceof Player p)) return;
 		if (!(e.getEntity() instanceof LivingEntity victim)) return;

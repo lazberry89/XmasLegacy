@@ -21,6 +21,7 @@ import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.jetbrains.annotations.NotNull;
 import org.lazberry.xmaslegacy.utils.ColorUtils;
+import org.lazberry.xmaslegacy.quest.Quests;
 import org.lazberry.xmaslegacy.settings.Alert;
 import org.lazberry.xmaslegacy.LazberryRegistryFramework.annotation.Listeners;
 import org.lazberry.xmaslegacy.utils.InfoUtils;
@@ -152,6 +153,7 @@ public class GachaListener implements Listener {
             InfoUtils.info(p, Component.text("장비 스킨 상자에서 ").append(gacha.getItem().effectiveName()).append(Component.text("을(를) 뽑았어요!")));
             return;
         }
+        Quests.progress(p, "gacha", grade.name(), 1);
         if (grade == GachaGrade.LEGENDARY || grade == GachaGrade.ULTIMATE)
             ProxyBukkit.broadcast(ColorUtils.chat(String.format("%s &f%s&7님이 %s&7에서 %s%s &f%s&7을(를) 뽑았어요!",
                     Alert.XmasLegacy, p.getName(), type.getKor(), grade.getColor(), grade.getKey(), gacha.getKey())));

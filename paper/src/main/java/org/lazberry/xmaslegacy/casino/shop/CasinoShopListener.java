@@ -59,7 +59,7 @@ public class CasinoShopListener implements Listener {
 
             int slot = e.getRawSlot();
             if (slot == 1) return;
-            int price = slot == 0 ? 5200 : shop.getPriceBySlot(slot);
+            int price = shop.getPriceBySlot(slot);
 
             if (slot == 0) canBuy(p, price, buyer -> {
                 handleItemDrop(buyer, Casino.entranceTicket());

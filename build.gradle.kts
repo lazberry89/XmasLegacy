@@ -28,8 +28,10 @@ allprojects {
         maven("https://repo.codemc.io/repository/maven-snapshots/")
         maven("https://repo.codemc.org/repository/maven-public/")
 
+        maven("https://repo.momirealms.net/releases/")
         maven("https://nexus.frengor.com/repository/public/")
         maven("https://repo.extendedclip.com/releases/")
+        maven("https://maven.maxhenkel.de/repository/public")
     }
 }
 

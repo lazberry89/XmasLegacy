@@ -20,6 +20,7 @@ import org.lazberry.xmaslegacy.casino.games.SlotMachine.SlotMachine;
 import org.lazberry.xmaslegacy.casino.games.SlotMachine.SlotMachineManager;
 import org.lazberry.xmaslegacy.casino.logics.CasinoConfig;
 import org.lazberry.xmaslegacy.casino.shop.CasinoShop;
+import org.lazberry.xmaslegacy.casino.shop.CoinSales;
 import org.lazberry.xmaslegacy.casino.versus.VersusManager;
 import org.lazberry.xmaslegacy.framework.ServerType;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
@@ -30,13 +31,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Players: /casino shop | join | leave.
+ * Players: /casino shop | sell | join | leave.
  * Ops:     /casino slot | coinflip | versus  (setup; every change is saved to casino.yml).
  */
 @Commands(command = "casino")
 @Components.Include(type = ServerType.MAIN)
 public class CasinoCommand implements CommandExecutor, TabCompleter {
-	private static final List<String> PLAYER_SUBS = List.of("shop", "join", "leave");
+	private static final List<String> PLAYER_SUBS = List.of("shop", "sell", "join", "leave");
 	private static final List<String> ADMIN_SUBS = List.of("slot", "coinflip", "versus");
 
 	private final CasinoShop shop;
@@ -44,15 +45,17 @@ public class CasinoCommand implements CommandExecutor, TabCompleter {
 	private final CoinFlipManager coinFlips;
 	private final VersusManager versus;
 	private final CasinoConfig config;
+	private final CoinSales sales;
 
 	@Inject
 	public CasinoCommand(XmasLegacy plugin, SlotMachineManager slots, CoinFlipManager coinFlips,
-	                     VersusManager versus, CasinoConfig config) {
+	                     VersusManager versus, CasinoConfig config, CoinSales sales) {
 		this.shop = new CasinoShop(plugin);
 		this.slots = slots;
 		this.coinFlips = coinFlips;
 		this.versus = versus;
 		this.config = config;
+		this.sales = sales;
 	}
 
 	@Override
@@ -62,6 +65,7 @@ public class CasinoCommand implements CommandExecutor, TabCompleter {
 
 		switch (sub) {
 			case "shop" -> p.openInventory(shop.getInventory());
+			case "sell" -> sell(p, parseInt(arg(args, 1)));
 			case "join" -> versus.join(p);
 			case "leave" -> versus.leave(p);
 			case "slot", "coinflip", "versus" -> {
@@ -82,6 +86,7 @@ public class CasinoCommand implements CommandExecutor, TabCompleter {
 
 	private void help(Player p) {
 		InfoUtils.info(p, "/casino shop &7- 입장권, 코인 구매");
+		InfoUtils.info(p, "/casino sell <개수> &7- 코인 판매, 주식 시장 마감 때 입금");
 		InfoUtils.info(p, "/casino join | leave &7- 1대1 대결 참가 / 퇴장");
 		if (!Perms.admin(p, "casino")) return;
 		InfoUtils.info(p, "/casino slot create <id> <코인> <은배수> <금배수> <다이아배수> &7- 바라보는 레버");
@@ -89,6 +94,24 @@ public class CasinoCommand implements CommandExecutor, TabCompleter {
 		InfoUtils.info(p, "/casino coinflip create <id> &7- 바라보는 블록 | remove <id> | list");
 		InfoUtils.info(p, "/casino versus set <blue|red|blueroom|redroom|entrance> &7- 현재 위치");
 		InfoUtils.info(p, "/casino versus fence <add|remove|clear> &7- 바라보는 블록 | info");
+	}
+
+	private void sell(Player p, int amount) {
+		if (amount <= 0) {
+			InfoUtils.error(p, "/casino sell <개수> &7(1개당 {}원, 주식 시장 마감 때 입금)", String.format("%,d", CoinSales.worth(1)));
+			return;
+		}
+		if (!Casino.hasEnoughCoins(p, amount)) {
+			InfoUtils.error(p, "카지노 코인이 부족합니다! (보유: {}개)", Casino.countCoins(p));
+			return;
+		}
+		long money = CoinSales.worth(amount);
+		if (!sales.add(p.getUniqueId(), money)) {
+			InfoUtils.error(p, "판매를 기록하지 못했습니다. 코인은 그대로 있습니다.");
+			return;
+		}
+		Casino.removeCoins(p, amount);
+		Casino.sendIconAlert(p, "코인 &6" + amount + "&f개를 판매했습니다. 주식 시장이 마감되면 &a" + String.format("%,d", money) + "원&f이 입금됩니다.");
 	}
 
 	/* ---------- slot machines ---------- */

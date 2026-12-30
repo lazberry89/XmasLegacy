@@ -1,5 +1,6 @@
 package org.lazberry.xmaslegacy.quest;
 
+import org.lazberry.xmaslegacy.balance.Balance;
 import org.bukkit.Material;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -90,7 +91,7 @@ public enum DailyQuest {
 	private final int min, max, step;
 	/** Progress is counted in this many units per shown one (walking counts centimetres, shows blocks). */
 	private final int scale;
-	private final long maxMoney;
+	private final Balance.Num maxMoney;
 	private final @Nullable Reward item;
 
 	DailyQuest(String title, Material icon, String trigger, Predicate<String> subject, int min, int max, int step,
@@ -108,7 +109,7 @@ public enum DailyQuest {
 		this.max = max;
 		this.step = step;
 		this.scale = scale;
-		this.maxMoney = maxMoney;
+		this.maxMoney = Balance.of("quest.daily-max-money." + name(), maxMoney);
 		this.item = item;
 	}
 
@@ -131,7 +132,7 @@ public enum DailyQuest {
 
 	/** Bigger goals pay more: max money at the max goal, rounded to 100. */
 	public long money(int goal) {
-		return Math.max(100, Math.round(maxMoney * goal / (double) max / 100) * 100);
+		return Math.max(100, Math.round(maxMoney.getAsDouble() * goal / (double) max / 100) * 100);
 	}
 
 	public int exp(int goal) {

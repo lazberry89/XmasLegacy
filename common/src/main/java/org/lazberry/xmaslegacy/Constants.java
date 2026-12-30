@@ -8,7 +8,8 @@ public class Constants {
 	public static final int COOKIE_COUNT = 16;
 	public static final long COOKIE_TIMER_MINUTE = 60L;
 
-    public static final int TAX_RATE = 3;
+    /** Set from balance.yml on the servers that have one. */
+    public static volatile int transferTaxPercent = 3;
     public static final int MAX_CURRENCY_STACK = 99;
 
 	public static final int ID_LENGTH = 8;
@@ -18,9 +19,6 @@ public class Constants {
 
 	public static final int BAG_SIZE = 27;
 	public static final int FREE_COOKIE_COUNT = 10;
-
-	public static final int BASIC_MONEY_MOBILE = 5000;
-	public static final int BASIC_MONEY_NORMAL = 1000;
 
 	public static final String SELECT_BOOK = "magicbookopened_v2";
 

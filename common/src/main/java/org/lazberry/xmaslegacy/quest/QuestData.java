@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * A player's quest progress, kept in {@code User} so it follows them across servers. Saved as JSON.
@@ -20,6 +21,8 @@ public class QuestData {
 	/** The day ({@code yyyy-MM-dd}, KST) {@link #daily} was drawn for; null before the first draw. */
 	private @Nullable String dailyDate;
 	private List<Daily> daily = new ArrayList<>();
+	/** How far each mission title not won yet is, by its name. Concurrent: it changes all the time while saves read it. */
+	private ConcurrentHashMap<String, Integer> titles = new ConcurrentHashMap<>();
 
 	/**
 	 * No no-arg constructor on purpose: Gson then skips the field initializers, so a field missing from old JSON
@@ -104,6 +107,16 @@ public class QuestData {
 	public void newDaily(@NotNull String date, @NotNull List<Daily> drawn) {
 		dailyDate = date;
 		daily = new ArrayList<>(drawn);
+	}
+
+	/** @return true once the goal is reached, also on every later call until {@link #forgetTitle} */
+	public boolean addTitle(@NotNull String title, int amount, int goal) {
+		if (titles == null) titles = new ConcurrentHashMap<>();
+		return titles.merge(title, Math.min(amount, goal), (a, b) -> (int) Math.min((long) a + b, goal)) >= goal;
+	}
+
+	public void forgetTitle(@NotNull String title) {
+		if (titles != null) titles.remove(title);
 	}
 
 	// Gson leaves fields missing from old JSON null.

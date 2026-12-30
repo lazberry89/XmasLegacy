@@ -1,5 +1,6 @@
 package org.lazberry.xmaslegacy.utils;
 
+import org.lazberry.xmaslegacy.balance.Balance;
 import lombok.experimental.UtilityClass;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
@@ -83,8 +84,8 @@ public final class Documents {
                         &3항구&0: 항구 도시로 이동
 
                         &4야생 서버로 가려면
-                        반드시 중앙 신전의
-                        마법책을 눌러야 한다.&0
+                        중앙 신전의 마법책이나
+                        월드리퍼의 야생 서버로.&0
                         """),
                 ColorUtils.chat(
                         """
@@ -121,10 +122,10 @@ public final class Documents {
                         - 없어지면 재접속하거나
                           부활할 때 다시 받는다.
                         - 메인에서는 공짜.
-                        - &4야생에서는 1회 1000원,
-                          다시 쓰려면 5분 대기.&0
+                        - &4야생에서는 다시 쓰려면
+                          {sec}초 대기.&0
                         - 1대1 대전 중엔 못 쓴다.
-                        """),
+                        """.replace("{sec}", String.valueOf(Balance.REAPER_SECONDS.getAsInt()))),
                 ColorUtils.chat(
                         """
                         &b&l도시 둘러보기&0
@@ -169,20 +170,21 @@ public final class Documents {
                         """
                         &4&l3. 추위와 빙결&0
 
-                        메인 서버는 매우 춥다.
+                        메인 서버는 춥지 않다.
+                        야생의 &3안개 낀 땅&0에서는
                         &4빙결 수치&0가 100에서
                         3초마다 1씩 떨어진다.
                         보스바로 확인할 수 있다.
 
                         20 이하: 몸이 얼기 시작
                         0: 계속 피해를 입는다.
-
-                        &2야생 서버에는 추위가 없다.&0
                         """),
                 ColorUtils.chat(
                         """
                         &4&l몸을 녹이는 법&0
 
+                        - 안개 밖으로 나가면
+                          3초마다 5씩 회복된다.
                         - &6태양초 빵&0을 먹는다.
                           빙결 수치 +10~15
                           배고픔도 채워 준다.
@@ -202,7 +204,7 @@ public final class Documents {
                           나오기도 하며
                         - 농부가 키울 수 있다.
 
-                        메인에 오래 있을 거라면
+                        안개 낀 땅으로 갈 거라면
                         항상 몇 개 챙겨 두자.
                         """),
                 ColorUtils.chat(
@@ -250,6 +252,9 @@ public final class Documents {
 
                         - &6강화 모루&0: 클릭해서
                           장비에 기를 깃들인다.
+                          재료를 집어 강화 장비를
+                          클릭하면 조금 수리된다.
+                          네더라이트는 다이아도 된다.
                         - &6/도감&0: 모은 아이템을
                           기록하면 보상을 준다.
                           (농사·낚시·광물·사냥)
@@ -269,8 +274,8 @@ public final class Documents {
                         상점의 &2포탈&0로 들어가면
                         진짜 야생 땅으로 나간다.
 
-                        야생에는 추위가 없다.
-                        마음껏 캐고 짓자.
+                        안개 낀 땅만 조심하면
+                        마음껏 캐고 지어도 된다.
                         """),
                 ColorUtils.chat(
                         """
@@ -278,12 +283,12 @@ public final class Documents {
 
                         야생 땅 → 상점:
                         월드리퍼로 상점 장소로.
-                        (1000원, 5분 대기)
+                        (잠시 대기)
                         죽어도 상점에서 깨어난다.
 
                         야생 → 메인 서버:
-                        상점의 &c마법책&0을 누르면
-                        크리아 마을로 돌아간다.
+                        월드리퍼의 &b메인 서버&0나
+                        상점의 &c마법책&0을 누른다.
                         """),
                 ColorUtils.chat(
                         """
@@ -297,6 +302,19 @@ public final class Documents {
                         설치할 수 없다.
                         &6/구역 (ID)&0 로 설정창을 열어
                         방문자 권한을 정할 수 있다.
+                        """),
+                ColorUtils.chat(
+                        """
+                        &2&l구역 친구와 이동&0
+
+                        구역 설정창의 &6친구 관리&0로
+                        친구를 추가하고, &6친구 권한
+                        설정&0에서 친구만의 권한을
+                        따로 정할 수 있다.
+
+                        월드리퍼의 &2내 구역&0을 누르면
+                        내 구역 목록이 열리고,
+                        골라서 바로 갈 수 있다.
                         """),
                 ColorUtils.chat(
                         """
@@ -318,6 +336,9 @@ public final class Documents {
                         &4기절&0 상태가 된다.
                         파티원이 우클릭하면
                         일으켜 세울 수 있다.
+
+                        바로 죽으려면
+                        아무 아이템이나 버린다.
 
                         &4기절 중 접속을 끊으면
                         그대로 사망 처리된다.&0
@@ -353,8 +374,8 @@ public final class Documents {
                         &9&l7. 함께하기&0
 
                         &6/파티&0 생성·초대·나가기
-                        파티장이 서버를 옮기면
-                        파티원도 따라간다.
+                        메인과 야생을 오가도
+                        파티는 그대로 유지된다.
 
                         &6/tpa (이름)&0 순간이동 요청
                         다른 서버에 있어도 된다.
@@ -369,6 +390,8 @@ public final class Documents {
                         &6/도움말&0 명령어 목록
                         &6/퀘스트&0 퀘스트
                         &6/가방&0 개인 저장공간
+                        &6/거래&0 유저와 거래
+                        &6/출금&0 현금으로 바꾸기
                         &6/도감&0 도감
                         &6/주식&0 주식
                         &6/rank&0 순위

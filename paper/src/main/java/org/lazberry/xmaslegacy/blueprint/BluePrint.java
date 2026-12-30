@@ -1,5 +1,6 @@
 package org.lazberry.xmaslegacy.blueprint;
 
+import org.lazberry.xmaslegacy.balance.Balance;
 import com.google.gson.Gson;
 import io.th0rgal.oraxen.api.OraxenItems;
 import lombok.Getter;
@@ -234,7 +235,7 @@ public class BluePrint {
 
 	public int getPrice() {
 		if (price != null) return price;
-		int printPrice = 50000;
+		int printPrice = Balance.BLUEPRINT_BASE.getAsInt();
 		int materialPrice = (int) neededMaterial.entrySet().stream()
 				.mapToDouble(entry -> getBlockPrice(entry.getKey()) * entry.getValue())
 				.sum();

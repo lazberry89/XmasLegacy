@@ -11,6 +11,7 @@ import org.lazberry.xmaslegacy.framework.Initiator;
 import org.lazberry.xmaslegacy.framework.ServerType;
 import org.lazberry.xmaslegacy.framework.annotation.Components;
 import org.lazberry.xmaslegacy.framework.annotation.Inject;
+import org.lazberry.xmaslegacy.prefix.MissionPrefixTracker;
 import org.lazberry.xmaslegacy.user.User;
 import org.lazberry.xmaslegacy.user.UserManager;
 import org.lazberry.xmaslegacy.utils.InfoUtils;
@@ -29,12 +30,14 @@ public class QuestManager implements Initiator {
 	private final XmasLegacy plugin;
 	private final UserManager um;
 	private final ExpManager exp;
+	private final MissionPrefixTracker titles;
 
 	@Inject
-	public QuestManager(XmasLegacy plugin, UserManager um, ExpManager exp) {
+	public QuestManager(XmasLegacy plugin, UserManager um, ExpManager exp, MissionPrefixTracker titles) {
 		this.plugin = plugin;
 		this.um = um;
 		this.exp = exp;
+		this.titles = titles;
 	}
 
 	@Override
@@ -55,6 +58,7 @@ public class QuestManager implements Initiator {
 		if (!player.isOnline()) return;
 		User user = um.getUser(player.getUniqueId());
 		if (user == null) return;
+		titles.count(player, user, trigger, subject, amount);
 		var quests = user.getQuests();
 
 		if (!startersClaimed(quests)) { // dailies open once every starter reward was taken
@@ -70,7 +74,9 @@ public class QuestManager implements Initiator {
 		for (var daily : quests.daily()) {
 			DailyQuest kind = DailyQuest.byId(daily.id());
 			if (kind == null || !kind.matches(trigger, subject)) continue;
-			if (daily.add(amount)) announce(player, "&b[데일리 퀘스트] &f" + kind.title(daily.goal()));
+			if (!daily.add(amount)) continue;
+			announce(player, "&b[데일리 퀘스트] &f" + kind.title(daily.goal()));
+			titles.count(player, user, "daily", daily.id(), 1);
 		}
 	}
 
@@ -79,7 +85,9 @@ public class QuestManager implements Initiator {
 		User user = um.getUser(player.getUniqueId());
 		if (user == null || !user.getQuests().claimStarter(quest.id())) return;
 		pay(player, quest.money(), quest.item() == null ? null : new ItemStack(quest.item().material(), quest.item().amount()), StarterQuest.EXP, "&a[필수 퀘스트] &6" + quest.title());
-		if (startersClaimed(user.getQuests())) unlockDaily(player, user.getQuests());
+		if (!startersClaimed(user.getQuests())) return;
+		unlockDaily(player, user.getQuests());
+		titles.count(player, user, "moment", "starter_all", 1);
 	}
 
 	/** Pays the day's quest at {@code index} when it is finished and not paid yet. */
