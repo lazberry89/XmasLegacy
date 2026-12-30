@@ -1,0 +1,109 @@
+package org.lazberry.xmaslegacy.wild.frozen;
+import org.bukkit.*;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.block.Chest;
+import org.bukkit.command.*;
+import org.bukkit.damage.*;
+import org.bukkit.entity.*;
+import org.bukkit.event.*;
+import org.bukkit.event.player.*;
+import org.bukkit.inventory.ItemStack;
+import org.lazberry.xmaslegacy.XmasLegacy;
+import org.lazberry.xmaslegacy.enchant.*;
+import org.lazberry.xmaslegacy.enchant.listener.enchantments.BleedingListener;
+import org.lazberry.xmaslegacy.enchant.listener.xmaslegacy.ArmorDamageListener;
+import org.lazberry.xmaslegacy.exp.ExpManager;
+import org.lazberry.xmaslegacy.icing.IcingBossBarManager;
+import org.lazberry.xmaslegacy.user.UserManager;
+import org.lazberry.xmaslegacy.utils.ColorUtils;
+import java.nio.file.*;
+import java.util.*;
+/** A server on this computer for a person to fight the swordsman: PLAY=1 serve.sh. Without a network and so without parties, knockouts and the cold's own damage. */
+public class Probe {
+	static final int PACK_PORT = 25998;
+	static final EnchantManager em = new EnchantManager();
+	static final Map<UUID, Integer> warmth = new HashMap<>();
+	static World w; static FrozenBoss boss; static IcingBossBarManager bar = new IcingBossBarManager();
+	static Location spawn, arena; static byte[] pack, sha;
+
+	static ItemStack ten(Material type) { var i = new ItemStack(type); em.setEnchantable(i); em.applyLevelChange(i, 10); return i; }
+
+	static void fill() {
+		var at = spawn.clone().add(0, 0, 2).getBlock(); at.setType(Material.CHEST);
+		var chest = ((Chest) at.getState()).getBlockInventory(); chest.clear();
+		for (Material m : List.of(Material.NETHERITE_HELMET, Material.NETHERITE_CHESTPLATE, Material.NETHERITE_LEGGINGS, Material.NETHERITE_BOOTS, Material.NETHERITE_SWORD)) chest.addItem(ten(m));
+		chest.addItem(new ItemStack(Material.SHIELD), new ItemStack(Material.SHIELD), new ItemStack(Material.GOLDEN_APPLE, 16), new ItemStack(Material.COOKED_BEEF, 64), new ItemStack(Material.BOW), new ItemStack(Material.ARROW, 64));
+	}
+
+	static void ready(Player p) {
+		for (var e : p.getActivePotionEffects()) p.removePotionEffect(e.getType());
+		p.setHealth(p.getAttribute(Attribute.MAX_HEALTH).getValue()); p.setFoodLevel(20); p.setSaturation(20); p.setFireTicks(0);
+		warmth.put(p.getUniqueId(), 100); bar.updateBar(p, 100);
+	}
+
+	static String summon(Player by) {
+		String no = boss.refuse(arena, "서리 검객");
+		if (no != null) return "&c" + no + " &7(/검객 제거 로 치울 수 있습니다)";
+		fill();
+		try {
+			var party = new HashSet<UUID>(); Bukkit.getOnlinePlayers().stream().limit(4).forEach(p -> party.add(p.getUniqueId())); party.add(by.getUniqueId());
+			var f = SwordsmanFight.begin(boss, arena, party);
+			var d = FrozenBoss.class.getDeclaredField("duels"); d.setAccessible(true); ((List<SwordsmanFight>) d.get(boss)).add(f);
+		} catch (ReflectiveOperationException e) { throw new RuntimeException(e); }
+		for (Player p : Bukkit.getOnlinePlayers()) { var to = arena.clone().add(0, 0, -12); to.setYaw(0); p.teleport(to); ready(p); }
+		return "&b서리 검객이 내려옵니다. 3초 뒤 봉인됩니다.";
+	}
+
+	public static void start(XmasLegacy plugin) throws Exception {
+		w = Bukkit.getWorlds().getFirst(); w.setSpawnFlags(false, false); w.setTime(13500); w.setStorm(false);
+		w.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, false); w.setGameRule(GameRule.DO_WEATHER_CYCLE, false); w.setGameRule(GameRule.KEEP_INVENTORY, true); w.setGameRule(GameRule.DO_IMMEDIATE_RESPAWN, true); w.setGameRule(GameRule.DO_MOB_SPAWNING, false);
+		spawn = new Location(w, 0.5, -60, 0.5); arena = new Location(w, 0.5, -60, 50.5, 180, 0); w.setSpawnLocation(spawn);
+		fill();
+		var bleeding = new BleedingManager(plugin); bleeding.init();
+		boss = new FrozenBoss(null, bar, null, bleeding) { @Override void chill(Player p, int n) { bar.updateBar(p, warmth.merge(p.getUniqueId(), -n, (a, b) -> Math.max(0, a + b))); } };
+		var um = new UserManager(new java.io.File("."));
+		var pm = Bukkit.getPluginManager();
+		for (Listener l : List.of(new FrozenListener(boss, new FrozenWraiths(boss), um, new ExpManager(um)), new SwordsmanListener(boss, um, new ExpManager(um)), new FrozenSealListener(), new ArmorDamageListener(em), new BleedingListener(bleeding))) pm.registerEvents(l, plugin);
+		pack = Files.readAllBytes(Path.of("plugins/BetterModel/build.zip")); sha = java.security.MessageDigest.getInstance("SHA-1").digest(pack);
+		var http = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", PACK_PORT), 0);
+		http.createContext("/pack.zip", x -> { x.sendResponseHeaders(200, pack.length); try (var o = x.getResponseBody()) { o.write(pack); } }); http.start();
+		pm.registerEvents(new Listener() {
+			@EventHandler public void join(PlayerJoinEvent e) {
+				Player p = e.getPlayer(); p.setOp(true); p.setGameMode(GameMode.SURVIVAL); p.teleport(spawn); // only this computer can connect
+				p.setResourcePack("http://127.0.0.1:" + PACK_PORT + "/pack.zip", sha);
+				warmth.put(p.getUniqueId(), 100);
+				p.sendMessage(ColorUtils.chat("&b앞의 상자에 10강 장비가 있습니다. &f/검객 &b으로 부르고 &f/검객 제거 &b로 치웁니다."));
+				p.sendMessage(ColorUtils.chat("&7지금 난이도: &f" + w.getDifficulty() + " &7- 밸런스는 어려움 기준입니다. &f/difficulty hard"));
+			}
+			@EventHandler public void respawn(PlayerRespawnEvent e) { e.setRespawnLocation(spawn); }
+		}, plugin);
+		Bukkit.getCommandMap().register("play", new Command("검객") {
+			@Override public boolean execute(CommandSender s, String label, String[] args) {
+				if (!(s instanceof Player p)) return true;
+				if (args.length > 0 && args[0].equals("제거")) { boss.stopTask(); boss.startTask(plugin); p.sendMessage(ColorUtils.chat("&7치웠습니다.")); }
+				else p.sendMessage(ColorUtils.chat(summon(p)));
+				return true;
+			}
+			@Override public List<String> tabComplete(CommandSender s, String label, String[] args) { return args.length == 1 ? List.of("제거") : List.of(); }
+		});
+		boss.startTask(plugin);
+		if (Boolean.getBoolean("check")) check(plugin); else System.out.println("PLAY READY pack " + pack.length);
+	}
+
+	static int fails;
+	static void ck(String s, boolean ok) { if (!ok) fails++; System.out.println((ok ? "PROBE PASS " : "PROBE FAIL ") + s); }
+	/** The gear as the game counts it, and the command, with a player nobody sits at. */
+	static void check(XmasLegacy plugin) {
+		Player p = XmasLegacy.join("Check", spawn).getBukkitEntity();
+		var chest = ((Chest) spawn.clone().add(0, 0, 2).getBlock().getState()).getBlockInventory();
+		p.getInventory().setArmorContents(new ItemStack[]{chest.getItem(3), chest.getItem(2), chest.getItem(1), chest.getItem(0)}); p.getInventory().setItemInMainHand(chest.getItem(4));
+		Bukkit.getScheduler().runTaskLater(plugin, () -> {
+			double max = p.getAttribute(Attribute.MAX_HEALTH).getValue(), blow = p.getAttribute(Attribute.ATTACK_DAMAGE).getValue(), armour = p.getAttribute(Attribute.ARMOR).getValue();
+			ck("+10 gear: health " + max + " blow " + blow + " armour " + armour + " toughness " + p.getAttribute(Attribute.ARMOR_TOUGHNESS).getValue(), max == 75 && Math.abs(blow - 20) < 0.01 && armour == 24);
+			ck("the command", p.performCommand("검객")); ck("full health " + p.getHealth(), p.getHealth() == 75); ck("he comes", boss.isFighting(arena)); ck("in the ring", p.getLocation().distance(arena) < 13);
+			p.performCommand("검객"); // refused: one at a time
+		}, 40);
+		Bukkit.getScheduler().runTaskLater(plugin, () -> { ck("sealed with him", FrozenSeal.stands(p)); p.performCommand("검객 제거"); ck("gone", !boss.isFighting(arena)); ck("called again", p.performCommand("검객") && boss.isFighting(arena)); p.teleport(arena); }, 130);
+		Bukkit.getScheduler().runTaskLater(plugin, () -> { ck("his first whirl took " + (75 - p.getHealth()) + " on " + w.getDifficulty(), p.getHealth() < 60 && p.getHealth() > 0); System.out.println("PROBE DONE fails " + fails); Bukkit.shutdown(); }, 260);
+	}
+}

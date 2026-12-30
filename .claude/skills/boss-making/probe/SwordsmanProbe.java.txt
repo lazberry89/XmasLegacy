@@ -1,0 +1,154 @@
+package org.lazberry.xmaslegacy.wild.frozen;
+import kr.toxicity.model.api.BetterModel;
+import org.bukkit.*;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.damage.*;
+import org.bukkit.entity.*;
+import org.bukkit.event.*;
+import org.bukkit.event.entity.*;
+import org.bukkit.util.Vector;
+import org.lazberry.xmaslegacy.XmasLegacy;
+import org.lazberry.xmaslegacy.enchant.BleedingManager;
+import org.lazberry.xmaslegacy.exp.ExpManager;
+import org.lazberry.xmaslegacy.user.UserManager;
+import java.util.*;
+public class Probe {
+	static int t, at, step, chills, fails; static World w; static Player a, b, c; static FrozenBoss boss; static SwordsmanFight f; static Location g;
+	static String move; static int moveAt; static Vector moveFrom; static SwordEnergy.Hue hueBefore; static boolean bot = true, still;
+	static final Map<String, List<String>> hits = new TreeMap<>(); static final Map<String, Integer> moves = new TreeMap<>(); static final List<String> order = new ArrayList<>(), anims = new ArrayList<>();
+	static final Set<String> wrong = new TreeSet<>(); static final List<Double> pressed = new ArrayList<>(), linked = new ArrayList<>(); static double hadB, lostB; static double longest;
+	static void say(String s) { System.out.println("PROBE [" + t + "] " + s); }
+	static float off;
+	/** Where BetterModel puts a bone and how large, as it sends it; RenderedBone.worldPosition() is something else. */
+	static float[] sent(String bone) { try {
+		var b = BetterModel.registryOrNull(f.mob().getUniqueId()).tracker("frost_swordsman").bone(bone);
+		var m = b.getClass().getDeclaredMethod("state", java.util.UUID.class); m.setAccessible(true); Object h = m.invoke(b, (Object) null);
+		var af = h.getClass().getDeclaredField("after"); af.setAccessible(true); var v = (kr.toxicity.model.api.bone.BoneMovement) af.get(h);
+		return new float[]{v.position().x, v.position().y, v.position().z, v.scale().x};
+	} catch (ReflectiveOperationException e) { throw new RuntimeException(e); } }
+	static void ck(String s, boolean ok) { if (!ok) fails++; say((ok ? "PASS " : "FAIL ") + s); }
+	static Object get(String n) { try { var x = SwordsmanFight.class.getDeclaredField(n); x.setAccessible(true); return x.get(f); } catch (Exception e) { throw new RuntimeException(e); } }
+	static void set(String n, Object v) { try { var x = SwordsmanFight.class.getDeclaredField(n); x.setAccessible(true); x.set(f, v); } catch (Exception e) { throw new RuntimeException(e); } }
+	static boolean hurt(double n, Player by) { var m = f.mob(); double h = m.getHealth(); m.setNoDamageTicks(0); m.damage(n, DamageSource.builder(DamageType.PLAYER_ATTACK).withCausingEntity(by).withDirectEntity(by).build()); return m.getHealth() != h || m.isDead(); }
+	static void next() { step++; at = t; hits.clear(); order.clear(); say("--- step " + step); }
+	static void put(Player p, double x, double z) { p.teleport(new Location(w, x, -60, z)); p.setVelocity(new Vector()); }
+	static void begin() {
+		try { f = SwordsmanFight.begin(boss, g, new HashSet<>(Set.of(a.getUniqueId(), b.getUniqueId()))); var d = FrozenBoss.class.getDeclaredField("duels"); d.setAccessible(true); ((List<SwordsmanFight>) d.get(boss)).add(f); } catch (Exception e) { throw new RuntimeException(e); }
+		move = null; }
+	public static void start(XmasLegacy plugin) {
+		w = Bukkit.getWorlds().getFirst(); w.setSpawnFlags(false, false); w.setTime(1000); g = new Location(w, 0.5, -60, 0.5);
+		a = XmasLegacy.join("Alpha", g.clone().add(9, 0, 0)).getBukkitEntity(); b = XmasLegacy.join("Beta", g.clone().add(-9, 0, 2)).getBukkitEntity(); c = XmasLegacy.join("Gamma", g.clone().add(0, 0, 12)).getBukkitEntity();
+		for (Player p : List.of(a, b, c)) { p.setGameMode(GameMode.SURVIVAL); p.getAttribute(Attribute.MAX_HEALTH).setBaseValue(1024); p.setHealth(1024); p.setSaturation(0); p.setFoodLevel(10); }
+		var bleeding = new BleedingManager(plugin); bleeding.init();
+		boss = new FrozenBoss(null, null, null, bleeding) { @Override void chill(Player p, int n) { chills += n; } };
+		var um = new UserManager(new java.io.File("."));
+		var pm = Bukkit.getPluginManager();
+		pm.registerEvents(new FrozenListener(boss, new FrozenWraiths(boss), um, new ExpManager(um)), plugin);
+		pm.registerEvents(new SwordsmanListener(boss, um, new ExpManager(um)), plugin);
+		pm.registerEvents(new FrozenSealListener(), plugin);
+		pm.registerEvents(new Listener() {
+			@EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void hit(EntityDamageByEntityEvent e) { if (e.getEntity() instanceof Player p) hits.computeIfAbsent((f == null ? "" : f.move()) + " " + e.getDamageSource().getDamageType().getKey().getKey(), k -> new ArrayList<>()).add(String.format("%s@%d:%.0f", p.getName().charAt(0), t - moveAt, e.getDamage())); }
+			@EventHandler(priority = EventPriority.MONITOR) public void shot(ProjectileHitEvent e) { say("shot hits " + e.getHitEntity() + " " + e.getHitBlock() + " cancelled " + e.isCancelled()); }
+			@EventHandler(priority = EventPriority.MONITOR) public void moved(EntityTeleportEvent e) { if (f != null && e.getEntity() == f.mob() && e.getFrom().distance(e.getTo()) > 2) say("jump " + f.move() + "@" + (t - moveAt) + " " + e.getFrom().toVector() + " -> " + e.getTo().toVector()); }
+			@EventHandler(priority = EventPriority.MONITOR) public void died(EntityDeathEvent e) { if (!(e.getEntity() instanceof Player)) say("death " + e.getEntity().getType() + " cancelled " + e.isCancelled()); }
+		}, plugin);
+		boss.startTask(plugin);
+		if (Boolean.getBoolean("shots")) { shots(plugin); return; }
+		Bukkit.getServerTickManager().setTickRate(20); // BetterModel plays by the clock: his arrival is watched at its own speed, the rest goes faster
+		Bukkit.getScheduler().runTaskLater(plugin, () -> {
+		ck("room here: " + boss.refuse(g, "서리 검객"), boss.refuse(g, "서리 검객") == null);
+		begin();
+		ck("not beside another", boss.refuse(g.clone().add(30, 0, 0), "프로즌") != null);
+		ck("wraiths stay away", boss.isFighting(g));
+		Bukkit.getScheduler().runTaskTimer(plugin, () -> { try { run(plugin); } catch (Throwable x) { x.printStackTrace(); Bukkit.shutdown(); } }, 1, 1);
+		}, 60);
+	}
+	static void shots(XmasLegacy plugin) {
+		Bukkit.getScheduler().runTaskLater(plugin, () -> { begin(); a.getInventory().setItemInMainHand(new org.bukkit.inventory.ItemStack(Material.SHIELD));
+			Bukkit.getScheduler().runTaskTimer(plugin, () -> { t++; watch(); var m = f.mob(); a.setHealth(1024); b.setHealth(1024);
+				if (t == 80) { b.teleport(new Location(w, 0.5, -60, -18)); }
+				if (t > 62) { var to = m.getLocation().add(m.getLocation().getDirection().multiply(3)); if (t % 40 == 0) a.teleport(to); var l = a.getLocation(); l.setDirection(m.getLocation().toVector().subtract(l.toVector()).setY(0)); a.setRotation(l.getYaw(), 0); if (!a.isBlocking() && !a.isHandRaised()) { a.setCooldown(Material.SHIELD, 0); ((org.bukkit.craftbukkit.entity.CraftPlayer) a).getHandle().startUsingItem(net.minecraft.world.InteractionHand.MAIN_HAND); } }
+				if (t % 100 == 0) say("blocking " + a.isBlocking() + " level " + f.energy().level() + " order " + order);
+				if (t == 400) f.energy().fill(SwordEnergy.Hue.BLUE);
+				if (t == 600) { say("final A " + hits); int wear = ((org.bukkit.inventory.meta.Damageable) a.getInventory().getItemInMainHand().getItemMeta()).getDamage(); say("shield worn " + wear); Bukkit.shutdown(); } }, 1, 1); }, 60);
+	}
+	static String running(String bone) { var r = BetterModel.registryOrNull(f.mob().getUniqueId()); if (r == null) return "-"; var tr = r.tracker("frost_swordsman"); if (tr == null) return "-"; var x = tr.bone(bone); return x == null || x.runningAnimation() == null ? "-" : x.runningAnimation().name(); }
+	static void watch() {
+		String now = f.move(); boolean anew = now != null && (!now.equals(move) || t - moveAt > 40 && (int) get("free") - (int) get("age") > 40);
+		if (anew) {
+			move = now; moveAt = t; moveFrom = f.mob().getLocation().toVector(); moves.merge(now, 1, Integer::sum); order.add(now);
+			if (step == 1 && Set.of("whirl", "draw").contains(now) && (int) get("free") - (int) get("age") > 40) ((boolean) get("linked") ? linked : pressed).add(lostB); // only the first of a row weighs
+			String k = now.replace("_frost", ""); var hue = f.energy().hue();
+			if (k.equals("whirl") && hue != SwordEnergy.Hue.RED || k.startsWith("wave") && hue != SwordEnergy.Hue.BLUE || k.equals("draw") && hue != SwordEnergy.Hue.GOLD) wrong.add(k + " with " + hue);
+			if (f.phase() == SwordsmanFight.Phase.SECOND && !now.endsWith("_frost") && !Set.of("vanish", "ambush", "deflect").contains(now)) wrong.add(now + " in the second phase");
+		}
+		if (move != null && t - moveAt == 6 && anims.size() < 14) anims.add(move + ": hand " + running("hand_r") + ", aura_" + f.energy().hue().name().toLowerCase() + " " + running("aura_" + f.energy().hue().name().toLowerCase()) + ", aura_frost " + running("aura_frost") + " want " + get("aura"));
+		if (moveFrom != null && move != null && move.startsWith("draw") && t - moveAt == 33) longest = Math.max(longest, f.mob().getLocation().toVector().distance(moveFrom));
+	}
+	static void run(XmasLegacy plugin) {
+		t++; int s = t - at;
+		lostB = hadB - b.getHealth();
+		for (Player p : List.of(a, b)) if (step < 12 && step != 7 && !p.isDead() && p.getHealth() < 700) p.setHealth(1024);
+		if (f != null && f.phase() != SwordsmanFight.Phase.OVER) watch();
+		hadB = b.getHealth();
+		var mob = f.mob();
+		switch (step) {
+			case 0 -> { // he grows out of his hand, then whirls: Alpha stands in it, Beta does not
+				if (s >= 38 && s <= 64) { float[] h = sent("hand_r"), w = sent("sword"); off = Math.max(off, Math.max(Math.abs(h[3] - 1), (float) Math.sqrt((h[0] - w[0]) * (h[0] - w[0]) + (h[1] - w[1]) * (h[1] - w[1]) + (h[2] - w[2]) * (h[2] - w[2])))); if (s == 38 || s == 48 || s == 64) say(s + " hand " + Arrays.toString(h) + " sword " + Arrays.toString(w) + " body " + sent("body")[3] + " foot " + sent("foot_l")[3]); }
+				if (s == 66) Bukkit.getServerTickManager().setTickRate(Float.parseFloat(System.getProperty("rate", "150")));
+				if (s == 65) ck("the hand stays whole and on the hilt while he grows " + off, off < 0.2);
+				if (s == 75) put(a, g.getX() + 4, g.getZ());
+				if (s == 95) ck("nothing before the whirl " + hits, hits.isEmpty() && f.phase() == SwordsmanFight.Phase.ARRIVING);
+				if (s == 100) ck("the first whirl hits who is near, its shock who stands just outside " + hits, hits.toString().contains(":34") && hits.toString().matches(".*B@\\d+:19.*"));
+				if (s == 135) { put(a, mob.getX() + 13, mob.getZ()); a.setGravity(false); a.teleport(a.getLocation().add(0, 1, 0)); put(b, mob.getX() - 13, mob.getZ()); a.setHealth(1024); b.setHealth(1024); set("free", (int) get("age") + 30); try { var m = SwordsmanFight.class.getDeclaredMethod("whirled"); m.setAccessible(true); m.invoke(f); } catch (ReflectiveOperationException e) { ck("whirled " + e, false); } }
+				if (s == 144) { ck("the shock hits who stands, not who jumps " + a.getHealth() + " " + b.getHealth(), a.getHealth() == 1024 && b.getHealth() < 1010); a.setGravity(true); }
+				if (s == 20) { ck("unhurt on arrival", !hurt(50, a)); ck("worn " + running("hand_r"), !running("hand_r").equals("-")); }
+				if (s == 145) { ck("fighting", f.phase() == SwordsmanFight.Phase.FIRST); ck("sealed " + f.names(), f.names().size() == 2); ck("the stranger is out " + c.getLocation().distance(g), c.getLocation().distance(g) > 24); next(); } }
+			case 1 -> { // stands and trades blows
+				if (s % 12 == 0 && f.canBeHurt()) { hurt(1, a); mob.setHealth(Math.max(mob.getHealth(), 600)); }
+				if (s % 200 == 1) { put(a, mob.getX() + 3, mob.getZ()); }
+				if (s == 30) { double h = mob.getHealth(); hurt(10, b); ck("he can be hurt", mob.getHealth() == h - 10); mob.setHealth(690); }
+				if (s == 1000) { say("order " + order); say("hits " + hits); anims.forEach(x -> say("anim " + x)); say("chill in the first phase " + chills); ck("none of it", chills == 0); ck("colours " + wrong, wrong.isEmpty()); ck("his skills weigh on who is far off too " + pressed, !pressed.isEmpty() && pressed.stream().allMatch(x -> x > 50 && x < 120)); say("colour skills " + order.stream().filter(o -> !o.startsWith("attack")).count() + " in 50 s, linked " + linked); ck("one follows another", !linked.isEmpty()); say("dash " + longest); next(); } }
+			case 2 -> { // the wave, near: must chain with changing cuts
+				if (s == 1) { put(a, mob.getX() + 7, mob.getZ()); put(b, mob.getX() - 7, mob.getZ()); }
+				if ((int) get("age") >= (int) get("free") && order.stream().noneMatch(o -> o.startsWith("wave"))) f.energy().fill(SwordEnergy.Hue.BLUE);
+				if (s == 200) { say("order " + order + " hits " + hits); say("bleeding " + hits.entrySet().stream().filter(x -> x.getKey().endsWith("magic")).toList()); ck("bleeding", hits.keySet().stream().anyMatch(k -> k.endsWith("magic"))); next(); } }
+			case 3 -> { // far off
+				if (s == 1) { put(a, g.getX() + 17, g.getZ()); put(b, g.getX() + 17, g.getZ() + 3); mob.teleport(g); set("free", (int) get("age") + 5); }
+				if (s > 2 && (int) get("age") >= (int) get("free") - 1 && order.stream().noneMatch(o -> o.startsWith("wave"))) f.energy().fill(SwordEnergy.Hue.BLUE);
+				if (s == 170) { say("order " + order + " hits " + hits); next(); } }
+			case 4 -> { // into a wall
+				if (s == 1) { mob.teleport(g); mob.setAware(false); put(a, g.getX() + 9, g.getZ()); put(b, g.getX() + 9, g.getZ() + 3); for (int z = -4; z <= 5; z++) for (int y = -60; y < -57; y++) w.getBlockAt(4, y, z).setType(Material.STONE); f.energy().fill(SwordEnergy.Hue.GOLD); set("free", (int) get("age")); set("closeAt", (int) get("age")); try { var m = SwordsmanFight.class.getDeclaredMethod("draw", Player.class); m.setAccessible(true); m.invoke(f, a); } catch (Exception e) { throw new RuntimeException(e); } }
+				if (s == 50) { say("stopped at x " + mob.getX() + " y " + mob.getY()); ck("not in the wall, front " + (mob.getX() + mob.getWidth() / 2), mob.getX() + mob.getWidth() / 2 < 4.05 && mob.getY() < -59.5); for (int z = -4; z <= 5; z++) for (int y = -60; y < -57; y++) w.getBlockAt(4, y, z).setType(Material.AIR); next(); } }
+			case 5 -> { // they stay away: he comes; then on a pillar
+				if (s == 1) { mob.teleport(g.clone().add(-15, 0, 0)); put(a, 17, 0); put(b, 17, 3); w.getBlockAt(17, -61, 0); }
+				if (s % 20 == 0 && s < 400) { double q = Math.atan2(mob.getZ(), mob.getX()) + Math.PI; put(a, 19 * Math.cos(q), 19 * Math.sin(q)); put(b, 18 * Math.cos(q + 0.2), 18 * Math.sin(q + 0.2)); }
+				if (s == 400) { say("kept away: " + order + " hits " + hits); ck("he came by drawing", order.stream().anyMatch(o -> o.startsWith("draw"))); order.clear(); hits.clear(); }
+				if (s >= 400 && s < 900) for (Player p : List.of(a, b)) { p.setGravity(false); p.setVelocity(new Vector()); if (p.getY() < -53) p.teleport(new Location(w, p == a ? 5 : 7, -50, 0)); }
+				if (s == 900) { say("up high: " + order + " hits " + hits); ck("reaches them up there", !hits.isEmpty()); a.setGravity(true); b.setGravity(true); put(a, 5, 0); put(b, 7, 0); next(); } }
+			case 6 -> { if (f.canBeHurt() && s > 5) { ck("struck", true); mob.setHealth(500); hurt(5000, a); } if (s > 1 && f.phase() == SwordsmanFight.Phase.CHANGING) { ck("goes on at " + mob.getHealth(), mob.getHealth() == 400 && !mob.isDead()); next(); } }
+			case 7 -> { if (s == 112) { a.setHealth(1024); b.setHealth(100); } if (s == 118) ck("the outbreak reaches all and kills nobody " + a.getHealth() + " " + b.getHealth(), a.getHealth() < 740 && a.getHealth() > 600 && b.getHealth() >= 1 && b.getHealth() < 5); if (s == 40) ck("unhurt while changing", !hurt(50, a)); if (s == 145) say("aura " + get("aura") + " " + running("aura_frost") + " hand " + running("hand_r")); if (f.phase() == SwordsmanFight.Phase.SECOND) { ck("changed after " + s, s > 145 && s < 160); chills = 0; anims.clear(); next(); } }
+			case 8 -> { // second phase, blows and shots
+				if (s % 12 == 0 && f.canBeHurt()) { hurt(1, a); mob.setHealth(270); }
+				if (s % 300 == 1) put(a, mob.getX() + 3, mob.getZ());
+				if ("ambush".equals(f.move()) && t - moveAt == 0) { Player near = a.getLocation().distance(mob.getLocation()) < b.getLocation().distance(mob.getLocation()) ? a : b; Vector to = mob.getLocation().toVector().subtract(near.getLocation().toVector()).setY(0); say(String.format("appears %.1f from %s, %.0f degrees off where they look", to.length(), near.getName(), Math.toDegrees(to.angle(near.getLocation().getDirection().setY(0))))); }
+				if ("vanish".equals(f.move()) && t - moveAt == 20) { ck("untouchable while gone", !hurt(50, a)); ck("no aura " + get("aura"), get("aura") == null); }
+				if (s == 900) { say("order " + order); say("hits " + hits); anims.forEach(x -> say("anim " + x)); ck("chilled " + chills, chills > 0); ck("moves " + wrong, wrong.isEmpty()); ck("vanished", order.contains("vanish") && order.contains("ambush")); next(); } }
+			case 9 -> { // reflected
+				if (s < 200 && (int) get("free") - (int) get("age") < 5) set("free", (int) get("age") + 50); mob.setAware(false); set("vanishAt", 1 << 30); if ((boolean) get("hidden")) { at = t; return; }
+				if (s == 60) { mob.teleport(g); put(a, 12, 0); put(b, -12, 0); hits.clear(); mob.setHealth(270); }
+				if (s == 61) say("mob " + mob.getLocation().toVector() + " box " + mob.getBoundingBox() + " hidden " + get("hidden") + " " + f.phase());
+				if (s > 62 && s < 90 && s % 2 == 0) for (Projectile x : w.getEntitiesByClass(Projectile.class)) say("  " + x.getType() + String.format(" %.1f %.1f %.1f v %.2f %.2f %.2f by ", x.getX(), x.getY(), x.getZ(), x.getVelocity().getX(), x.getVelocity().getY(), x.getVelocity().getZ()) + (x.getShooter() instanceof Entity q ? q.getName() : null));
+				if (s == 62) for (Class<? extends Projectile> k : List.of(Arrow.class, Snowball.class)) shoot(a, k);
+				if (s == 80) shoot(a, Trident.class);
+				if (s == 85) { say("after arrow " + hits); ck("he took nothing " + mob.getHealth(), mob.getHealth() == 270); }
+				if (s == 120) { say("shots: " + hits + " tridents " + w.getEntitiesByClass(Trident.class).stream().map(x -> x.getLocation().toVector() + " " + x.getPickupStatus()).toList() + " arrows " + w.getEntitiesByClass(Arrow.class).size() + " A at " + a.getLocation().toVector()); ck("the arrow and the trident came back", hits.values().stream().mapToInt(List::size).sum() >= 2); ck("the trident is still there", w.getEntitiesByClass(Trident.class).size() == 1); set("free", (int) get("age")); next(); } }
+			case 10 -> { if (f.canBeHurt() && s > 5) { hurt(25, b); hurt(5000, a); ck("dead", mob.isDead()); say("bag of A " + Arrays.stream(a.getInventory().getContents()).filter(Objects::nonNull).toList()); next(); } }
+			case 11 -> { if (s == 1) ck("the grave opens", kr.toxicity.model.api.BetterModel.model(FrozenModel.GRAVE).flatMap(r -> r.animation("drag")).isPresent()); if (s == 30) ck("the seal opens before he is gone", boss.isFighting(g)); if (s == 235) { ck("fight gone", !boss.isFighting(g)); ck("nothing left", w.getEntitiesByClass(Zombie.class).isEmpty()); c.teleport(g.clone().add(3, 0, 3)); ck("the seal is open", c.getLocation().distance(g) < 6); step = 12; at = t; put(a, 5, 0); put(b, 6, 2); c.teleport(g.clone().add(0, 0, 40)); a.setHealth(200); b.setHealth(200); begin(); } }
+			case 12 -> { if (a.isDead() && b.isDead() && f.phase() == SwordsmanFight.Phase.OVER) { say("lost after " + s); next(); } if (s > 1900) { ck("they never lost " + a.getHealth() + " " + b.getHealth() + " " + order, false); Bukkit.shutdown(); } }
+			case 13 -> { if (s == 40) { ck("all gone", !boss.isFighting(g) && w.getEntitiesByClass(Zombie.class).isEmpty()); System.out.println("PROBE DONE fails " + fails); Bukkit.shutdown(); } }
+		}
+		if (t > 9000) { ck("too long in step " + step, false); Bukkit.shutdown(); }
+	}
+	static void shoot(Player p, Class<? extends Projectile> k) { Vector v = f.mob().getLocation().add(0, 2.5, 0).toVector().subtract(p.getEyeLocation().toVector()).normalize().multiply(2.5); p.launchProjectile(k, v); }
+}

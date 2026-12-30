@@ -5,6 +5,7 @@
 - **오픈 전**: main과 wild는 화이트리스트를 켜 두고, 프록시는 OP·화이트리스트가 아닌 유저를 main/wild에 보내지 않고 로비 대기열에 세웁니다. ajQueue의 main 대기열은 멈춰 있습니다.
 - **오픈**: main이 5초마다 웹(`ServerApiManager.isServerOpened()`, 주소 공개 여부)을 확인하다가 열리면 Redis에 오픈 시각을 기록하고 모든 서버에 알립니다. main·wild는 화이트리스트를 풀고, 프록시는 ajQueue 대기열을 풀어 로비에서 기다리던 유저를 순서대로 main에 보냅니다.
 - **초기화**: `/서버초기화` → `/서버초기화 확인 코드`. 모두 내보내고 main·wild를 끈 뒤, **다시 켜질 때 플러그인이 아무 데이터도 읽기 전에** 지웁니다. 지운 것은 전부 `~/XmasLegacy/backups/server-reset-시각/`에 남습니다.
+- **야생 땅만 초기화** (2026-12-22): `/서버초기화 야생` → `/서버초기화 확인 코드`. wild만 꺼지고, 다시 켜질 때 땅·구역·시체상자·짓던 건축물만 백업으로 옮긴 뒤 같은 시드로 새로 만듭니다. 유저 정보와 상점 월드는 그대로입니다.
 
 ## 2. 왜 이렇게 만들었나
 
@@ -60,7 +61,9 @@
 | Redis | `user:*`, `uuid:*`(플레이타임·문의), `user_catalog:*`, `bag:owner:*`, `husksync:*`, `rank:*`(랭킹), `party:*`, `tpa:request:*`, `transfer:location:*`, `inquiry:*`, `id:*-inquiry` | main |
 | 월드 파일 | 모든 월드의 playerdata, stats, advancements | main·wild 각자, lobby는 main이 대신 |
 | 플러그인 파일 | SCore/player_settings, WorldEdit/sessions, AdvancedPortals/playerData, UltraCosmetics/data, SimpleVoice-Geyser/accounts.json(음성채팅 계정), DiscordSRV/accounts.aof(디스코드 연동) — 다른 플러그인이 읽기 전인 onLoad에서 옮김 | main·wild·lobby |
-| XmasLegacy 파일 | regions.yml(유저 구역), death_box.yml(데스박스), bags.yml(옛 가방) | main·wild |
+| XmasLegacy 파일 | regions.yml(유저 구역), death_box.yml(데스박스), build_task.yml(짓던 건축물), bags.yml(옛 가방) | main·wild |
+| 야생 땅 (2026-12-21 추가) | `wild` 월드의 지형·엔티티·data. level.dat(시드·게임룰·스폰), uid.dat, 월드 경계는 남겨서 같은 시드로 다시 만들어짐. Multiverse가 월드를 열기 전인 onLoad에서 옮기고, 월드리퍼 신호기는 켜질 때 제자리에 다시 놓음 | wild |
+| 야생 네더·엔드 (2026-12-24 추가) | `world_nether`는 땅과 같은 방식, `world_the_end`는 폴더째 옮김(level.dat에 드래곤 처치 기록이 있어서). `/서버초기화 야생`에서도 같이 됨 | wild |
 | PDC | 플레이어 파일(playerdata)에 들어 있으므로 위 월드 파일 이동으로 함께 사라짐 (가방 PDC·공지 본 기록·약관 등) | |
 | 권한 | OP 전원, 화이트리스트 전원, LuckPerms **유저** 권한 노드(보유 치장품 `hmccosmetics.cosmetic.*` 포함) | main·wild 각자 |
 
