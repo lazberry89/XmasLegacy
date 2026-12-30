@@ -220,3 +220,49 @@ Oraxen 필수 텍스처입니다. 두 군데에 쓰입니다.
 - 나머지 세트의 검, 도끼, 삽, 괭이는 `build.py`의 같은 틀(`sword`, `axe`, `shovel`, `hoe`)에 재질과 작은 무늬만 바꿔 만듭니다. 큰 부착물은 붙이지 않고, 품질은 서리보다 낮게 둡니다. 예전 모델은 모두 `design/equipment/v1/`에 있습니다.
 - 서리 세트는 최상급(크로마틱 히든 꾸러미)용이라 `design/equipment/frost.py`가 따로 만듭니다. 얼음은 움직이는 텍스처라 `frost_*_ice.png`와 `.png.mcmeta`를 함께 올려야 합니다. 예전 모델은 `design/equipment/v1/`에 있습니다.
 - 원본과 생성 스크립트: `design/equipment/` (`python build.py [ID ...]`). 새 세트는 `SETS`와 `TICKETS`에 추가하면 `items/xmaslegacy_equipment.yml`까지 다시 만들어집니다.
+
+## 재료 아이템 (얼어붙은 심장, 심장 조각, 프로즌의 마력)
+
+| 파일 | 서버에 넣을 위치 (main과 wild 둘 다) |
+|---|---|
+| `items/xmaslegacy_materials.yml` | `plugins/Oraxen/items/` |
+| `pack/models/xmaslegacy/materials/` | `plugins/Oraxen/pack/models/xmaslegacy/materials/` |
+| `pack/textures/xmaslegacy/materials/` | `plugins/Oraxen/pack/textures/xmaslegacy/materials/` |
+
+- 파일을 넣은 뒤 서버를 재시작합니다. 조합법이 켜질 때 만든 아이템을 기억하므로 `/oraxen reload all`만으로는 조합법 책에 옛 모양이 남을 수 있습니다.
+- 파일이 없으면 심장은 바다의 심장, 조각은 프리즈머린 조각, 마력은 블레이즈 가루 모양으로 나옵니다.
+- 원본 그림과 생성 스크립트: `design/items/frozen_heart/`, `design/items/frozen_power/` (`python build.py`).
+
+## 초월석과 초월 창
+
+| 파일 | 서버에 넣을 위치 (main과 wild 둘 다) |
+|---|---|
+| `glyphs/xmaslegacy_gui.yml`의 `transcend_window`, `transcend_crystal` 항목 | 같은 yml에 이미 포함 |
+| `pack/textures/xmaslegacy/transcend_window.png` (176×84), `transcend_crystal.png` (35×544, 16프레임) | `plugins/Oraxen/pack/textures/xmaslegacy/` |
+| `items/xmaslegacy_transcend.yml` | `plugins/Oraxen/items/` |
+| `pack/models/xmaslegacy/transcend/`, `pack/textures/xmaslegacy/transcend/` | `plugins/Oraxen/pack/`의 같은 위치 |
+| `pack/assets/xmaslegacy/items/transcend_beam_*.json`, `transcend_ring_*.json` (빛줄기와 원형 진행도가 칸을 넘어 그려지게 하는 `oversized_in_gui` 설정. 없으면 보라색 네모로 깨짐) | `plugins/Oraxen/pack/`의 같은 위치 |
+
+- 그림 파일을 먼저 올리고 플러그인 jar를 나중에 올립니다. 순서가 바뀌면 초월 창 제목이 글자로 깨져 보입니다.
+- 칸 위치는 코드의 `TranscendInterface`(장비 18, 초월석 19, 원형 진행도 0, 빛줄기는 줄마다 2번째 칸, 막대는 줄마다 3~8번째 칸)와 맞춰져 있습니다. 한쪽을 바꾸면 다른 쪽도 바꿉니다.
+- 원본과 생성 스크립트: `design/transcend_gui/` (`python build.py`), 초월석 아이템은 `design/items/transcendence_stone.py`가 그립니다(32×32). 능력 아이콘은 바닐라 아이템이고, 켜지는 그림(이름 `transcend_name_*`, 등급 보석 `transcend_grade_*`, 빛줄기와 막대를 훑는 빛 `transcend_beam_*`, 원형 진행도 `transcend_ring_*`)은 팩에 들어 있습니다. 능력을 새로 만들면 `build.py`의 `NAMES`에도 이름을 넣고 다시 만듭니다. `.png.mcmeta`도 함께 올려야 움직입니다.
+
+## 엔드 수정 (얼음 수정)
+
+`pack/textures/entity/end_crystal/end_crystal.png`와 `pack/textures/item/end_crystal.png`를 `plugins/Oraxen/pack/textures/`의 같은 경로에 넣습니다. 바닐라 텍스처를 덮어써서 모든 엔드 수정에 적용됩니다. 만드는 스크립트는 `design/mobs/frozen/end_crystal.py`입니다.
+
+## 엔더의 눈과 엔드 포탈 틀 (얼음 수정 속 용의 눈, 서리 낀 돌)
+
+`pack/textures/item/ender_eye.png`(아이템, 던졌을 때)와 `pack/textures/block/end_portal_frame_eye.png`(엔드 포탈 틀에 끼운 눈), 같은 폴더의 `end_portal_frame_top.png`와 `end_portal_frame_side.png`(틀)를 `plugins/Oraxen/pack/textures/`의 같은 경로에 넣습니다. 바닐라 텍스처를 덮어씁니다. 만드는 스크립트는 `design/items/ender_eye/build.py`입니다.
+
+## 모바일(베드락) 팩
+
+모바일은 자바 리소스팩을 못 읽어서 같은 내용을 베드락용으로 바꿔 프록시의 Geyser에 넣는다. **자바 팩이나 `design/mobs/frozen`의 모델을 바꾸면 이것도 다시 만들어 올려야 한다.**
+
+```
+python XmasResourcePack/bedrock/convert.py <서버의 Oraxen/pack/pack.zip> <Oraxen/items> <ExecutableItems/items> <출력 폴더>
+sh XmasResourcePack/bedrock/extension/build.sh "<Geyser-Velocity.jar>;<velocity.jar>" <출력 폴더>
+```
+
+`velocity/plugins/Geyser-Velocity/`에 올리고 프록시를 재시작한다: `xmaslegacy.mcpack`은 `packs/`, json 두 개는 `custom_mappings/`, `XmasModels.jar`는 `extensions/`.
+보스 모델은 서버의 `PhoneModel`이 `xmas:model` 채널로 위치와 동작을 알리면 확장 `XmasModels`가 모바일에만 띄운다. 확장은 Geyser 내부 코드를 쓰므로 Geyser를 올리면 다시 빌드해서 확인한다.

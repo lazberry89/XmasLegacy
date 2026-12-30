@@ -97,3 +97,21 @@ role_blacksmith_r:
   texture: xmaslegacy/role_blacksmith_r
   ascent: 13 # 강화창과 같은 창 맨 위 기준
   height: 125 # 제목 17 + 6줄 x 18
+
+# 초월 창: 인첸트 창 구조. 왼쪽에 장비 칸·초월석 칸과 수정 제단, 오른쪽에 고르는 막대 3줄(켜지는 그림은 items/xmaslegacy_transcend.yml)
+# 텍스처: plugins/Oraxen/pack/textures/xmaslegacy/transcend_window.png (176x84), transcend_crystal.png (35x544, 16프레임)
+# 생성: design/transcend_gui/build.py (강화창과 같은 규칙으로 마지막 열 x=175는 비어 있음)
+transcend_window:
+  texture: xmaslegacy/transcend_window
+  ascent: 13 # 강화창과 같은 위치(창 맨 위)
+  height: 84 # 창(71) + 연결부(13)
+
+# 제단 안에 겹쳐 그리는 수정(위아래로 떠다님. 둘레의 원형 진행도는 아이템 transcend_ring_*)
+transcend_crystal:
+  texture: xmaslegacy/transcend_crystal
+  animation:
+    frames: 16
+    fps: 8
+    loop: true
+  ascent: -5 # 창 맨 위에서 18px 아래
+  height: 34

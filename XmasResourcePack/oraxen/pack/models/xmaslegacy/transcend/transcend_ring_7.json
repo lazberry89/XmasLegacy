@@ -1,0 +1,45 @@
+{
+  "gui_light": "front",
+  "textures": {
+    "light": "xmaslegacy/transcend/transcend_ring_7"
+  },
+  "elements": [
+    {
+      "from": [
+        -8.0,
+        -8.0,
+        8
+      ],
+      "to": [
+        24.0,
+        24.0,
+        8
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#light"
+        }
+      }
+    }
+  ],
+  "display": {
+    "gui": {
+      "translation": [
+        9,
+        -9,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    }
+  }
+}
